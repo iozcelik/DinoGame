@@ -1,6 +1,5 @@
 extends RefCounted
 
-
 const Book = preload("res://game/catalog.gd")
 const STEPS := [
 	["flowers", "pals", "fly", "fossils", "gem"],
@@ -202,7 +201,7 @@ func elevated(id: int) -> bool:
 		return false
 	if step == "bridge":
 		return habitat == Book.Habitat.AIR and (id == 1 or id == 4)
-	if habitat == Book.Habitat.SEA and step in ["flowers","stones","shrooms","shells"]:
+	if habitat == Book.Habitat.SEA and step in ["flowers", "stones", "shrooms", "shells"]:
 		return true
 	var order := sequence.find(id)
 	if phase == 0 and zone == 0 and order == 0 and not expert:
@@ -217,9 +216,12 @@ func correct_height(id: int, lift: float) -> bool:
 		return true
 	if elevated(id):
 		match habitat:
-			Book.Habitat.LAND: return lift > (0.81 if expert else 0.49)
-			Book.Habitat.AIR: return lift > (2.28 if expert else 1.73)
-			Book.Habitat.SEA: return lift < (-1.11 if expert else -0.83)
+			Book.Habitat.LAND:
+				return lift > (0.81 if expert else 0.49)
+			Book.Habitat.AIR:
+				return lift > (2.28 if expert else 1.73)
+			Book.Habitat.SEA:
+				return lift < (-1.11 if expert else -0.83)
 	if habitat == Book.Habitat.LAND:
 		return true
 	return absf(lift) < (0.62 if expert else 0.93)
@@ -257,8 +259,13 @@ func save():
 	if step == "roam":
 		return
 	profile.checkpoints[zone] = {
-		"phase": phase, "step": step, "at": at, "found": found.duplicate(),
-		"seed": expedition_seed, "yaw": yaw, "puzzle": puzzle.duplicate(true)
+		"phase": phase,
+		"step": step,
+		"at": at,
+		"found": found.duplicate(),
+		"seed": expedition_seed,
+		"yaw": yaw,
+		"puzzle": puzzle.duplicate(true)
 	}
 	profile.save()
 

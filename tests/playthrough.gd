@@ -23,7 +23,7 @@ func expect(ok: bool, message: String):
 	if ok:
 		return
 	failed = true
-	printerr("FAILED ",trace," ",message)
+	printerr("FAILED ", trace, " ", message)
 	quit(1)
 
 
@@ -47,7 +47,7 @@ func _test_books():
 		var saved := Route.new(loaded)
 		expect(loaded.island == tier and loaded.gems[tier] and loaded.gems.count(true) == 1, "tier progress")
 		expect(loaded.unlocked(1) and loaded.unlocked(0) and loaded.unlocked(2), "shared cosmetics")
-		expect(saved.found.size() == 1 and is_equal_approx(saved.yaw,0.67), "checkpoint recovery")
+		expect(saved.found.size() == 1 and is_equal_approx(saved.yaw, 0.67), "checkpoint recovery")
 		expect(saved.points == Route.new(loaded).points, "saved scatter")
 		expect(not loaded.festival_open(), "festival locked")
 	DirAccess.remove_absolute(path)
@@ -56,10 +56,10 @@ func _test_books():
 func _test_boards():
 	for tier in 3:
 		for n in 220:
-			var test := River.new(tier,n)
+			var test := River.new(tier, n)
 			expect(not test.complete, "already solved")
 			expect(test.valid_state(test.cells), "river state")
-			var resumed := River.new(tier,n,test.cells)
+			var resumed := River.new(tier, n, test.cells)
 			expect(resumed.cells == test.cells and resumed.solution == test.solution, "board reload")
 			for i in test.cells.size():
 				for r in 3:
@@ -93,7 +93,7 @@ func _run():
 	game.choose_level(2)
 	expect(game.page == "map" and game.profile.difficulty == 2, "mode picker")
 	game.go("home")
-	for tier in [1,2,0]:
+	for tier in [1, 2, 0]:
 		for id in 6:
 			var data := Profile.new("")
 			data.sound = false
@@ -103,15 +103,18 @@ func _run():
 			game.audio.profile = data
 			game.choose(id)
 			for zone in 5:
-				trace = "tier=%d,friend=%d,zone=%d" % [tier,id,zone]
+				trace = "tier=%d,friend=%d,zone=%d" % [tier, id, zone]
 				game.start(zone)
-				expect(game.page=="play", "entry")
+				expect(game.page == "play", "entry")
 				var world = game.world
 				world.set_process(false)
 				for phase in Route.STEPS[zone].size():
-					trace = "tier=%d,friend=%d,zone=%d,step=%s" % [tier,id,zone,world.route.step]
-					expect(world.route.phase == phase,"unexpected phase")
-					expect(ResourceLoader.exists("res://art/voice/" + world.route.task_voice() + ".ogg"), "missing narration")
+					trace = "tier=%d,friend=%d,zone=%d,step=%s" % [tier, id, zone, world.route.step]
+					expect(world.route.phase == phase, "unexpected phase")
+					expect(
+						ResourceLoader.exists("res://art/voice/" + world.route.task_voice() + ".ogg"),
+						"missing narration"
+					)
 					if world.route.step in Route.PUZZLES:
 						puzzle()
 					else:
@@ -133,12 +136,23 @@ func _run():
 				await process_frame
 				total += 1
 			expect(data.gems.count(true) == 5 and data.festival_open(), "campaign")
-			print("RUN ",tier," / ",id," complete ",total)
-	expect(total == 90 and height_gates > 200,"matrix")
+			print("RUN ", tier, " / ", id, " complete ", total)
+	expect(total == 90 and height_gates > 200, "matrix")
 	game.queue_free()
 	await process_frame
 	await process_frame
-	print("PASS ",total," islands, ",tasks," stages, ",height_gates," height gates, ",checks," assertions ",root.size)
+	print(
+		"PASS ",
+		total,
+		" islands, ",
+		tasks,
+		" stages, ",
+		height_gates,
+		" height gates, ",
+		checks,
+		" assertions ",
+		root.size
+	)
 	quit(1 if failed else 0)
 
 
@@ -153,7 +167,7 @@ func puzzle():
 		game.pause()
 		game.resume()
 		board = game.screen.board
-		expect(board.river.cells == partial,"channel persistence")
+		expect(board.river.cells == partial, "channel persistence")
 		for i in board.tiles.size():
 			for t in 3:
 				if board.locked or board.river.cells[i] == board.river.solution[i]:
@@ -167,24 +181,24 @@ func puzzle():
 		while board.deck[0] == board.deck[other]:
 			other += 1
 		board.flip(other)
-		expect(board.locked and board.pairs.is_empty(),"wrong pair")
+		expect(board.locked and board.pairs.is_empty(), "wrong pair")
 		game.pause()
 		game.resume()
 		board = game.screen.board
-		expect(board.revealed == -1,"wrong pair on resume")
-		for id in board.deck.size()/2:
+		expect(board.revealed == -1, "wrong pair on resume")
+		for id in board.deck.size() / 2:
 			board.flip(board.deck.find(id))
 			board.flip(board.deck.rfind(id))
 			if id == 0:
 				game.pause()
 				game.resume()
 				board = game.screen.board
-				expect(board.pairs.size() == 1,"pair persistence")
-		expect(board.locked and board.pairs.size()*2 == board.deck.size(), "card puzzle")
+				expect(board.pairs.size() == 1, "pair persistence")
+		expect(board.locked and board.pairs.size() * 2 == board.deck.size(), "card puzzle")
 	else:
 		if route.step == "listen":
 			screen._your_turn()
-		var wrong_index: int = (screen.choices.find(screen.answers[0])+1)%screen.choices.size()
+		var wrong_index: int = (screen.choices.find(screen.answers[0]) + 1) % screen.choices.size()
 		screen.pick(wrong_index)
 		expect(screen.index == 0, "wrong answer not accepted")
 		game.pause()
@@ -196,7 +210,7 @@ func puzzle():
 			var solution: int = screen.answers[i]
 			expect(screen.choices.has(solution), "missing answer")
 			screen.pick(screen.choices.find(solution))
-			expect(screen.index == i+1,"puzzle progression")
+			expect(screen.index == i + 1, "puzzle progression")
 			if i == 0:
 				var seq = screen.answers.duplicate()
 				game.pause()
@@ -204,8 +218,8 @@ func puzzle():
 				screen = game.screen
 				if route.step == "listen":
 					screen._your_turn()
-				expect(screen.answers == seq and screen.index == 1,"puzzle persistence")
-		expect(screen.locked,"puzzle complete")
+				expect(screen.answers == seq and screen.index == 1, "puzzle persistence")
+		expect(screen.locked, "puzzle complete")
 	# Fast-forward the celebration once the actual buttons have solved the puzzle.
 	game.world.next_task()
 
@@ -216,54 +230,75 @@ func travel(w):
 	var step: String = r.step
 	var total_targets: int = r.count
 	if r.searching():
-		var other := (int(r.target())+1) % total_targets
+		var other := (int(r.target()) + 1) % total_targets
 		var size: int = r.found.size()
-		expect(not r.take(other) and size == r.found.size(),"wrong sign accepted")
+		expect(not r.take(other) and size == r.found.size(), "wrong sign accepted")
 		w.ability()
-		expect(w.show_path() and w.cooldown > 0,"scan")
+		expect(w.show_path() and w.cooldown > 0, "scan")
 	if phase == 0:
 		var overlay = game.screen
 		var origin := Vector2(624, 361)
-		overlay._pointer(4,origin,true)
-		overlay._drag(4,origin+Vector2(61,24))
-		overlay._pointer(4,origin,false)
+		overlay._pointer(4, origin, true)
+		overlay._drag(4, origin + Vector2(61, 24))
+		overlay._pointer(4, origin, false)
 		expect(absf(r.yaw) > 0.2 and not w.walking, "swipe camera")
 		w.recenter()
-		overlay._pointer(1,overlay.stick_center+Vector2.RIGHT*39,true)
-		overlay._pointer(2,overlay.jump_center,true)
+		overlay._pointer(1, overlay.stick_center + Vector2.RIGHT * 39, true)
+		overlay._pointer(2, overlay.jump_center, true)
 		expect(w.axis.x > 0.5 and w.rising, "multitouch")
-		overlay._pointer(1,overlay.stick_center,false)
-		overlay._pointer(2,overlay.jump_center,false)
-		expect(w.axis.length()==0 and not w.rising,"release")
+		overlay._pointer(1, overlay.stick_center, false)
+		overlay._pointer(2, overlay.jump_center, false)
+		expect(w.axis.length() == 0 and not w.rising, "release")
 		game.pause()
 		game.resume()
 	for index in total_targets:
-		if failed: return
+		if failed:
+			return
 		var id: int = r.nearest(w.at)
-		expect(id >= 0 and w.goals.has(id),"reachable goal")
-		if id < 0: return
+		expect(id >= 0 and w.goals.has(id), "reachable goal")
+		if id < 0:
+			return
 		if r.elevated(id):
 			height_gates += 1
-			expect(not r.correct_height(id,0.0), "height enforced")
+			expect(not r.correct_height(id, 0.0), "height enforced")
 		w.tap_goal(id)
 		var ticks := 0
 		while phase == r.phase and r.step == step and r.found.size() == index and ticks < 480:
 			var dist: float = w.at.distance_to(w.goal_at(id))
-			if w.blocked or (r.elevated(id) and dist < w.collection_radius()+0.66):
+			if w.blocked or (r.elevated(id) and dist < w.collection_radius() + 0.66):
 				if not w.rising or r.habitat == 0:
 					w.action(true)
 			else:
 				w.action(false)
-			if ticks%9 == 0 and dist > w.collection_radius() and not w.blocked:
+			if ticks % 9 == 0 and dist > w.collection_radius() and not w.blocked:
 				w.tap_goal(id)
 			w._process(0.05)
 			ticks += 1
 		if ticks >= 480:
-			printerr("unreached ", w.at," to ",w.goal_at(id)," id=",id," elevation=",r.elevated(id)," lift=",w.lift," blocked=",w.blocked," cue=",w.cue," velocity=",w.velocity)
-			expect(false,"movement stalled")
+			printerr(
+				"unreached ",
+				w.at,
+				" to ",
+				w.goal_at(id),
+				" id=",
+				id,
+				" elevation=",
+				r.elevated(id),
+				" lift=",
+				w.lift,
+				" blocked=",
+				w.blocked,
+				" cue=",
+				w.cue,
+				" velocity=",
+				w.velocity
+			)
+			expect(false, "movement stalled")
 			return
 		w.action(false)
 		if r.phase == phase and index == 0:
 			var prior := Route.new(game.profile)
-			expect(prior.found == r.found and prior.points == r.points and prior.sequence == r.sequence, "recover progress")
-	expect(r.phase != phase or r.step == "roam","transition")
+			expect(
+				prior.found == r.found and prior.points == r.points and prior.sequence == r.sequence, "recover progress"
+			)
+	expect(r.phase != phase or r.step == "roam", "transition")

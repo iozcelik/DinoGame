@@ -1,6 +1,5 @@
 extends Node3D
 
-
 const Friend = preload("res://game/friend.gd")
 const Terrain = preload("res://game/terrain.gdshader")
 const Props = preload("res://game/props.gd")
@@ -29,11 +28,13 @@ var calm := false
 var logs := []
 var wildlife := []
 var breeze := {}
+var small_props := {}
 var fish_surface: ShaderMaterial
 var atmosphere: ShaderMaterial
 var sun: DirectionalLight3D
 var sky_material: ShaderMaterial
 var falls_material: ShaderMaterial
+
 
 # This relief is also sampled by the terrain vertex shader. Shores, the
 # bridge trench and the waterfall basin remain level with the water.
@@ -42,10 +43,15 @@ func rise(p: Vector2) -> float:
 	if zone == Zone.MOUNTAINS:
 		var dx := absf(p.x) if mode == Biome.AIR else p.x
 		var bx := 8.0 if mode == Biome.AIR else -8.0
-		strength *= smoothstep(1.03, 1.37, ((Vector2(dx,p.y) - Vector2(bx, 1.5)) / Vector2(4.4,7.5)).length())
+		strength *= smoothstep(1.03, 1.37, ((Vector2(dx, p.y) - Vector2(bx, 1.5)) / Vector2(4.4, 7.5)).length())
 	if zone == Zone.VALLEY:
-		strength *= smoothstep(1.0, 1.42, ((p - Vector2(3.2,-18.9)) / Vector2(6.4,3.48)).length())
-	var ridge := 0.49 + 0.29 * sin(p.x * 0.33 + p.y * 0.146) + 0.2 * cos(p.y * 0.42 - p.x * 0.08) + 0.115 * sin(p.x * 0.78 + p.y * 0.63)
+		strength *= smoothstep(1.0, 1.42, ((p - Vector2(3.2, -18.9)) / Vector2(6.4, 3.48)).length())
+	var ridge := (
+		0.49
+		+ 0.29 * sin(p.x * 0.33 + p.y * 0.146)
+		+ 0.2 * cos(p.y * 0.42 - p.x * 0.08)
+		+ 0.115 * sin(p.x * 0.78 + p.y * 0.63)
+	)
 	return strength * ridge * (1.53 if zone == Zone.MOUNTAINS else 1.02)
 
 
@@ -54,7 +60,14 @@ func floor_at(p: Vector2) -> float:
 
 
 func slope_at(p: Vector2) -> Vector3:
-	return Vector3(rise(p - Vector2(0.32,0)) - rise(p + Vector2(0.32,0)), 0.64, rise(p - Vector2(0,0.32)) - rise(p + Vector2(0,0.32))).normalized()
+	return (
+		Vector3(
+			rise(p - Vector2(0.32, 0)) - rise(p + Vector2(0.32, 0)),
+			0.64,
+			rise(p - Vector2(0, 0.32)) - rise(p + Vector2(0, 0.32))
+		)
+		. normalized()
+	)
 
 
 func _trunks():
@@ -70,9 +83,9 @@ func _trunks():
 		var b := mid + offset
 		var y0 := floor_at(a)
 		var y1 := floor_at(b)
-		var log_item := Props.make(self, "log", Vector3(mid.x, (y0+y1)*0.5 + 0.23, mid.y), Color("704834"))
+		var log_item := Props.make(self, "log", Vector3(mid.x, (y0 + y1) * 0.5 + 0.23, mid.y), Color("704834"))
 		log_item.rotation = Vector3(0, -angles[i], atan2(y1 - y0, 3.86))
-		logs.append([a,b])
+		logs.append([a, b])
 
 
 func obstruction(p: Vector2) -> Vector2:
@@ -124,14 +137,15 @@ func _surface():
 	var horizon: Color = SKY[zone].lightened(0.14)
 	if submerged:
 		horizon = Color("197d99") if zone != Zone.FOREST else Color("6285cf")
-	_light(horizon,submerged)
+	_light(horizon, submerged)
 	Clay.material().set_shader_parameter("haze", Vector3(horizon.r, horizon.g, horizon.b))
 	Clay.material().set_shader_parameter("haze_start", 17.0 if submerged else 21.0)
 	Clay.material().set_shader_parameter("haze_end", 39.0 if submerged else 57.0)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * 128
-	plane.subdivide_width = 153
-	plane.subdivide_depth = 153
+	# The vertex shader concentrates these subdivisions around the island.
+	plane.subdivide_width = 81
+	plane.subdivide_depth = 81
 	var item := MeshInstance3D.new()
 	item.mesh = plane
 	item.position.y = floor_y
@@ -141,7 +155,7 @@ func _surface():
 		"grass": GRASS[zone], "grass_light": LIGHT[zone], "sand": SAND[zone], "water": SEA[zone], "fog": horizon
 	}
 	if submerged:
-		colors.grass = Color("226e79").lerp(GRASS[zone],0.147)
+		colors.grass = Color("226e79").lerp(GRASS[zone], 0.147)
 		colors.grass_light = Color("97cdb5").lerp(LIGHT[zone], 0.22)
 	for key in colors:
 		var color: Color = colors[key]
@@ -157,6 +171,8 @@ func _surface():
 func _scatter(key: String, pos: Vector3, color: Color, zoom := 1.0, yaw := 0.0, stretch := Vector3.ONE):
 	pos.y += rise(Vector2(pos.x, pos.z))
 	var mesh := Props.get_mesh(key, color)
+	if key in ["grass", "kelp", "fern", "shade", "daisy", "ridge", "flower", "coral", "cloud"]:
+		small_props[mesh] = true
 	if key in ["grass", "kelp", "fern", "palm", "bush", "tree"] and not breeze.has(mesh):
 		var surface := Clay.material().duplicate() as ShaderMaterial
 		breeze[mesh] = surface
@@ -180,10 +196,13 @@ func _bake():
 			multi.set_instance_transform(i, instances[mesh][i])
 		var item := MultiMeshInstance3D.new()
 		item.multimesh = multi
+		if small_props.has(mesh):
+			item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if breeze.has(mesh):
 			item.material_override = breeze[mesh]
 		add_child(item)
 	instances.clear()
+	small_props.clear()
 
 
 func _spawn(key: String, pos: Vector3, tint: Color, scale_factor: float) -> MeshInstance3D:
@@ -208,27 +227,32 @@ func _distant():
 			var a := (float(i) + band * 0.42) * TAU / 19.0
 			var point := Vector3(cos(a) * (37 + 8 * band), floor_y - 0.4, sin(a) * (32 + 9 * band))
 			var h := rolls.randf_range(1.44, 2.57) + 1.511 * band
-			_scatter("ridge", point, color.lightened(0.071*band), 1.0, a * 1.5, Vector3(3.6, h, 3.23))
+			_scatter("ridge", point, color.lightened(0.071 * band), 1.0, a * 1.5, Vector3(3.6, h, 3.23))
 	if mode == Biome.AIR:
 		# Low, scattered fog banks leave the middle of the flight path free.
 		for i in 9:
 			var a := (i + 0.49) * TAU / 9
 			var at := Vector3(cos(a) * 25.3, -3.28, sin(a) * 20.1)
-			_mist(at, Vector2(16.2,4.62), -PI/2-a)
+			_mist(at, Vector2(16.2, 4.62), -PI / 2 - a)
 	if mode == Biome.SEA:
 		for i in 7:
 			var a := 0.35 + i * TAU / 7
-			var at := Vector3(14.2*cos(a),5.65,12.3*sin(a))
-			_mist(at, Vector2(9.9,14.3), -PI/2-a)
+			var at := Vector3(14.2 * cos(a), 5.65, 12.3 * sin(a))
+			_mist(at, Vector2(9.9, 14.3), -PI / 2 - a)
 		for i in 19:
 			var at := Vector3(rolls.randf_range(-19, 19), rolls.randf_range(0.4, 5), rolls.randf_range(-13, 12))
 			_spawn("bubble", at, Props.FOAM, rolls.randf_range(0.186, 0.741))
 		# Fish within each group share one heading, with small phase offsets.
 		for j in 4:
-			var center := Vector3(-11.0 if j % 2 else 9.2, 1.63 + float(j%3) * 0.98, -8 + j * 4)
+			var center := Vector3(-11.0 if j % 2 else 9.2, 1.63 + float(j % 3) * 0.98, -8 + j * 4)
 			for i in 6:
-				var at := center + Vector3(-i*0.563, 0.27*sin(i*3.97), (i%2-0.5)*i*0.52)
-				_spawn("fish", at, [Color("f7ad63"), Color("68b8c9"), Color("ffd269"), Color("b6b7ef")][j], rolls.randf_range(0.71, 1.09))
+				var at := center + Vector3(-i * 0.563, 0.27 * sin(i * 3.97), (i % 2 - 0.5) * i * 0.52)
+				_spawn(
+					"fish",
+					at,
+					[Color("f7ad63"), Color("68b8c9"), Color("ffd269"), Color("b6b7ef")][j],
+					rolls.randf_range(0.71, 1.09)
+				)
 				animated.back()[3] = j * 2.73 + 0.083 * i
 
 
@@ -279,13 +303,12 @@ func _glide():
 	var radius := Vector2(18.9, 14.08) if swimming else Vector2(17.5, 12.52)
 	var altitude := (3.65 if swimming else 4.72) + 0.728 * sin(a * 3.0)
 	cruiser.position = Vector3(radius.x * cos(a), altitude, radius.y * sin(a))
-	cruiser.rotation.y = atan2(-sin(a)*radius.x,cos(a)*radius.y)
+	cruiser.rotation.y = atan2(-sin(a) * radius.x, cos(a) * radius.y)
 	cruiser.bank = 0.206
 	cruiser.tilt = -0.13 * cos(a * 3.0)
 
 
 func _shore():
-
 	for i in 76:
 		var a := i * TAU / 76.0
 		var at := Vector3(cos(a) * 23.8, floor_y, sin(a) * 18.56)
@@ -431,8 +454,6 @@ func _landmark():
 
 
 func _border_plants():
-
-
 	for i in 47:
 		var angle := TAU * i / 47
 		var at := Vector3(21.99 * cos(angle), floor_y, 17.1 * sin(angle))
@@ -449,7 +470,8 @@ func _border_plants():
 		if i % 2 == 1:
 			var patch := at + Vector3(sin(angle), 0.13, cos(angle))
 			_scatter("fern", patch, tone.lightened(0.139), h * 1.49, angle + 0.375)
-			_scatter("flower", patch + Vector3(0.589, 0.2, 0.529), Props.PETALS[i % 5], 0.842)
+			if mode != Biome.SEA:
+				_scatter("flower", patch + Vector3(0.589, 0.2, 0.529), Props.PETALS[i % 5], 0.842)
 	for i in 22:
 		var x := rolls.randf_range(-17, 17)
 		var z := rolls.randf_range(-11.2, 13.6)
@@ -462,7 +484,12 @@ func _border_plants():
 		_shade(at, 1.072)
 		for j in 4:
 			var tip := at + Vector3(sin(j * 2.4), 0, cos(j * 2.4)) * 0.661
-			_scatter("kelp" if mode == Biome.SEA else "daisy", tip, Color("339984") if mode == Biome.SEA else (Props.PETALS[i % 5] if j % 3 else Color.WHITE), rolls.randf_range(0.561, 0.985))
+			_scatter(
+				"kelp" if mode == Biome.SEA else "daisy",
+				tip,
+				Color("339984") if mode == Biome.SEA else (Props.PETALS[i % 5] if j % 3 else Color.WHITE),
+				rolls.randf_range(0.561, 0.985)
+			)
 	if mode != Biome.SEA and zone == Zone.VALLEY:
 		for j in [-1, 1]:
 			_scatter("palm", Vector3(13.83 * j, floor_y, -9.45), Color("779950"), 1.122, j * 2.4)
@@ -478,13 +505,13 @@ func _waterfall(base: Vector3):
 		if i == 0:
 			var falls := MeshInstance3D.new()
 			var surface := QuadMesh.new()
-			surface.size = Vector2(6.49,8.151)
+			surface.size = Vector2(6.49, 8.151)
 			surface.subdivide_depth = 15
 			falls_material = ShaderMaterial.new()
 			falls_material.shader = preload("res://game/falls.gdshader")
 			surface.material = falls_material
 			falls.mesh = surface
-			falls.position = base + Vector3(0,4.01,2.067)
+			falls.position = base + Vector3(0, 4.01, 2.067)
 			falls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(falls)
 		_scatter("cloud", base + Vector3(x * 1.27, 0.16, 2.072), Props.FOAM, 0.576)
@@ -530,10 +557,8 @@ func _light(horizon: Color, submerged: bool):
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.07
 	sun.shadow_normal_bias = 1.2
-	sun.directional_shadow_max_distance = 34
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_split_1 = 0.49
-	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_max_distance = 28
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
 	var sky := WorldEnvironment.new()
 	sky.environment = Environment.new()
@@ -550,12 +575,12 @@ func _light(horizon: Color, submerged: bool):
 		zenith = Color("172647")
 	elif zone == Zone.FESTIVAL and not submerged:
 		zenith = Color("5097bb")
-	sky_material.set_shader_parameter("horizon", Vector3(horizon.r,horizon.g,horizon.b))
-	sky_material.set_shader_parameter("zenith", Vector3(zenith.r,zenith.g,zenith.b))
+	sky_material.set_shader_parameter("horizon", Vector3(horizon.r, horizon.g, horizon.b))
+	sky_material.set_shader_parameter("zenith", Vector3(zenith.r, zenith.g, zenith.b))
 	sky_material.set_shader_parameter("submerged", submerged)
 	sky.environment.sky.sky_material = sky_material
 	add_child(sky)
 	var skin = preload("res://game/skin.gd").skin_material()
-	skin.set_shader_parameter("haze", Vector3(horizon.r,horizon.g,horizon.b))
+	skin.set_shader_parameter("haze", Vector3(horizon.r, horizon.g, horizon.b))
 	skin.set_shader_parameter("haze_start", 14.5 if submerged else 21.0)
 	skin.set_shader_parameter("haze_end", 33.0 if submerged else 59.0)

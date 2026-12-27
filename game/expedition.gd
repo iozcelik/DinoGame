@@ -1,6 +1,5 @@
 extends Node3D
 
-
 const Route = preload("res://game/route.gd")
 const Island = preload("res://game/island.gd")
 const Props = preload("res://game/props.gd")
@@ -80,7 +79,14 @@ func setup(controller, free_play := false):
 	waypoint = Props.make(self, "ring", Vector3.ZERO, Color.WHITE, 0.64)
 	waypoint.hide()
 	for i in 7:
-		guide.append(Props.make(self, "print" if route.habitat == Biome.LAND and not route.guided else "light", Vector3.ZERO, Color("ffe693")))
+		guide.append(
+			Props.make(
+				self,
+				"print" if route.habitat == Biome.LAND and not route.guided else "light",
+				Vector3.ZERO,
+				Color("ffe693")
+			)
+		)
 	marker = Props.make(self, "ring", Vector3.ZERO, GOAL_TINT)
 	_restore()
 	_position_actor()
@@ -111,14 +117,16 @@ func goal_at(id: int) -> Vector2:
 	var origin: Vector2 = route.points[id]
 	if app.profile.reduced_motion or route.guided:
 		return origin
-	var active: bool = route.step in ["fly", "lights"] or (route.expert and route.step in ["shoal", "invite", "pals", "party"])
+	var active: bool = (
+		route.step in ["fly", "lights"] or (route.expert and route.step in ["shoal", "invite", "pals", "party"])
+	)
 	if not active:
 		return origin
 	var t := elapsed * (1.06 if route.expert else 0.67) + id * 2.41
 	var distance := 1.62 if route.expert else 0.85
 	if route.step in Route.FOLLOW:
 		distance = 1.16
-	return _limit(origin + Vector2(cos(t), 0.6 * sin(1.65*t)) * distance)
+	return _limit(origin + Vector2(cos(t), 0.6 * sin(1.65 * t)) * distance)
 
 
 func goal_height(id: int) -> float:
@@ -153,12 +161,17 @@ func _garden():
 	garden_open = true
 	for i in 20:
 		var pos := Route.STAGE + Vector2(cos(i * 0.36) * 4.112, sin(i * 0.36) * 2.169)
-		var flower := Props.make(self, "coral" if route.habitat == Biome.SEA else "flower", _surface(pos), Props.PETALS[i % 5], 0.616 + 0.315 * (i % 2))
+		var flower := Props.make(
+			self,
+			"coral" if route.habitat == Biome.SEA else "flower",
+			_surface(pos),
+			Props.PETALS[i % 5],
+			0.616 + 0.315 * (i % 2)
+		)
 		flower.rotation.y = sin(i * 2.663)
 
 
 func _restore():
-
 	if route.zone == Book.Island.VALLEY:
 		if route.phase > 0:
 			var previous := Route.new(app.profile)
@@ -168,7 +181,7 @@ func _restore():
 			for i in previous.count:
 				_bloom(previous.points[i], i, false)
 		if route.phase > 1:
-			for i in (4 if route.expert else 3):
+			for i in 4 if route.expert else 3:
 				_add_follower(i)
 	if route.zone == Book.Island.FESTIVAL:
 		if route.phase > 0:
@@ -178,7 +191,7 @@ func _restore():
 			for i in 4:
 				_add_follower(i)
 	if route.zone == Book.Island.REEF and route.phase > 1:
-		for i in (4 if route.expert else 3):
+		for i in 4 if route.expert else 3:
 			_add_follower(i)
 	if route.zone == Book.Island.MOUNTAINS and route.phase > 1:
 		for p in Route.BRIDGE:
@@ -204,10 +217,10 @@ func _bloom(point: Vector2, id: int, animate: bool):
 		flower.scale *= 0.3
 		(
 			flower
-			.create_tween()
-			.tween_property(flower, "scale", Vector3.ONE * 0.83, 0.476)
-			.set_trans(Tween.TRANS_BACK)
-			.set_ease(Tween.EASE_OUT)
+			. create_tween()
+			. tween_property(flower, "scale", Vector3.ONE * 0.83, 0.476)
+			. set_trans(Tween.TRANS_BACK)
+			. set_ease(Tween.EASE_OUT)
 		)
 
 
@@ -227,9 +240,11 @@ func _balloon(id: int):
 	var center: float = 2.0 + route.level * 0.5
 	var underwater: bool = route.habitat == Biome.SEA
 	Props.make(
-		self, "bubble" if underwater else "balloon",
+		self,
+		"bubble" if underwater else "balloon",
 		Vector3((id - center) * 2.389, 2.2 + (id % 3) * 0.516, -12.3),
-		Props.PETALS[id % 5].lightened(0.42 if underwater else 0.0), 1.46 if underwater else 0.82
+		Props.PETALS[id % 5].lightened(0.42 if underwater else 0.0),
+		1.46 if underwater else 0.82
 	)
 
 
@@ -286,28 +301,28 @@ func _spawn_goal(id: int):
 	match route.step:
 		"flowers":
 			if airborne:
-				item = Props.make(handle,"seed",Vector3.UP*1.1,tint,0.89)
+				item = Props.make(handle, "seed", Vector3.UP * 1.1, tint, 0.89)
 			elif underwater:
-				item = Props.make(handle,"coral",Vector3.ZERO,tint,0.78)
+				item = Props.make(handle, "coral", Vector3.ZERO, tint, 0.78)
 			else:
-				item = Props.make(handle,"flower",Vector3.ZERO,tint,1.22)
+				item = Props.make(handle, "flower", Vector3.ZERO, tint, 1.22)
 		"stones":
 			if airborne:
-				item = Props.make(handle,"feather",Vector3.UP*0.29,tint,1.13)
+				item = Props.make(handle, "feather", Vector3.UP * 0.29, tint, 1.13)
 			else:
-				item = Props.make(handle,"gem",Vector3.UP*0.783,tint.lerp(Color("8e7659"),0.28),0.87)
+				item = Props.make(handle, "gem", Vector3.UP * 0.783, tint.lerp(Color("8e7659"), 0.28), 0.87)
 		"shrooms":
 			if airborne:
-				item = Props.make(handle,"moth",Vector3.UP*1.31,tint,1.17)
+				item = Props.make(handle, "moth", Vector3.UP * 1.31, tint, 1.17)
 			elif underwater:
-				item = Props.make(handle,"sponge",Vector3.ZERO,tint,1.01)
+				item = Props.make(handle, "sponge", Vector3.ZERO, tint, 1.01)
 			else:
-				item = Props.make(handle,"mushroom",Vector3.ZERO,tint,1.18)
+				item = Props.make(handle, "mushroom", Vector3.ZERO, tint, 1.18)
 		"shells":
 			if airborne:
-				item = Props.make(handle,"cloud",Vector3.UP*1.21,Color("ffffe8"),0.434)
+				item = Props.make(handle, "cloud", Vector3.UP * 1.21, Color("ffffe8"), 0.434)
 			else:
-				item = Props.make(handle,"shell",Vector3.UP*0.316,tint.lightened(0.21),1.23)
+				item = Props.make(handle, "shell", Vector3.UP * 0.316, tint.lightened(0.21), 1.23)
 		"pals", "invite", "shoal":
 			item = _pal(id)
 			item.reparent(handle, false)
@@ -315,25 +330,41 @@ func _spawn_goal(id: int):
 				item.position.y = 0.84
 		"fly", "lights":
 			if underwater:
-				item = Props.make(handle,"ray" if route.step == "fly" else "jelly", Vector3.UP*1.092,Color("82bde6") if route.step == "fly" else Color("d79dea"),1.0)
+				item = Props.make(
+					handle,
+					"ray" if route.step == "fly" else "jelly",
+					Vector3.UP * 1.092,
+					Color("82bde6") if route.step == "fly" else Color("d79dea"),
+					1.0
+				)
 			else:
 				item = Node3D.new()
 				handle.add_child(item)
 				item.position.y = 1.662
-				Props.make(item, "stone", Vector3.ZERO, Color("573869") if route.step == "fly" else Color("fff44d"), 0.363)
+				Props.make(
+					item, "stone", Vector3.ZERO, Color("573869") if route.step == "fly" else Color("fff44d"), 0.363
+				)
 				var color := Color("ec4eaf") if route.step == "fly" else Color("f9ffaf")
 				for s in [-1, 1]:
 					var wing := Props.make(item, "wing", Vector3.ZERO, color, 1.43)
 					wing.scale.x *= s
 		"bridge":
-			item = Props.make(handle,"hoop" if airborne else "star",Vector3.UP*1.284,GOAL_TINT,0.914 if airborne else 1.0)
+			item = Props.make(
+				handle, "hoop" if airborne else "star", Vector3.UP * 1.284, GOAL_TINT, 0.914 if airborne else 1.0
+			)
 		"party":
-			item = Props.make(handle,"bubble" if underwater else "balloon",Vector3.UP*1.271,tint.lightened(0.44) if underwater else tint,1.76 if underwater else 1.02)
+			item = Props.make(
+				handle,
+				"bubble" if underwater else "balloon",
+				Vector3.UP * 1.271,
+				tint.lightened(0.44) if underwater else tint,
+				1.76 if underwater else 1.02
+			)
 		"gem", "tree":
 			item = Props.make(handle, "gem", Vector3.UP * 1.486, Book.GEMS[route.zone], 1.075)
 	item.name = "Goal"
 	item.set_meta("base_y", item.position.y)
-	if underwater and route.step in ["flowers","stones","shrooms","shells"]:
+	if underwater and route.step in ["flowers", "stones", "shrooms", "shells"]:
 		# Anchor bottom-dwelling organisms even when swimming above them.
 		handle.set_meta("seafloor", true)
 		handle.position = _surface(point)
@@ -406,7 +437,13 @@ func _move(dt: float):
 		var grade := ground.slope_at(at)
 		multiplier *= clampf(1.0 + 0.68 * dir.dot(Vector2(grade.x, grade.z)), 0.73, 1.18)
 		if route.zone == Book.Island.MOUNTAINS and ((at - Vector2(-8, 1.5)) / Vector2(4.0, 7.0)).length() < 1.0:
-			var on_deck: bool = (route.phase > 1 or (route.step == "bridge" and route.found.size() > 0 and at.y > 9.0 - route.found.size() * 3.0)) and absf(at.x + 8) < 1.6
+			var on_deck: bool = (
+				(
+					route.phase > 1
+					or (route.step == "bridge" and route.found.size() > 0 and at.y > 9.0 - route.found.size() * 3.0)
+				)
+				and absf(at.x + 8) < 1.6
+			)
 			if not on_deck:
 				multiplier *= 0.54
 	var speed: float = TRAVEL_SPEED[actor.kind] * multiplier
@@ -429,7 +466,9 @@ func _move(dt: float):
 		facing = atan2(velocity.x, velocity.y)
 		var turn := angle_difference(actor.rotation.y, facing)
 		bank = lerpf(bank, clampf(turn, -1.0, 1.0) * 0.45, 1.0 - exp(-dt * 5.0))
-		actor.rotation.y = lerp_angle(actor.rotation.y, facing, 1.0 - exp(-dt * (9.0 if route.habitat == Biome.LAND else 6.7)))
+		actor.rotation.y = lerp_angle(
+			actor.rotation.y, facing, 1.0 - exp(-dt * (9.0 if route.habitat == Biome.LAND else 6.7))
+		)
 	else:
 		idle += dt
 		bank = lerpf(bank, 0.0, 1.0 - exp(-dt * 4.0))
@@ -442,7 +481,7 @@ func _move(dt: float):
 		actor.stretch = lift
 		var normal := ground.slope_at(at)
 		actor.tread(distance, normal)
-		var forward := Vector3(sin(actor.rotation.y),0,cos(actor.rotation.y))
+		var forward := Vector3(sin(actor.rotation.y), 0, cos(actor.rotation.y))
 		actor.tilt = lerpf(actor.tilt, normal.dot(forward) * 0.68, 1.0 - exp(-dt * 8.0))
 	else:
 		var goal := 3.05 if route.habitat == Biome.AIR else -1.47
@@ -473,7 +512,6 @@ func _position_actor():
 
 
 func _fly_through():
-
 	for i in ground.hoops.size():
 		var hoop := ground.hoops[i]
 		var distance := at.distance_to(Vector2(hoop.position.x, hoop.position.z))
@@ -513,7 +551,7 @@ func _follow(dt: float):
 		var next := _v3(at + offset.rotated(-route.yaw), _base_height() + lift * 0.55)
 		if route.habitat == Biome.SEA:
 			next.y += 0.819 + 0.142 * sin(elapsed * 3 + i)
-		follower.position = follower.position.lerp(next, 1.0 - exp( - dt * 3.661))
+		follower.position = follower.position.lerp(next, 1.0 - exp(-dt * 3.661))
 		if follower is Friend:
 			follower.speed = actor.speed
 			follower.rotation.y = lerp_angle(follower.rotation.y, actor.rotation.y, dt * 3.81)
@@ -578,7 +616,7 @@ func _cue():
 	if blocked:
 		cue = "trail"
 	elif at.distance_to(goal_at(hint)) < collection_radius() + 1.13 and not route.correct_height(hint, lift):
-		cue = ["stepup","soar","dive"][route.habitat] if route.elevated(hint) else "relax"
+		cue = ["stepup", "soar", "dive"][route.habitat] if route.elevated(hint) else "relax"
 	elif observing() and at.distance_to(goal_at(hint)) <= collection_radius():
 		cue = "observe"
 	elif wrong > 0:
@@ -622,7 +660,7 @@ func tap(screen: Vector2):
 		var dir := camera.project_ray_normal(screen)
 		var pos := from + dir * maxf(0.0, from.y - _base_height()) / maxf(0.032, -dir.y)
 		for iter in 3:
-			var level := _v3(Vector2(pos.x,pos.z), _base_height()).y
+			var level := _v3(Vector2(pos.x, pos.z), _base_height()).y
 			pos = from + dir * maxf(0.0, from.y - level) / maxf(0.032, -dir.y)
 		walk_to(Vector2(pos.x, pos.z))
 
@@ -694,9 +732,9 @@ func _check_pickup(dt: float):
 		if velocity.length() < 0.73:
 			trust = minf(1.0, trust + dt / (1.89 if route.expert else 1.22))
 			var delta := goal_at(hint) - at
-			actor.rotation.y = lerp_angle(actor.rotation.y, atan2(delta.x,delta.y), 1.0 - exp(-dt*4.1))
+			actor.rotation.y = lerp_angle(actor.rotation.y, atan2(delta.x, delta.y), 1.0 - exp(-dt * 4.1))
 		else:
-			trust = maxf(0.0, trust - dt*0.66)
+			trust = maxf(0.0, trust - dt * 0.66)
 		if trust < 1.0:
 			return
 	if not route.take(hint):
@@ -810,7 +848,7 @@ func rest():
 
 
 func _steps(dt: float, distance: float):
-	for i in range(footprints.size()-1, -1, -1):
+	for i in range(footprints.size() - 1, -1, -1):
 		var record: Array = footprints[i]
 		record[1] -= dt
 		if record[1] <= 0:
@@ -835,13 +873,15 @@ func _steps(dt: float, distance: float):
 	if route.habitat == Biome.AIR:
 		return
 	var side := 1.0 if foot_index % 2 == 0 else -1.0
-	var pos := at + Vector2(side * 0.37,-0.58).rotated(-actor.rotation.y)
+	var pos := at + Vector2(side * 0.37, -0.58).rotated(-actor.rotation.y)
 	var imprint: MeshInstance3D
 	if route.habitat == Biome.SEA:
-		imprint = Props.make(self, "bubble", _v3(pos, _base_height()+lift+0.92), Props.FOAM, 0.32)
+		imprint = Props.make(self, "bubble", _v3(pos, _base_height() + lift + 0.92), Props.FOAM, 0.32)
 	else:
 		var tint := Color("635138") if route.zone != Book.Island.FOREST else Color("454366")
-		imprint = Props.make(self, "print" if actor.kind == Book.Friend.BONCUK else "pad", _surface(pos) + Vector3.UP * 0.055, tint)
+		imprint = Props.make(
+			self, "print" if actor.kind == Book.Friend.BONCUK else "pad", _surface(pos) + Vector3.UP * 0.055, tint
+		)
 		var align := Basis(Quaternion(Vector3.UP, ground.slope_at(pos)))
 		imprint.basis = align * Basis(Vector3.UP, actor.rotation.y)
 	footprints.append([imprint, 2.61, imprint.scale])

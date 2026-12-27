@@ -1,6 +1,5 @@
 extends Control
 
-
 const FontBlack = preload("res://art/fonts/Nunito1000.ttf")
 const FontBold = preload("res://art/fonts/Nunito800.ttf")
 const Glyph = preload("res://game/glyph.gd")
@@ -100,8 +99,8 @@ func button(at: Vector2, extent: Vector2, action: Callable, tint := PAPER, edge 
 	put(item, at, extent, parent)
 	if action.is_valid():
 		item.pressed.connect(action)
-	item.button_down.connect( func(): item.scale = Vector2.ONE * 0.943)
-	item.button_up.connect( func(): item.scale = Vector2.ONE)
+	item.button_down.connect(func(): item.scale = Vector2.ONE * 0.943)
+	item.button_up.connect(func(): item.scale = Vector2.ONE)
 	return item
 
 

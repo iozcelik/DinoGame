@@ -25,7 +25,7 @@ func _ready():
 	add_child(voice)
 	voice.finished.connect(_next_voice)
 	add_child(ambience)
-	for kind in ["foot","wing","fin"]:
+	for kind in ["foot", "wing", "fin"]:
 		var effect := AudioStreamPlayer.new()
 		effect.stream = load("res://art/field/%s.ogg" % kind)
 		effects.append(effect)

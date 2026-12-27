@@ -1,6 +1,5 @@
 extends "res://game/ui.gd"
 
-
 const Props = preload("res://game/props.gd")
 const Board = preload("res://game/board.gd")
 const SYMBOLS := ["flower", "land", "star", "sea", "music"]
@@ -70,7 +69,13 @@ func display(controller):
 				answers.append(n)
 			circle("sound", size / 2 + Vector2(374, -199), replay, Color("b1e7fa"), 74)
 	var state: Dictionary = app.world.route.puzzle
-	if state.get("key") == key and state.get("answers") is Array and state.get("choices") is Array and state.get("clues") is Array and state.clues.size() == clues.size():
+	if (
+		state.get("key") == key
+		and state.get("answers") is Array
+		and state.get("choices") is Array
+		and state.get("clues") is Array
+		and state.clues.size() == clues.size()
+	):
 		answers = state.answers.duplicate()
 		choices = state.choices.duplicate()
 		clues = state.clues.duplicate(true)
@@ -95,7 +100,10 @@ func display(controller):
 
 func _save_puzzle():
 	app.world.route.puzzle = {
-		"key": key, "answers": answers.duplicate(), "choices": choices.duplicate(), "index": index,
+		"key": key,
+		"answers": answers.duplicate(),
+		"choices": choices.duplicate(),
+		"index": index,
 		"clues": clues.duplicate(true)
 	}
 	app.world.route.save()

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Import a clean project and run both suites without a display or an Android SDK.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+godot_bin="${GODOT_BIN:-godot}"
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+
+check_godot() {
+    local expected="$1"
+    shift
+    if ! "$godot_bin" --headless "$@" >"$log" 2>&1 ||
+        grep -Eq '^(ERROR:|SCRIPT ERROR:|FAILED )' "$log" ||
+        ! grep -Fq "$expected" "$log"; then
+        cat "$log" >&2
+        return 1
+    fi
+    grep '^PASS ' "$log" || true
+}
+
+check_godot "" --editor --import
+check_godot "PASS interaction" --fixed-fps 60 --script tests/interaction.gd
+check_godot "PASS 90 islands" --script tests/playthrough.gd

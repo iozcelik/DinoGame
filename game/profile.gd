@@ -13,7 +13,8 @@ var narration := true
 var reduced_motion := false
 var difficulty := Level.EXPLORER
 var guide: bool:
-	get: return difficulty == Level.LITTLE
+	get:
+		return difficulty == Level.LITTLE
 var island := 0
 var checkpoints := {}
 var gems := [false, false, false, false, false]
@@ -54,8 +55,7 @@ func _init(path := PATH):
 				if entry is Dictionary and entry.get("found") is Array and entry.get("at") is Vector2:
 					valid[key] = entry
 		_books[tier] = {
-			"island": clampi(data.get_value(section, "island", 0), 0, 4),
-			"gems": badges, "checkpoints": valid
+			"island": clampi(data.get_value(section, "island", 0), 0, 4), "gems": badges, "checkpoints": valid
 		}
 	_open_book()
 	for i in hats.size():

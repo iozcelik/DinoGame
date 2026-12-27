@@ -25,12 +25,12 @@ func _word(word: String, pt: int, track: int, y: float, offset: Vector2, tint: C
 		var w := FontFace.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, pt).x
 		total += w + track
 		widths.append(w)
-	var dx := - (total - track) * 0.5
+	var dx := -(total - track) * 0.5
 	for i in word.length():
 		var center: float = dx + widths[i] * 0.5
 		var angle := center / 1530.0
 		draw_set_transform(Vector2(size.x / 2 + center, y + center * angle / 2) + offset, angle)
-		var pen := Vector2( - widths[i] * 0.5, 0)
+		var pen := Vector2(-widths[i] * 0.5, 0)
 		if edge:
 			draw_string_outline(FontFace, pen, word[i], HORIZONTAL_ALIGNMENT_LEFT, -1, pt, edge, tint)
 		draw_string(FontFace, pen, word[i], HORIZONTAL_ALIGNMENT_LEFT, -1, pt, tint)

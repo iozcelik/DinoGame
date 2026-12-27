@@ -12,6 +12,9 @@ uniform float flow = 1.0;
 varying vec2 p;
 
 void vertex(){
+    // Keep sub-metre resolution in the play area and spread the outer rows
+    // over the flat ocean. The visual extent is still 128 metres.
+    VERTEX.xz *= .482 + .518 * smoothstep(vec2(51.),vec2(64.),abs(VERTEX.xz));
     p = (MODEL_MATRIX * vec4(VERTEX,1.0)).xz;
     float fade = 1.0 - smoothstep(0.67, 0.99, length(p / vec2(23.,18.)));
     if(island==1) {

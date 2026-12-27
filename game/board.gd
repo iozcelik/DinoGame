@@ -19,7 +19,8 @@ var locked := false
 var last_pair := -1
 
 
-class WaterTile extends Control:
+class WaterTile:
+	extends Control
 	var ports := 0
 	var wet := false
 
@@ -80,7 +81,10 @@ func _deal():
 			revealed = -1
 	var extent := 118 if rows > 2 else 158
 	for i in deck.size():
-		var at := size / 2 + Vector2((i % cols - (cols - 1) / 2.0) * (extent + 22), (i / cols - (rows - 1) / 2.0) * (extent + 13))
+		var at := (
+			size / 2
+			+ Vector2((i % cols - (cols - 1) / 2.0) * (extent + 22), (i / cols - (rows - 1) / 2.0) * (extent + 13))
+		)
 		var b := button(at, Vector2.ONE * extent, flip.bind(i), TEAL, false)
 		b.name = "Fosil%d" % i
 		tiles.append(b)

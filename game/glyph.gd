@@ -33,45 +33,70 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 			_stroke(c, [line[-1], Vector2(15, 11)], 4.0, tint)
 		"track":
 			c.draw_circle(Vector2(0, 9), 9, tint)
-			for i in range(-1,2):
+			for i in range(-1, 2):
 				var base := Vector2(5 * i, 5)
 				var point := Vector2(18.5 * i, -21 + 9 * absi(i))
 				var end := point.lerp(base, 0.33)
 				_stroke(c, [base, end], 7.6, tint)
-				var side := (point-base).normalized().orthogonal() * 3.8
-				c.draw_colored_polygon([end-side, point, end+side], tint)
+				var side := (point - base).normalized().orthogonal() * 3.8
+				c.draw_colored_polygon([end - side, point, end + side], tint)
 		"frond":
-			_stroke(c, [Vector2(-10,20),Vector2(-2,4),Vector2(1,-5),Vector2(4,-20)], 2.5, tint)
+			_stroke(c, [Vector2(-10, 20), Vector2(-2, 4), Vector2(1, -5), Vector2(4, -20)], 2.5, tint)
 			for i in 7:
-				var p := Vector2(-7.0 + 2.1*i, 14.0 - 4.7*i)
+				var p := Vector2(-7.0 + 2.1 * i, 14.0 - 4.7 * i)
 				var wide := 8.0 + 7.7 * sin(i * 0.58)
-				for side in [-1.0,1.0]:
-					var end := p + Vector2(side*wide, -4.8 + side*2.4)
-					c.draw_colored_polygon([p, end, p.lerp(end,0.61)+Vector2.UP*3.5, p+Vector2.UP],tint)
+				for side in [-1.0, 1.0]:
+					var end := p + Vector2(side * wide, -4.8 + side * 2.4)
+					c.draw_colored_polygon([p, end, p.lerp(end, 0.61) + Vector2.UP * 3.5, p + Vector2.UP], tint)
 		"dragonfly":
-			_stroke(c, [Vector2(0,-11),Vector2(0,19)], 3.1, tint)
-			c.draw_circle(Vector2(0,-4),4.2,tint)
-			for side in [-1.0,1.0]:
-				c.draw_circle(Vector2(side*2,-12),3,tint)
-				for delta in [-1.0,1.0]:
-					var wing := Vector2(20*side,-4+8.9*delta)
-					_stroke(c,[Vector2(0,-4),wing*.72+Vector2(1.1*side,0),wing],3.8,tint)
-					_stroke(c,[Vector2(2*side,-4),wing*.71+Vector2(0,3.2*delta)],2.4,tint)
+			_stroke(c, [Vector2(0, -11), Vector2(0, 19)], 3.1, tint)
+			c.draw_circle(Vector2(0, -4), 4.2, tint)
+			for side in [-1.0, 1.0]:
+				c.draw_circle(Vector2(side * 2, -12), 3, tint)
+				for delta in [-1.0, 1.0]:
+					var wing := Vector2(20 * side, -4 + 8.9 * delta)
+					_stroke(c, [Vector2(0, -4), wing * .72 + Vector2(1.1 * side, 0), wing], 3.8, tint)
+					_stroke(c, [Vector2(2 * side, -4), wing * .71 + Vector2(0, 3.2 * delta)], 2.4, tint)
 		"scallop":
-			var bottom := Vector2(0,17)
-			for i in range(-4,5):
-				var dir := Vector2.from_angle(i*0.23-PI/2)
-				var end := bottom + dir * (33.0-2.8*absf(i))
-				_stroke(c,[bottom,end],4.2,tint)
-			_stroke(c, [Vector2(-7,18), Vector2(7,18)], 4.3, tint)
+			var bottom := Vector2(0, 17)
+			for i in range(-4, 5):
+				var dir := Vector2.from_angle(i * 0.23 - PI / 2)
+				var end := bottom + dir * (33.0 - 2.8 * absf(i))
+				_stroke(c, [bottom, end], 4.2, tint)
+			_stroke(c, [Vector2(-7, 18), Vector2(7, 18)], 4.3, tint)
 		"fish_print":
-			c.draw_colored_polygon([Vector2(-13,0), Vector2(-6,-9), Vector2(7,-10), Vector2(18,-4),Vector2(21,0),Vector2(16,6),Vector2(3,10),Vector2(-7,7)], tint)
-			c.draw_colored_polygon([Vector2(-10,0),Vector2(-22,-11),Vector2(-19,0),Vector2(-22,11)],tint)
-			c.draw_colored_polygon([Vector2(-7,-7), Vector2(-7,-16), Vector2(6,-8)],tint)
-			c.draw_circle(Vector2(12,-2),2.1,Color.WHITE)
-			c.draw_arc(Vector2(15,0),10,2.4,3.9,10,Color.WHITE,1.8,true)
+			c.draw_colored_polygon(
+				[
+					Vector2(-13, 0),
+					Vector2(-6, -9),
+					Vector2(7, -10),
+					Vector2(18, -4),
+					Vector2(21, 0),
+					Vector2(16, 6),
+					Vector2(3, 10),
+					Vector2(-7, 7)
+				],
+				tint
+			)
+			c.draw_colored_polygon([Vector2(-10, 0), Vector2(-22, -11), Vector2(-19, 0), Vector2(-22, 11)], tint)
+			c.draw_colored_polygon([Vector2(-7, -7), Vector2(-7, -16), Vector2(6, -8)], tint)
+			c.draw_circle(Vector2(12, -2), 2.1, Color.WHITE)
+			c.draw_arc(Vector2(15, 0), 10, 2.4, 3.9, 10, Color.WHITE, 1.8, true)
 		"leaf":
-			c.draw_colored_polygon([Vector2(-14, 10), Vector2(-17, 0), Vector2(-11, -11), Vector2(1, -16), Vector2(20, -19), Vector2(17, -1), Vector2(11, 10), Vector2(1, 15), Vector2(-9, 14)], tint)
+			c.draw_colored_polygon(
+				[
+					Vector2(-14, 10),
+					Vector2(-17, 0),
+					Vector2(-11, -11),
+					Vector2(1, -16),
+					Vector2(20, -19),
+					Vector2(17, -1),
+					Vector2(11, 10),
+					Vector2(1, 15),
+					Vector2(-9, 14)
+				],
+				tint
+			)
 			_stroke(c, [Vector2(-18, 19), Vector2(5, -5)], 4, tint)
 			c.draw_line(Vector2(-10, 10), Vector2(11, -10), Color.WHITE, 2.5, true)
 		"sun":
@@ -81,12 +106,12 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 				_stroke(c, [ray * 16, ray * 21], 4, tint)
 		"compass":
 			c.draw_arc(v, 20, 0, TAU, 48, tint, 3, true)
-			c.draw_colored_polygon([Vector2(0,-17), Vector2(-8,4), Vector2(0,1), Vector2(8,4)], Color("e96436"))
-			c.draw_colored_polygon([Vector2(0,17), Vector2(-8,4), Vector2(0,6), Vector2(8,4)], tint)
+			c.draw_colored_polygon([Vector2(0, -17), Vector2(-8, 4), Vector2(0, 1), Vector2(8, 4)], Color("e96436"))
+			c.draw_colored_polygon([Vector2(0, 17), Vector2(-8, 4), Vector2(0, 6), Vector2(8, 4)], tint)
 		"level":
 			for i in 3:
 				var x := -15 + i * 15
-				_stroke(c, [Vector2(x, 16), Vector2(x, 7 - 11*i)], 9, tint)
+				_stroke(c, [Vector2(x, 16), Vector2(x, 7 - 11 * i)], 9, tint)
 		"play":
 			var points := PackedVector2Array([Vector2(-12, -18), Vector2(17, 0), Vector2(-12, 18)])
 			c.draw_colored_polygon(points, tint)
@@ -97,13 +122,13 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 			for i in [-9, 9]:
 				_stroke(c, [Vector2(i, -15), Vector2(i, 15)], 10, tint)
 		"back", "next", "up", "down", "jump":
-			var a: float = {"back": PI, "next": 0.0, "up": - PI / 2.0, "down": PI / 2.0, "jump": - PI / 2.0}[key]
+			var a: float = {"back": PI, "next": 0.0, "up": -PI / 2.0, "down": PI / 2.0, "jump": -PI / 2.0}[key]
 			c.draw_set_transform(center, a, Vector2.ONE * d / 48.0)
 			_stroke(c, [Vector2(-1, -15), Vector2(15, 0), Vector2(-1, 15)], 8, tint)
 			_stroke(c, [Vector2(-16, 0), Vector2(12, 0)], 8, tint)
 		"close":
 			for i in [-1, 1]:
-				_stroke(c, [Vector2(-13, i * 13), Vector2(13, - i * 13)], 8, tint)
+				_stroke(c, [Vector2(-13, i * 13), Vector2(13, -i * 13)], 8, tint)
 		"check":
 			_stroke(c, [Vector2(-16, 0), Vector2(-6, 12), Vector2(18, -13)], 8, tint)
 		"gear":
@@ -129,7 +154,7 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 					c.draw_arc(Vector2(-2, 0), r, -0.81, 0.81, 24, tint, 5, true)
 			else:
 				for i in [-1, 1]:
-					_stroke(c, [Vector2(7, i * 6), Vector2(19, - i * 6)], 5, tint)
+					_stroke(c, [Vector2(7, i * 6), Vector2(19, -i * 6)], 5, tint)
 		"home":
 			_stroke(c, [Vector2(-19, -1), Vector2(0, -17), Vector2(19, -1)], 7, tint)
 			c.draw_colored_polygon(
@@ -217,5 +242,9 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 
 static func _stroke(c: CanvasItem, points: PackedVector2Array, width: float, color: Color):
 	c.draw_polyline(points, color, width, true)
+	if points.size() > 8:
+		c.draw_circle(points[0], width / 2, color, true, -1, true)
+		c.draw_circle(points[-1], width / 2, color, true, -1, true)
+		return
 	for p in points:
 		c.draw_circle(p, width / 2, color, true, -1, true)

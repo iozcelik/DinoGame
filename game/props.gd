@@ -31,6 +31,8 @@ static func get_mesh(key: String, tint := Color.WHITE) -> Mesh:
 static func make(parent: Node, key: String, at: Vector3, tint := Color.WHITE, zoom := 1.0) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
 	item.mesh = get_mesh(key, tint)
+	if key in ["light", "star", "ring", "shade", "bubble", "fish", "pad", "print", "spray", "daisy", "cloud"]:
+		item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	item.position = at
 	item.scale *= zoom
 	parent.add_child(item)
@@ -40,42 +42,44 @@ static func make(parent: Node, key: String, at: Vector3, tint := Color.WHITE, zo
 static func _sculpt(p, key: String, col: Color):
 	match key:
 		"print", "pad":
-			p.ball(Vector3.ZERO, Vector3(0.19,0.016,0.224), col, Vector3.ZERO, 9)
-			for i in range(-1,2):
-				var offset := Vector3(0.14*i,0,0.21-absf(i)*0.036)
+			p.ball(Vector3.ZERO, Vector3(0.19, 0.016, 0.224), col, Vector3.ZERO, 9)
+			for i in range(-1, 2):
+				var offset := Vector3(0.14 * i, 0, 0.21 - absf(i) * 0.036)
 				if key == "pad":
-					p.ball(offset, Vector3(0.068,0.012,0.08), col, Vector3.ZERO, 8)
+					p.ball(offset, Vector3(0.068, 0.012, 0.08), col, Vector3.ZERO, 8)
 				else:
-					p.ball(offset, Vector3(0.069,0.016,0.196), col, Vector3(0,i*0.52,0), 8)
+					p.ball(offset, Vector3(0.069, 0.016, 0.196), col, Vector3(0, i * 0.52, 0), 8)
 		"log":
 			var ends := [Vector3(-1.98, 0, 0), Vector3(-1.1, 0.06, 0), Vector3(0.4, 0, 0), Vector3(2.05, -0.04, 0)]
 			p.tube(ends, [0.297, 0.358, 0.32, 0.236], col, 11)
 			for i in 9:
 				var v := Vector3(0, sin(i * 0.69), cos(i * 0.69))
 				var tint := col.lightened(0.12) if i % 2 else col.darkened(0.19)
-				p.rod(ends[0]+v*0.29, ends[1]+v*0.35, 0.019, 0.041, tint, 6)
-				p.rod(ends[1]+v*0.35, ends[3]+v*0.234, 0.04, 0.013, tint, 6)
+				p.rod(ends[0] + v * 0.29, ends[1] + v * 0.35, 0.019, 0.041, tint, 6)
+				p.rod(ends[1] + v * 0.35, ends[3] + v * 0.234, 0.04, 0.013, tint, 6)
 			for i in [0, 3]:
 				var r := 0.291 if i == 0 else 0.23
 				p.ball(ends[i], Vector3(0.015, r, r), Color("bd8957"), Vector3.ZERO, 14)
-				p.ball(ends[i], Vector3(0.021, r*0.56, r*0.56), Color("98673a"), Vector3.ZERO, 14)
-			p.rod(Vector3(0.95,0,0), Vector3(1.27,0.57,0.14), 0.149, 0.074, col, 8)
+				p.ball(ends[i], Vector3(0.021, r * 0.56, r * 0.56), Color("98673a"), Vector3.ZERO, 14)
+			p.rod(Vector3(0.95, 0, 0), Vector3(1.27, 0.57, 0.14), 0.149, 0.074, col, 8)
 			for i in 4:
-				p.ball(Vector3(-1.4 + i * 0.24, 0.31, 0.06), Vector3(0.24, 0.114, 0.2), Color("67843e"), Vector3.ZERO, 7)
+				p.ball(
+					Vector3(-1.4 + i * 0.24, 0.31, 0.06), Vector3(0.24, 0.114, 0.2), Color("67843e"), Vector3.ZERO, 7
+				)
 		"palm":
-			Nature.tree_fern(p,col)
+			Nature.tree_fern(p, col)
 		"fern":
-			Nature.cycad(p,col)
+			Nature.cycad(p, col)
 		"tree":
-			Nature.conifer(p,col)
+			Nature.conifer(p, col)
 		"bush":
-			Nature.shrub(p,col)
-		"grass","kelp":
-			Nature.tuft(p,col,key == "kelp")
+			Nature.shrub(p, col)
+		"grass", "kelp":
+			Nature.tuft(p, col, key == "kelp")
 		"ridge":
 			Nature.ridge(p, col)
-		"cliff","rock":
-			Nature.outcrop(p,col,key=="cliff")
+		"cliff", "rock":
+			Nature.outcrop(p, col, key == "cliff")
 		"stone":
 			p.ball(Vector3.ZERO, Vector3(0.66, 0.491, 0.607), col, Vector3(0.08, 0.16, 0.12), 9)
 			p.dot(Vector3(-0.266, 0.395, 0.141), 0.084, Color.WHITE, 7)
@@ -91,26 +95,35 @@ static func _sculpt(p, key: String, col: Color):
 		"flower":
 			Nature.bloom(p, col)
 		"daisy":
+			var center := Vector3(0, 0.149, 0)
 			for j in 5:
 				var a := j * TAU / 5.0
-				p.ball(
-					Vector3(cos(a) * 0.139, 0.159, - sin(a) * 0.139),
-					Vector3(0.154, 0.079, 0.102),
+				var axis := Vector3(cos(a), 0, -sin(a))
+				Nature.blade(
+					p,
+					center,
+					center + axis * 0.32 + Vector3.UP * 0.068,
+					Vector3(-axis.z, 0, axis.x) * 0.126,
 					col,
-					Vector3(0, a, 0),
-					7
+					0.062
 				)
-			p.dot(Vector3(0, 0.198, 0), 0.109, LEMON, 7)
+				p.triangle(
+					center + axis * 0.104,
+					center + axis.rotated(Vector3.UP, TAU / 5) * 0.104,
+					center + Vector3.UP * 0.139,
+					LEMON
+				)
+			p.triangle(Vector3(-0.024, 0, 0), Vector3(0.024, 0, 0), center, STEM, Vector3.BACK)
 		"coral":
 			_coral(p, col)
 		"shell":
 			for i in range(-4, 5):
 				var a := i * 0.267
 				p.ball(
-					Vector3(sin(a) * 0.43, cos(a) * 0.29, - cos(a) * 0.296),
+					Vector3(sin(a) * 0.43, cos(a) * 0.29, -cos(a) * 0.296),
 					Vector3(0.137, 0.472, 0.124),
 					col.lightened(0.23 if i % 2 else 0.03),
-					Vector3(-0.82, 0, - a),
+					Vector3(-0.82, 0, -a),
 					10
 				)
 			p.ball(Vector3.ZERO, Vector3(0.368, 0.119, 0.246), col)
@@ -193,27 +206,44 @@ static func _sculpt(p, key: String, col: Color):
 		"feather":
 			Nature.feather(p, col)
 		"ray":
-			Nature.ray(p,col)
+			Nature.ray(p, col)
 		"jelly":
-			Nature.jelly(p,col)
+			Nature.jelly(p, col)
 		"seed":
-			p.ball(Vector3.ZERO,Vector3(0.162,0.218,0.154),Color("91542b"), Vector3.ZERO, 14)
-			for side in [-1.0,1.0]:
-				var tip := Vector3(side*0.927,0.635,-0.253)
-				var edge := Vector3(-side*0.163,0.204,0.209)
-				Nature.blade(p,Vector3.ZERO,tip,edge,col,0.043)
-				p.rod(Vector3.ZERO,tip,0.044,0.008,Color("ffdaa6"),8)
+			p.ball(Vector3.ZERO, Vector3(0.162, 0.218, 0.154), Color("91542b"), Vector3.ZERO, 14)
+			for side in [-1.0, 1.0]:
+				var tip := Vector3(side * 0.927, 0.635, -0.253)
+				var edge := Vector3(-side * 0.163, 0.204, 0.209)
+				Nature.blade(p, Vector3.ZERO, tip, edge, col, 0.043)
+				p.rod(Vector3.ZERO, tip, 0.044, 0.008, Color("ffdaa6"), 8)
 		"sponge":
 			for i in 6:
-				var root := Vector3(sin(i*2.4),0,cos(i*2.4))*0.297
-				var top := root*1.71 + Vector3.UP*(0.55+(i%3)*0.268)
-				p.tube([root-Vector3.UP*0.114,root.lerp(top,0.48),top,top-Vector3.UP*0.051,top-Vector3.UP*0.218],[0.095,0.119,0.177,0.106,0.006],col,11)
+				var root := Vector3(sin(i * 2.4), 0, cos(i * 2.4)) * 0.297
+				var top := root * 1.71 + Vector3.UP * (0.55 + (i % 3) * 0.268)
+				p.tube(
+					[
+						root - Vector3.UP * 0.114,
+						root.lerp(top, 0.48),
+						top,
+						top - Vector3.UP * 0.051,
+						top - Vector3.UP * 0.218
+					],
+					[0.095, 0.119, 0.177, 0.106, 0.006],
+					col,
+					11
+				)
 		"moth":
-			p.ball(Vector3.ZERO,Vector3(0.084,0.267,0.115),Color("724d3d"))
-			for s in [-1.0,1.0]:
-				p.ball(Vector3(0.337*s,0.22,0),Vector3(0.254,0.46,0.055),col,Vector3(0,0,-0.67*s),14)
-				p.ball(Vector3(0.25*s,-0.153,0),Vector3(0.218,0.227,0.041),col.lightened(0.18),Vector3(0,0,0.57*s),14)
-				p.dot(Vector3(0.483*s,0.342,0.048),0.077,Color("fff0ac"))
+			p.ball(Vector3.ZERO, Vector3(0.084, 0.267, 0.115), Color("724d3d"))
+			for s in [-1.0, 1.0]:
+				p.ball(Vector3(0.337 * s, 0.22, 0), Vector3(0.254, 0.46, 0.055), col, Vector3(0, 0, -0.67 * s), 14)
+				p.ball(
+					Vector3(0.25 * s, -0.153, 0),
+					Vector3(0.218, 0.227, 0.041),
+					col.lightened(0.18),
+					Vector3(0, 0, 0.57 * s),
+					14
+				)
+				p.dot(Vector3(0.483 * s, 0.342, 0.048), 0.077, Color("fff0ac"))
 		"spray":
 			p.ball(Vector3.ZERO, Vector3(0.175, 0.721, 0.197), FOAM, Vector3.ZERO, 7)
 
@@ -222,11 +252,19 @@ static func _coral(p, col: Color):
 	for i in range(-2, 3):
 		var foot := Vector3(i * 0.154, 0.296, i % 2 * 0.091)
 		var end := Vector3(i * 0.477, 1.99 - 0.387 * absf(i), i % 2 * 0.292)
-		p.tube([Vector3.ZERO, foot, end - Vector3.UP * 0.446, end], [0.182, 0.155, 0.13, 0.083], col, 7)
-		p.dot(end, 0.085, col.lightened(0.126), 7)
+		p.tube(
+			[Vector3.ZERO, foot, end - Vector3.UP * 0.446, end, end + Vector3.UP * 0.07],
+			[0.182, 0.155, 0.13, 0.083, 0.002],
+			col,
+			6
+		)
 		var branch := end + Vector3(0.186, -0.191, 0.103)
-		p.rod(end - Vector3.UP * 0.608, branch, 0.091, 0.076, col, 7)
-		p.dot(branch, 0.078, col, 7)
+		p.tube(
+			[end - Vector3.UP * 0.608, branch, branch + Vector3.UP * 0.068],
+			[0.091, 0.076, 0.003],
+			col.lightened(0.083),
+			5
+		)
 
 
 static func _arc(p, r: float, w: float, start: float, end: float, col: Color, n: int):

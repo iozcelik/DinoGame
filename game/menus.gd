@@ -19,7 +19,6 @@ var previews := []
 var elapsed := 0.0
 
 
-
 func display(controller, key: String, option: int):
 	app = controller
 	profile = app.profile
@@ -153,7 +152,7 @@ func _preview(id: int, at: Vector2, extent: Vector2, parent: Node):
 	var heights := [4.47, 3.65, 3.31, 3.414, 3.24, 3.14]
 	var widths := [6.05, 6.97, 5.73, 6.12, 5.24, 6.07]
 	camera.size = maxf(heights[id], widths[id] * extent.y / extent.x)
-	var focus := Vector3([-0.46,0.0,-0.261,-0.469,-0.144,0.498][id], heights[id] * 0.389, 0.0)
+	var focus := Vector3([-0.46, 0.0, -0.261, -0.469, -0.144, 0.498][id], heights[id] * 0.389, 0.0)
 	camera.look_at_from_position(focus + Vector3(0, 2.6, 10), focus)
 	previews.append(model)
 	model.rotation.y = -0.92 if id % 3 == 2 else (0.724 if id == 1 else 0.91)
@@ -163,7 +162,6 @@ func _preview(id: int, at: Vector2, extent: Vector2, parent: Node):
 
 
 func _map():
-
 	var bg := TextureRect.new()
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.texture = ISLANDS
@@ -283,7 +281,9 @@ func _visit():
 
 
 func _level_button(point: Vector2):
-	pill("Zorluk · " + profile.LEVELS[profile.difficulty], "level", point, Vector2(276, 74), _to.bind("level"), PAPER, 26)
+	pill(
+		"Zorluk · " + profile.LEVELS[profile.difficulty], "level", point, Vector2(276, 74), _to.bind("level"), PAPER, 26
+	)
 
 
 func _level():
@@ -302,7 +302,9 @@ func _level():
 	for i in 3:
 		var active: bool = profile.difficulty == i
 		var at := mid + Vector2(0, -101 + i * 122)
-		var b := button(at, Vector2(765, 108), app.choose_level.bind(i), Color("a4e4bd") if active else Color("e2efea"), false)
+		var b := button(
+			at, Vector2(765, 108), app.choose_level.bind(i), Color("a4e4bd") if active else Color("e2efea"), false
+		)
 		b.name = profile.LEVELS[i]
 		for state in ["normal", "pressed", "hover"]:
 			b.get_theme_stylebox(state).set_corner_radius_all(30)
@@ -339,7 +341,15 @@ func _settings():
 		var line := label(options[i][0], Vector2(q.x - 85, y), 32)
 		line.position.x = q.x - 310
 		if option == "difficulty":
-			pill(profile.LEVELS[profile.difficulty], "level", Vector2(q.x + 218, y), Vector2(189, 70), _to.bind("level"), HONEY, 26)
+			pill(
+				profile.LEVELS[profile.difficulty],
+				"level",
+				Vector2(q.x + 218, y),
+				Vector2(189, 70),
+				_to.bind("level"),
+				HONEY,
+				26
+			)
 			continue
 		var enabled: bool = profile.get(option)
 		pill(

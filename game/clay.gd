@@ -1,7 +1,5 @@
 extends RefCounted
 
-
-
 const SURFACE = preload("res://game/clay.gdshader")
 var vertices := PackedVector3Array()
 var normals := PackedVector3Array()
@@ -45,8 +43,6 @@ func dot(pos: Vector3, radius: float, color: Color, steps := 10):
 	ball(pos, Vector3.ONE * radius, color, Vector3.ZERO, steps)
 
 
-
-
 func tube(
 	path: PackedVector3Array,
 	radii: PackedFloat32Array,
@@ -88,7 +84,7 @@ func triangle(a: Vector3, b: Vector3, c: Vector3, color: Color, up := Vector3.UP
 	var base := vertices.size()
 	var normal := (b - a).cross(c - a).normalized()
 	if up.dot(normal) < 0:
-		normal = - normal
+		normal = -normal
 	vertices.append_array([a, b, c])
 	normals.append_array([normal, normal, normal])
 	colors.append_array([color, color, color])

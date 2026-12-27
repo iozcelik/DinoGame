@@ -4,11 +4,7 @@ extends RefCounted
 # but each board has a verified solution and accepts any connecting path.
 const PORTS := [1, 2, 4, 8]
 const DELTA := [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
-const ROUTES := [
-	[0, 1, 4, 5, 8],
-	[4, 0, 1, 5, 9, 10, 6, 2, 3, 7],
-	[0, 5, 10, 11, 6, 1, 2, 3, 8, 7, 12, 13, 14, 9, 4]
-]
+const ROUTES := [[0, 1, 4, 5, 8], [4, 0, 1, 5, 9, 10, 6, 2, 3, 7], [0, 5, 10, 11, 6, 1, 2, 3, 8, 7, 12, 13, 14, 9, 4]]
 var width: int
 var height := 3
 var inlet: int

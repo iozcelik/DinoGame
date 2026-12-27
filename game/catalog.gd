@@ -1,8 +1,8 @@
 extends RefCounted
 
-enum Habitat{LAND, AIR, SEA}
-enum Friend{MINNOS, KANAT, KOPUK, BONCUK, POFUDUK, MAVIS}
-enum Island{VALLEY, MOUNTAINS, REEF, FOREST, FESTIVAL}
+enum Habitat { LAND, AIR, SEA }
+enum Friend { MINNOS, KANAT, KOPUK, BONCUK, POFUDUK, MAVIS }
+enum Island { VALLEY, MOUNTAINS, REEF, FOREST, FESTIVAL }
 
 const FRIENDS := [
 	{
