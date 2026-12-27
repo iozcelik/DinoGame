@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="512" height="512">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0e6574"/><stop offset=".7" stop-color="#9cdcc1"/><stop offset="1" stop-color="#fbcc59"/></linearGradient>
+ <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff4b9"/><stop offset="1" stop-color="#ffad29"/></linearGradient>
+ <linearGradient id="neck" x2="1" y2=".4"><stop stop-color="#204d37"/><stop offset=".8" stop-color="#668937"/><stop offset="1" stop-color="#a7bc54"/></linearGradient>
+ <clipPath id="squircle"><rect width="256" height="256" rx="62"/></clipPath>
+</defs>
+<g clip-path="url(#squircle)">
+ <rect width="256" height="256" fill="url(#sky)"/>
+ <circle cx="147" cy="121" r="94" fill="url(#sun)"/>
+ <path fill="#36796d" d="M0 163l38-47 22 14 31-25 50 69 49-23 22 12 44-65v158H0z"/>
+ <path fill="#173f36" d="M0 172l32 7 9 27 54-14 39 4 51-26 20 11 51-34v109H0z"/>
+ <path fill="#fff2c2" stroke="#153a33" stroke-width="9" stroke-linejoin="round" d="M12 260c58-43 32-144 80-186 19-18 46-23 68-4l15 15 31 15q15 9 10 29c-4 16-19 23-36 22l-37-6q-16 1-15 27 2 53 46 88z"/>
+ <path fill="url(#neck)" d="M18 254C74 199 43 114 96 76q31-24 61-2l16 16 29 14q14 8 8 25c-29 13-48-3-71-7-36-5-62 67-30 132z"/>
+ <path fill="#204936" d="M54 197L80 185 55 213m2-44 32-13-33 28m7-44 38-13-42 34m20-57 36-2-46 17"/>
+ <path fill="#153a33" d="M139 119c23 14 51 17 73 6q-18 23-73-6"/>
+ <ellipse cx="137" cy="93" rx="16" ry="17" fill="#ffca59" stroke="#294334" stroke-width="5"/>
+ <ellipse cx="140" cy="94" rx="10" ry="12" fill="#25241f"/>
+ <circle cx="144" cy="89" r="4" fill="#fff"/>
+ <ellipse cx="194" cy="112" rx="5" ry="4" fill="#233931"/>
+ <g fill="#f6c660"><circle cx="109" cy="90" r="4"/><circle cx="94" cy="98" r="3"/><circle cx="96" cy="113" r="4"/><circle cx="114" cy="107" r="3"/></g>
+ <path fill="#468947" d="M239 261Q170 238 159 197q38 2 53 26 1-27 32-60 8 31-12 68l27-15v45zm-223 0q18-40 67-40l-14 26q41-10 61 14z"/>
+</g>
+</svg>

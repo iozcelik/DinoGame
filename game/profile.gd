@@ -1,0 +1,129 @@
+extends RefCounted
+
+const Catalog = preload("res://game/catalog.gd")
+const PATH := "user://dino.cfg"
+const LEVELS := ["Minik", "Kaşif", "Usta"]
+enum Level { LITTLE, EXPLORER, EXPERT }
+
+var friend := 0
+var paints := [0, 0, 0, 0, 0, 0]
+var hats := [-1, -1, -1, -1, -1, -1]
+var sound := true
+var narration := true
+var reduced_motion := false
+var difficulty := Level.EXPLORER
+var guide: bool:
+	get: return difficulty == Level.LITTLE
+var island := 0
+var checkpoints := {}
+var gems := [false, false, false, false, false]
+var storage_path: String
+var saved := true
+var _books := {}
+
+
+func _init(path := PATH):
+	storage_path = path
+	var data := ConfigFile.new()
+	if path.is_empty() or data.load(path) != OK:
+		return
+	for key in ["sound", "narration", "reduced_motion"]:
+		set(key, bool(data.get_value("prefs", key, get(key))))
+	friend = clampi(data.get_value("play", "friend", 0), 0, paints.size() - 1)
+	for i in paints.size():
+		paints[i] = clampi(data.get_value("paint", str(i), 0), 0, Catalog.PAINTS.size())
+	# Each difficulty has its own progress. Cosmetics belong to the child across all three.
+	var legacy := not data.has_section_key("prefs", "difficulty")
+	var level := Level.LITTLE if data.get_value("prefs", "guide", true) else Level.EXPLORER
+	difficulty = clampi(data.get_value("prefs", "difficulty", level), 0, 2) as Level
+	for tier in 3:
+		var section := "route%d" % tier
+		var migrate := legacy and tier == difficulty
+		if migrate:
+			section = "play"
+		var badges := [false, false, false, false, false]
+		for i in 5:
+			badges[i] = bool(data.get_value("gems" if migrate else section, str(i), false))
+		var records = data.get_value(section, "checkpoints", {})
+		var valid := {}
+		if records is Dictionary:
+			for key in records:
+				if not (key is int and key >= 0 and key < 5):
+					continue
+				var entry = records[key]
+				if entry is Dictionary and entry.get("found") is Array and entry.get("at") is Vector2:
+					valid[key] = entry
+		_books[tier] = {
+			"island": clampi(data.get_value(section, "island", 0), 0, 4),
+			"gems": badges, "checkpoints": valid
+		}
+	_open_book()
+	for i in hats.size():
+		var id := clampi(data.get_value("hats", str(i), -1), -1, 4)
+		if unlocked(id):
+			hats[i] = id
+
+
+func _store():
+	_books[difficulty] = {"island": island, "checkpoints": checkpoints, "gems": gems}
+
+
+func _open_book():
+	var book: Dictionary = _books.get(difficulty, {})
+	island = book.get("island", 0)
+	gems = book.get("gems", [false, false, false, false, false])
+	checkpoints = book.get("checkpoints", {})
+
+
+func set_difficulty(tier: int):
+	if difficulty == tier or tier not in [0, 1, 2]:
+		return
+	_store()
+	difficulty = tier as Level
+	_open_book()
+	save()
+
+
+func unlocked(id: int) -> bool:
+	if id < 0 or id >= 5:
+		return false
+	if gems[id]:
+		return true
+	for book in _books.values():
+		if book.gems[id]:
+			return true
+	return false
+
+
+func save():
+	_store()
+	if storage_path.is_empty():
+		return
+	var data := ConfigFile.new()
+	for key in ["sound", "narration", "reduced_motion", "difficulty"]:
+		data.set_value("prefs", key, get(key))
+	for tier in _books:
+		var section := "route%d" % tier
+		var book: Dictionary = _books[tier]
+		for i in 5:
+			data.set_value(section, str(i), book.gems[i])
+		data.set_value(section, "island", book.island)
+		data.set_value(section, "checkpoints", book.checkpoints)
+	for i in paints.size():
+		data.set_value("paint", str(i), paints[i])
+		data.set_value("hats", str(i), hats[i])
+	data.set_value("play", "friend", friend)
+	var temp := storage_path + ".new"
+	saved = data.save(temp) == OK
+	if saved:
+		saved = DirAccess.rename_absolute(temp, storage_path) == OK
+	if not saved:
+		push_warning("İlerleme kaydedilemedi.")
+
+
+func mode() -> int:
+	return Catalog.FRIENDS[friend].mode
+
+
+func festival_open() -> bool:
+	return not gems.slice(0, 4).has(false)

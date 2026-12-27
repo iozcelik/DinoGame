@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://box848g3hlejw" path="res://game/main.gd" id="1"]
+
+[node name="Dino" type="Node" unique_id=1297070186]
+script = ExtResource("1")
