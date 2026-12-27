@@ -18,6 +18,58 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 	c.draw_set_transform(center, 0, Vector2.ONE * d / 48.0)
 	var v := Vector2.ZERO
 	match key:
+		"ammonite":
+			# Ribbed spiral shell in the fossil cabinet.
+			var line := PackedVector2Array()
+			for i in 108:
+				var t := float(i) / 107.0
+				var a := t * 4.65 * PI - 1.9
+				var r := 1.0 + 18.9 * t * t
+				var p := Vector2.from_angle(a) * r
+				line.append(p)
+				if i > 47 and i % 3 == 0:
+					c.draw_line(p, Vector2.from_angle(a - 0.087) * r * 0.63, tint, 1.74, true)
+			c.draw_polyline(line, tint, 3.4, true)
+			_stroke(c, [line[-1], Vector2(15, 11)], 4.0, tint)
+		"track":
+			c.draw_circle(Vector2(0, 9), 9, tint)
+			for i in range(-1,2):
+				var base := Vector2(5 * i, 5)
+				var point := Vector2(18.5 * i, -21 + 9 * absi(i))
+				var end := point.lerp(base, 0.33)
+				_stroke(c, [base, end], 7.6, tint)
+				var side := (point-base).normalized().orthogonal() * 3.8
+				c.draw_colored_polygon([end-side, point, end+side], tint)
+		"frond":
+			_stroke(c, [Vector2(-10,20),Vector2(-2,4),Vector2(1,-5),Vector2(4,-20)], 2.5, tint)
+			for i in 7:
+				var p := Vector2(-7.0 + 2.1*i, 14.0 - 4.7*i)
+				var wide := 8.0 + 7.7 * sin(i * 0.58)
+				for side in [-1.0,1.0]:
+					var end := p + Vector2(side*wide, -4.8 + side*2.4)
+					c.draw_colored_polygon([p, end, p.lerp(end,0.61)+Vector2.UP*3.5, p+Vector2.UP],tint)
+		"dragonfly":
+			_stroke(c, [Vector2(0,-11),Vector2(0,19)], 3.1, tint)
+			c.draw_circle(Vector2(0,-4),4.2,tint)
+			for side in [-1.0,1.0]:
+				c.draw_circle(Vector2(side*2,-12),3,tint)
+				for delta in [-1.0,1.0]:
+					var wing := Vector2(20*side,-4+8.9*delta)
+					_stroke(c,[Vector2(0,-4),wing*.72+Vector2(1.1*side,0),wing],3.8,tint)
+					_stroke(c,[Vector2(2*side,-4),wing*.71+Vector2(0,3.2*delta)],2.4,tint)
+		"scallop":
+			var bottom := Vector2(0,17)
+			for i in range(-4,5):
+				var dir := Vector2.from_angle(i*0.23-PI/2)
+				var end := bottom + dir * (33.0-2.8*absf(i))
+				_stroke(c,[bottom,end],4.2,tint)
+			_stroke(c, [Vector2(-7,18), Vector2(7,18)], 4.3, tint)
+		"fish_print":
+			c.draw_colored_polygon([Vector2(-13,0), Vector2(-6,-9), Vector2(7,-10), Vector2(18,-4),Vector2(21,0),Vector2(16,6),Vector2(3,10),Vector2(-7,7)], tint)
+			c.draw_colored_polygon([Vector2(-10,0),Vector2(-22,-11),Vector2(-19,0),Vector2(-22,11)],tint)
+			c.draw_colored_polygon([Vector2(-7,-7), Vector2(-7,-16), Vector2(6,-8)],tint)
+			c.draw_circle(Vector2(12,-2),2.1,Color.WHITE)
+			c.draw_arc(Vector2(15,0),10,2.4,3.9,10,Color.WHITE,1.8,true)
 		"leaf":
 			c.draw_colored_polygon([Vector2(-14, 10), Vector2(-17, 0), Vector2(-11, -11), Vector2(1, -16), Vector2(20, -19), Vector2(17, -1), Vector2(11, 10), Vector2(1, 15), Vector2(-9, 14)], tint)
 			_stroke(c, [Vector2(-18, 19), Vector2(5, -5)], 4, tint)

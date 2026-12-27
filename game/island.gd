@@ -1,6 +1,7 @@
 extends Node3D
 
 
+const Friend = preload("res://game/friend.gd")
 const Terrain = preload("res://game/terrain.gdshader")
 const Props = preload("res://game/props.gd")
 const Clay = preload("res://game/clay.gd")
@@ -26,6 +27,10 @@ var elapsed := 0.0
 var terrain: ShaderMaterial
 var calm := false
 var logs := []
+var wildlife := []
+var breeze := {}
+var fish_surface: ShaderMaterial
+var atmosphere: ShaderMaterial
 var sun: DirectionalLight3D
 var sky_material: ShaderMaterial
 var falls_material: ShaderMaterial
@@ -94,11 +99,20 @@ func build(id: int, habitat: int, reduced: bool, obstacles := false):
 	if obstacles and mode == Biome.LAND:
 		_trunks()
 	_bake()
+	_wildlife()
 	set_calm(reduced)
 
 
 func set_calm(reduced: bool):
 	calm = reduced
+	for animal in wildlife:
+		animal.set_process(not reduced)
+	if fish_surface:
+		fish_surface.set_shader_parameter("flutter", 0.0 if reduced else 0.184)
+	if atmosphere:
+		atmosphere.set_shader_parameter("flow", 0.0 if reduced else 1.0)
+	for surface in breeze.values():
+		surface.set_shader_parameter("wind", 0.0 if reduced else (0.153 if mode == Biome.SEA else 0.084))
 	sky_material.set_shader_parameter("flow", 0.0 if calm else 1.0)
 	if falls_material:
 		falls_material.set_shader_parameter("flow", 0.0 if calm else 1.0)
@@ -143,6 +157,9 @@ func _surface():
 func _scatter(key: String, pos: Vector3, color: Color, zoom := 1.0, yaw := 0.0, stretch := Vector3.ONE):
 	pos.y += rise(Vector2(pos.x, pos.z))
 	var mesh := Props.get_mesh(key, color)
+	if key in ["grass", "kelp", "fern", "palm", "bush", "tree"] and not breeze.has(mesh):
+		var surface := Clay.material().duplicate() as ShaderMaterial
+		breeze[mesh] = surface
 	if not instances.has(mesh):
 		instances[mesh] = []
 	var transform3 := Transform3D(Basis(Vector3.UP, yaw).scaled_local(stretch * zoom), pos)
@@ -163,48 +180,108 @@ func _bake():
 			multi.set_instance_transform(i, instances[mesh][i])
 		var item := MultiMeshInstance3D.new()
 		item.multimesh = multi
+		if breeze.has(mesh):
+			item.material_override = breeze[mesh]
 		add_child(item)
 	instances.clear()
 
 
-func _spawn(key: String, pos: Vector3, tint: Color, scale_factor: float):
+func _spawn(key: String, pos: Vector3, tint: Color, scale_factor: float) -> MeshInstance3D:
 	pos.y += rise(Vector2(pos.x, pos.z))
 	var child := Props.make(self, key, pos, tint, scale_factor)
+	if key == "fish":
+		if not fish_surface:
+			fish_surface = Clay.material().duplicate() as ShaderMaterial
+		child.material_override = fish_surface
 	animated.append([child, key, pos, rolls.randf_range(0, TAU)])
 	return child
 
 
 func _distant():
-	for i in 26:
-		var a := i * TAU / 26
-		var point := Vector3(cos(a) * 38.0, floor_y - 1.4, sin(a) * 34.0)
-		var hill_color := Color("3ca99d").lerp(ROCK[zone], 0.12)
-		if mode == Biome.SEA:
-			hill_color = Color("3483a0")
-		_scatter(
-			"hill", point, hill_color, rolls.randf_range(2.1, 4.1), 0.0, Vector3(1, rolls.randf_range(0.58, 1.124), 1)
-		)
-		if mode != Biome.SEA and i >= 12:
-			_scatter(
-				"cloud",
-				point + Vector3(0, rolls.randf_range(7.3, 11.45), -3),
-				Color.WHITE,
-				rolls.randf_range(1.5, 2.67)
-			)
-	if mode == Biome.AIR:
-		for i in 27:
-			var a := i * TAU / 27
-			var at := Vector3(cos(a) * 24.0, -2.43, sin(a) * 18.0)
-			_scatter("cloud", at, Color("fcffff"), rolls.randf_range(0.8, 1.54))
-		for i in 7:
-			_spawn("cloud", Vector3(rolls.randf_range(-18, 18), -3.5, rolls.randf_range(-15, 15)), Color.WHITE, 0.82)
+	# Two offset mountain ranges give the islands depth and a continuous
+	# horizon. The sky shader draws distant cloud cover.
+	var color := Color("467e72").lerp(ROCK[zone], 0.24)
 	if mode == Biome.SEA:
-		for i in 23:
+		color = Color("245571")
+	for band in 2:
+		for i in 19:
+			var a := (float(i) + band * 0.42) * TAU / 19.0
+			var point := Vector3(cos(a) * (37 + 8 * band), floor_y - 0.4, sin(a) * (32 + 9 * band))
+			var h := rolls.randf_range(1.44, 2.57) + 1.511 * band
+			_scatter("ridge", point, color.lightened(0.071*band), 1.0, a * 1.5, Vector3(3.6, h, 3.23))
+	if mode == Biome.AIR:
+		# Low, scattered fog banks leave the middle of the flight path free.
+		for i in 9:
+			var a := (i + 0.49) * TAU / 9
+			var at := Vector3(cos(a) * 25.3, -3.28, sin(a) * 20.1)
+			_mist(at, Vector2(16.2,4.62), -PI/2-a)
+	if mode == Biome.SEA:
+		for i in 7:
+			var a := 0.35 + i * TAU / 7
+			var at := Vector3(14.2*cos(a),5.65,12.3*sin(a))
+			_mist(at, Vector2(9.9,14.3), -PI/2-a)
+		for i in 19:
 			var at := Vector3(rolls.randf_range(-19, 19), rolls.randf_range(0.4, 5), rolls.randf_range(-13, 12))
 			_spawn("bubble", at, Props.FOAM, rolls.randf_range(0.186, 0.741))
-		for i in 18:
-			var at := Vector3(rolls.randf_range(-19, 19), rolls.randf_range(0.52, 4.1), rolls.randf_range(-15, 8))
-			_spawn("fish", at, Props.PETALS[i % 3], rolls.randf_range(0.592, 1.032))
+		# Fish within each group share one heading, with small phase offsets.
+		for j in 4:
+			var center := Vector3(-11.0 if j % 2 else 9.2, 1.63 + float(j%3) * 0.98, -8 + j * 4)
+			for i in 6:
+				var at := center + Vector3(-i*0.563, 0.27*sin(i*3.97), (i%2-0.5)*i*0.52)
+				_spawn("fish", at, [Color("f7ad63"), Color("68b8c9"), Color("ffd269"), Color("b6b7ef")][j], rolls.randf_range(0.71, 1.09))
+				animated.back()[3] = j * 2.73 + 0.083 * i
+
+
+func _mist(at: Vector3, extent: Vector2, yaw: float):
+	if not atmosphere:
+		atmosphere = ShaderMaterial.new()
+		atmosphere.shader = preload("res://game/atmosphere.gdshader")
+		atmosphere.set_shader_parameter("submerged", mode == Biome.SEA)
+	var card := QuadMesh.new()
+	card.size = extent
+	card.material = atmosphere
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = card
+	sheet.position = at
+	sheet.rotation.y = yaw
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sheet)
+
+
+func _wildlife():
+	# All animals remain outside the objective list. Only marked friends
+	# can join the group. Sightings are decoration, never a collision.
+	if mode != Biome.SEA and zone != Zone.FESTIVAL:
+		for i in 2:
+			var grazer := Friend.new(Catalog.Friend.MINNOS if zone != Zone.FOREST else Catalog.Friend.POFUDUK)
+			grazer.grazing = true
+			grazer.clock += i * 2.32
+			var p := Vector2(-11.45 + i * 3.61, -11.92 - i * 0.23)
+			grazer.position = Vector3(p.x, floor_at(p), p.y)
+			grazer.rotation.y = -1.11 if i == 0 else -0.907
+			grazer.scale *= 1.36 if i == 0 else 0.67
+			add_child(grazer)
+			wildlife.append(grazer)
+	var kind := Catalog.Friend.KOPUK if mode == Biome.SEA else Catalog.Friend.KANAT
+	var cruiser := Friend.new(kind)
+	cruiser.clock += zone * 0.913
+	cruiser.speed = 0.46
+	cruiser.scale *= 1.178 if mode == Biome.SEA else 0.742
+	wildlife.append(cruiser)
+	add_child(cruiser)
+	_glide()
+
+
+func _glide():
+	var cruiser: Node3D = wildlife.back()
+	var a := -1.063 + elapsed * 0.194
+	var swimming := mode == Biome.SEA
+	var radius := Vector2(18.9, 14.08) if swimming else Vector2(17.5, 12.52)
+	var altitude := (3.65 if swimming else 4.72) + 0.728 * sin(a * 3.0)
+	cruiser.position = Vector3(radius.x * cos(a), altitude, radius.y * sin(a))
+	cruiser.rotation.y = atan2(-sin(a)*radius.x,cos(a)*radius.y)
+	cruiser.bank = 0.206
+	cruiser.tilt = -0.13 * cos(a * 3.0)
 
 
 func _shore():
@@ -229,7 +306,12 @@ func _shore():
 			if at.z < 1.19 or absf(at.x) > 21.8:
 				match zone:
 					Zone.MOUNTAINS:
-						_scatter("gem", at + Vector3.UP, Props.PETALS[i % 5], zoom * 1.621, a)
+						if i % 4 == 0:
+							_scatter("tree", at, Color("436658"), zoom * 0.82, a)
+						elif i % 3 == 0:
+							_scatter("cliff", at, Color("bb7756"), zoom * 0.829, a)
+						else:
+							_scatter("rock", at, Color("bd805b"), zoom * 1.33, a)
 					Zone.FOREST:
 						if i % 2:
 							_scatter("tree", at, Color("556270"), 1.097 * zoom, a)
@@ -245,7 +327,7 @@ func _shore():
 
 func _meadow():
 	var water := mode == Biome.SEA
-	var sprout := Props.LEAF if zone != Zone.FOREST else Color("e760bb")
+	var sprout := Props.LEAF if zone != Zone.FOREST else Color("668993")
 	if water:
 		sprout = Color("15aaa1")
 	for i in 487:
@@ -416,13 +498,12 @@ func _process(dt):
 	if calm:
 		return
 	elapsed += dt
+	_glide()
 	for entry in animated:
 		var item: Node3D = entry[0]
 		var pos: Vector3 = entry[2]
 		var t: float = entry[3] + elapsed
 		match entry[1]:
-			"cloud":
-				item.position.x = pos.x + sin(t * 0.25) * 3.1
 			"light", "balloon":
 				item.position = pos + Vector3(cos(t), sin(1.8 * t), sin(t)) * 0.481
 			"fish":
@@ -436,7 +517,9 @@ func _process(dt):
 
 
 func visibility_from(eye: Vector3, focus: Vector3):
-	Clay.material().set_shader_parameter("focus_distance", eye.distance_to(focus))
+	var d := eye.distance_to(focus)
+	for surface in breeze.values():
+		surface.set_shader_parameter("focus_distance", d)
 
 
 func _light(horizon: Color, submerged: bool):

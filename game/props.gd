@@ -72,8 +72,8 @@ static func _sculpt(p, key: String, col: Color):
 			Nature.shrub(p,col)
 		"grass","kelp":
 			Nature.tuft(p,col,key == "kelp")
-		"hill":
-			p.ball(Vector3(0,-0.22,0),Vector3(2.7,3.2,2.6),col,Vector3.ZERO,12)
+		"ridge":
+			Nature.ridge(p, col)
 		"cliff","rock":
 			Nature.outcrop(p,col,key=="cliff")
 		"stone":
@@ -140,12 +140,7 @@ static func _sculpt(p, key: String, col: Color):
 				p.dot(Vector3(0.533 * cos(a), 1.086, 0.531 * sin(a)), 0.106, Color("fff5d2"), 7)
 			p.dot(Vector3(0.071, 1.185, -0.072), 0.192, Color("fffac9"), 10)
 		"fish":
-			p.ball(Vector3.ZERO, Vector3(0.524, 0.309, 0.224), col, Vector3.ZERO, 12)
-			p.ball(Vector3(0.071, 0, 0), Vector3(0.092, 0.317, 0.238), Color("fff3c0"), Vector3(0, 0, -0.3), 10)
-			p.ball(Vector3(-0.552, 0, 0), Vector3(0.17, 0.227, 0.051), col.lightened(0.18), Vector3.ZERO, 8)
-			for s in [-1, 1]:
-				p.dot(Vector3(0.314, 0.051, 0.162 * s), 0.095, Color.WHITE, 8)
-				p.dot(Vector3(0.353, 0.064, 0.226 * s), 0.063, Color("262045"), 8)
+			Nature.fish(p, col)
 		"wing":
 			p.ball(Vector3(0.337, 0.22, 0), Vector3(0.251, 0.424, 0.058), col, Vector3(0, 0, -0.45), 12)
 			p.ball(Vector3(0.263, -0.226, 0), Vector3(0.221, 0.246, 0.05), col.lightened(0.24), Vector3.ZERO, 10)

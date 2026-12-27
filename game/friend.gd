@@ -38,6 +38,8 @@ var dancing := false
 var eye_y := 0.0
 var motion := 0.0
 var grazing := false
+var ground_normal := Vector3.UP
+var driven := false
 
 
 func _init(id: int, paint := 0, hat := -1):
@@ -428,11 +430,28 @@ func celebrate():
 	mood = 1.0
 
 
+func step_length() -> float:
+	match kind:
+		Kind.BONCUK:
+			return 1.13
+		Kind.POFUDUK:
+			return 0.698
+	return 0.854
+
+
+func tread(distance: float, normal: Vector3):
+	# Terrain normals are in world space. The feet are solved in body space.
+	driven = true
+	ground_normal = normal.rotated(Vector3.UP, -rotation.y)
+	stride = fposmod(stride + PI * distance / step_length(), TAU)
+
+
 func _process(dt: float):
 	clock += dt
 	mood = maxf(0.0,mood - dt)
 	motion = lerpf(motion, speed, 1.0-exp(-dt*11.0))
-	stride += dt*motion*(9.22 if kind == Kind.BONCUK else 10.91)
+	if not driven:
+		stride += dt*motion*(9.22 if kind == Kind.BONCUK else 10.91)
 	_pose(dt)
 
 
@@ -459,7 +478,7 @@ func _pose(_dt: float):
 	match mode:
 		Book.Habitat.LAND:
 			for leg in legs:
-				_plant(leg,breath+bounce)
+				_plant(leg, breath + bounce)
 			for i in limbs.size():
 				limbs[i].rotation.x = sin(stride + PI*i)*motion*0.25
 		Book.Habitat.AIR:
@@ -492,10 +511,19 @@ func _plant(leg: Dictionary, bounce: float):
 		phase += 1.96
 	var swing := clampf(motion,0.0,1.0)
 	var reach := float(leg.reach)
-	var length_fwd := (0.545 if kind == Kind.BONCUK else 0.395) * swing
-	var z := sin(phase)*length_fwd
-	var step_y := maxf(0.0,cos(phase)) * swing * 0.229
-	var y := reach + bounce - step_y - stretch*0.088
+	# Advance the leg by the distance travelled, then lift and swing it
+	# forward. The contact half of the cycle is linear to avoid foot sliding.
+	var portion := fposmod(phase / PI - 0.5, 2.0)
+	var length_fwd := 0.5 * step_length() * smoothstep(0.0, 0.46, swing)
+	var arc := 1.0 - 2.0 * portion if portion < 1.0 else 2.0 * smoothstep(1.0, 2.0, portion) - 1.0
+	var step_y := maxf(0.0, -sin(portion * PI)) * swing * 0.236
+	var hip: Vector3 = leg.thigh.position
+	var target := hip + Vector3(0, -reach + step_y + stretch * 0.088, arc * length_fwd)
+	var n := ground_normal
+	target.y -= (n.x * target.x + n.z * target.z) / maxf(n.y, 0.5) + bounce
+	var delta := torso.basis.transposed() * target - hip
+	var z := delta.z
+	var y := -delta.y
 	var a := float(leg.upper)
 	var b := float(leg.lower)
 	var d := clampf(sqrt(y*y+z*z), absf(a-b)+0.001, a+b-0.001)
@@ -503,4 +531,5 @@ func _plant(leg: Dictionary, bounce: float):
 	var shin_angle := float(leg.bend) * acos(clampf((d*d-a*a-b*b)/(2.0*a*b),-1.0,1.0))
 	leg.thigh.rotation.x = thigh_angle
 	leg.shin.rotation.x = shin_angle
-	leg.paw.rotation.x = -thigh_angle-shin_angle + step_y*0.61
+	leg.paw.rotation.x = -thigh_angle - shin_angle + step_y * 0.61 - torso.rotation.x + atan2(n.z,n.y)
+	leg.paw.rotation.z = -atan2(n.x, n.y)

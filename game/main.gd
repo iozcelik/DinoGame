@@ -202,7 +202,7 @@ func task():
 	if world.observing():
 		audio.say("meet", 0.12)
 	elif world.route.searching():
-		audio.say("seek" if world.tutorial else "match", 0.16)
+		audio.say(world.route.task_voice(), 0.16, "seek" if world.tutorial else "match")
 	elif id == "rainbow" and not world.route.guided:
 		audio.say("pattern", 0.16)
 	elif id == "pearl" and not world.route.guided:

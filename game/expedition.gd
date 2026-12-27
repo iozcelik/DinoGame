@@ -8,7 +8,7 @@ const Friend = preload("res://game/friend.gd")
 const Book = preload("res://game/catalog.gd")
 const Biome = Book.Habitat
 const BOUNDS = Island.BOUNDS
-const STEP_SPEED := [5.3, 6.9, 5.9]
+const TRAVEL_SPEED := [4.48, 6.9, 5.1, 5.93, 4.1, 6.04]
 const CAMERA_ARM := Vector3(0, 4.37, 10.35)
 const GOAL_TINT := Color("ffdb3c")
 
@@ -225,8 +225,11 @@ func _remember(id: int):
 
 func _balloon(id: int):
 	var center: float = 2.0 + route.level * 0.5
+	var underwater: bool = route.habitat == Biome.SEA
 	Props.make(
-		self, "balloon", Vector3((id - center) * 2.389, 2.2 + (id % 3) * 0.516, -12.3), Props.PETALS[id % 5], 0.82
+		self, "bubble" if underwater else "balloon",
+		Vector3((id - center) * 2.389, 2.2 + (id % 3) * 0.516, -12.3),
+		Props.PETALS[id % 5].lightened(0.42 if underwater else 0.0), 1.46 if underwater else 0.82
 	)
 
 
@@ -406,7 +409,7 @@ func _move(dt: float):
 			var on_deck: bool = (route.phase > 1 or (route.step == "bridge" and route.found.size() > 0 and at.y > 9.0 - route.found.size() * 3.0)) and absf(at.x + 8) < 1.6
 			if not on_deck:
 				multiplier *= 0.54
-	var speed: float = STEP_SPEED[route.habitat] * multiplier
+	var speed: float = TRAVEL_SPEED[actor.kind] * multiplier
 	var acceleration: float = [22.5, 15.8, 16.7][route.habitat]
 	if walking and dir.length() < 0.85:
 		acceleration = 32
@@ -430,7 +433,7 @@ func _move(dt: float):
 	else:
 		idle += dt
 		bank = lerpf(bank, 0.0, 1.0 - exp(-dt * 4.0))
-	actor.speed = minf(1.32, distance / maxf(0.001, dt * STEP_SPEED[route.habitat]))
+	actor.speed = minf(1.32, distance / maxf(0.001, dt * TRAVEL_SPEED[actor.kind]))
 	actor.bank = bank if not app.profile.reduced_motion else 0.0
 	if route.habitat == Biome.LAND:
 		if lift > 0.0 or hop > 0.0:
@@ -438,6 +441,7 @@ func _move(dt: float):
 			lift = maxf(lift + hop * dt, 0.0)
 		actor.stretch = lift
 		var normal := ground.slope_at(at)
+		actor.tread(distance, normal)
 		var forward := Vector3(sin(actor.rotation.y),0,cos(actor.rotation.y))
 		actor.tilt = lerpf(actor.tilt, normal.dot(forward) * 0.68, 1.0 - exp(-dt * 8.0))
 	else:
@@ -820,10 +824,10 @@ func _steps(dt: float, distance: float):
 	if distance <= 0.001:
 		return
 	stride_meters += distance
-	var interval: float = [1.42, 5.62, 2.32][route.habitat]
+	var interval: float = [actor.step_length(), 5.62, 2.32][route.habitat]
 	if stride_meters < interval or (route.habitat == Biome.LAND and lift > 0.2):
 		return
-	stride_meters = 0.0
+	stride_meters = fposmod(stride_meters, interval)
 	foot_index += 1
 	app.audio.movement(route.habitat, foot_index)
 	if app.profile.reduced_motion:

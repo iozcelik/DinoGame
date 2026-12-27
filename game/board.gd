@@ -1,7 +1,8 @@
 extends "res://game/ui.gd"
 
 const River = preload("res://game/river.gd")
-const ICONS := ["leaf", "land", "air", "sun", "sea", "flower"]
+const ICONS := ["ammonite", "track", "frond", "dragonfly", "scallop", "fish_print"]
+const NAMES := ["Ammonit", "Dinozor ayak izi", "Eğrelti otu", "Yusufçuk", "Deniz tarağı", "Balık"]
 const PALETTE := ["bae585", "ffad86", "98d8f8", "ffd46b", "84e1cb", "ffafd2"]
 
 var route
@@ -103,7 +104,7 @@ func _refresh():
 		for name in ["normal", "hover", "pressed"]:
 			b.get_theme_stylebox(name).bg_color = tint
 		if face_up:
-			glyph(ICONS[id], b.size / 2, b.size.x * 0.51, INK, b)
+			glyph(ICONS[id], b.size / 2, b.size.x * 0.68, INK, b)
 			if id in pairs:
 				glyph("check", b.size - Vector2(20, 20), 23, TEAL, b)
 		else:
@@ -111,15 +112,17 @@ func _refresh():
 
 
 func flip(i: int):
-	if locked or not is_visible_in_tree() or i == revealed or deck[i] in pairs:
+	if locked or i < 0 or i >= deck.size() or not is_visible_in_tree() or i == revealed or deck[i] in pairs:
 		return
+	var matched := false
 	game.audio.note(deck[i], -11.0)
 	if revealed < 0:
 		revealed = i
 	elif deck[i] == deck[revealed]:
 		pairs.append(deck[i])
 		revealed = -1
-		game.audio.stop_voice()
+		matched = true
+		game.audio.say("fossil%d" % deck[i])
 	else:
 		last_pair = i
 		locked = true
@@ -128,6 +131,8 @@ func flip(i: int):
 		tween.tween_callback(_close_cards)
 	_refresh()
 	_save()
+	if matched:
+		tip.text = "%s   ·   %d / %d" % [NAMES[deck[i]], pairs.size(), deck.size() / 2]
 	if pairs.size() * 2 == deck.size():
 		finish()
 
@@ -200,7 +205,7 @@ func _save():
 func finish():
 	locked = true
 	game.audio.note(7)
-	tip.text = "Başardın!"
+	tip.text = "Başardın!" if river or pairs.is_empty() else "Başardın!   ·   " + NAMES[pairs.back()]
 	var tween := create_tween()
-	tween.tween_interval(0.93)
+	tween.tween_interval(0.93 if river else 1.72)
 	tween.tween_callback(game.world.next_task)

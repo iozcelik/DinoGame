@@ -223,3 +223,43 @@ static func peak(p, col: Color):
 			p.triangle(rings[layer-1][j],row[next],rings[layer-1][next],color.lightened(0.063),normal)
 	for j in 24:
 		p.triangle(Vector3(0,2.21,0),rings[6][j],rings[6][(j+1)%24],Color("564745"))
+
+# Asymmetric rock strata. Each ridge is reused at different angles so the
+# silhouette changes as the camera turns without a high draw-call cost.
+static func ridge(p, tint: Color):
+	var last := []
+	for i in 6:
+		var row := []
+		var h := float(i) / 5.0
+		for j in 22:
+			var a := TAU * j / 22.0
+			var folded := 0.18 * sin(7 * a + h) + 0.14 * cos(3 * a - h) + 0.054 * sin(13 * a)
+			var r := 3.4 * (1.0 - h) * (1.0 + folded)
+			row.append(Vector3(r * sin(a) + 0.72 * h, h * 3.86 - 0.51 + folded * r * 0.49, r * cos(a) * 0.84))
+		if i > 0:
+			for j in 22:
+				var k := (j + 1) % 22
+				var tone := tint.lightened(h * 0.139).darkened(0.1 * (j % 3))
+				p.triangle(last[j], row[j], last[k], tone)
+				if i < 5:
+					p.triangle(row[j], row[k], last[k], tone.lightened(0.049))
+		last = row
+
+
+static func fish(p, tint: Color):
+	# The fins flare away from the flank, with a narrow tail stock and a forked tail.
+	var upper := tint.darkened(0.27)
+	var cream := Color("ffe9b5")
+	p.tube([Vector3(-0.48,0,0),Vector3(-0.31,0,0),Vector3(-0.04,0,0),
+		Vector3(0.23,0,0),Vector3(0.39,0,0),Vector3(0.478,-0.034,0)],
+		[0.039,0.094,0.186,0.163,0.092,0.021],tint,13,0.79,cream)
+	for side in [-1.0,1.0]:
+		var edge := Vector3(-0.704,side*0.232,0)
+		p.triangle(Vector3(-0.413,0.031*side,0),edge,Vector3(-0.556,0,0),upper,Vector3.BACK)
+		p.triangle(Vector3(-0.446,0,0),edge,Vector3(-0.382,0.041*side,0),tint.lightened(0.13),Vector3.BACK)
+		p.dot(Vector3(0.319,0.035,0.094*side),0.054,cream,8)
+		p.dot(Vector3(0.327,0.041,0.121*side),0.036,Color("142c38"),8)
+		var base := Vector3(0.105,-0.032,0.117*side)
+		p.triangle(base,base+Vector3(-0.256,-0.116,0.127*side),base+Vector3(-0.177,0.055,0.009*side),tint.lightened(0.17))
+	p.triangle(Vector3(0.107,0.139,0),Vector3(-0.205,0.281,0),Vector3(-0.316,0.071,0),upper,Vector3.BACK)
+	p.triangle(Vector3(0.067,0.161,0),Vector3(-0.108,0.283,0),Vector3(-0.232,0.119,0),tint,Vector3.BACK)

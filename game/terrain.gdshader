@@ -68,12 +68,17 @@ void fragment(){
     }
     base *= (1.+(grit-0.5)*0.28*(1.-smoothstep(12.,32.,far)));
     if (undersea) {
-        vec2 w = (p+vec2(time*0.08,time*0.11))*0.94;
-        float h = hill(w);
-        float s = sin(w.x*2.3+3.*h+time*0.43)+sin(w.y*1.86+time*0.48+h);
-        float pattern = smoothstep(0.69,0.99,cos(s*3.7+h*3.3));
-        float glint = sin(p.x*3.4+p.y*5.1+h*4.+time*0.5)*0.04;
-        base = mix(grass,grass_light,patch) + vec3(0.074,0.139,0.145)*pattern + vec3(glint);
+        // Intersect two moving networks of ridges. Patches of sand catch more light.
+        vec2 w = p*.73 + vec2(.048,.034)*time + wobble*.52;
+        float a = hill(w*1.62+vec2(0.,time*.06));
+        float b = hill(w*vec2(2.17,2.02)-vec2(time*.131,time*.09)+.53*a);
+        float net = min(abs(.5-a+.16*(b-.5)), abs(.46-b+.21*(a-.5)));
+        float light = pow(1.-smoothstep(0.,.107,net),2.);
+        float sand_waves = sin(12.6*p.x + 6.4*p.y + patch*34.0 + 1.3*a);
+        base = mix(grass,grass_light,smoothstep(.196,.84,patch));
+        base = mix(base, vec3(.616,.781,.693)+.029*sand_waves, worn*.64);
+        base += vec3(.035,.078,.089)*light*(.29+patch);
+        base *= 0.93 + grit*.14 + .09*sin(.86*p.x + .469*p.y+patch*6.7+time*.17);
         base = mix(base,water,0.75*smoothstep(0.68,1.4,zone));
     } else if (zone>1.045) {
         float ripples = hill(vec2(p.x*0.92,p.y*4.7-time*0.54));

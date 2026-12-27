@@ -382,7 +382,7 @@ func _closed():
 func _pause():
 	_dialog("Biraz mola", 612)
 	var mode: int = profile.mode()
-	var info: String = ["Zıpla", "Basılı tut ve yüksel", "Basılı tut ve dal"][mode]
+	var info: String = ["Zıpla ve uzan", "Basılı tut ve yüksel", "Basılı tut ve dal"][mode]
 	var helper := button(size / 2 - Vector2(0, 161), Vector2(562, 67), app.help, Color("dfefe1"), false)
 	glyph(["jump", "up", "down"][mode], Vector2(44, 33), 42, TEAL, helper)
 	label(info, Vector2(184, 33), 23, TEAL, 0, helper)

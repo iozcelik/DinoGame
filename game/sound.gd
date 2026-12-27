@@ -10,6 +10,7 @@ var quiet := false
 var pulse := 0.0
 var tick := 0
 var pending := ""
+var follow_up := ""
 var delay := 0.0
 var played := ""
 var effects: Array[AudioStreamPlayer] = []
@@ -22,6 +23,7 @@ const BASS := [0, -5, -3, -8]
 
 func _ready():
 	add_child(voice)
+	voice.finished.connect(_next_voice)
 	add_child(ambience)
 	for kind in ["foot","wing","fin"]:
 		var effect := AudioStreamPlayer.new()
@@ -47,14 +49,21 @@ func _ready():
 func stop_voice():
 	voice.stop()
 	pending = ""
+	follow_up = ""
 
 
-func say(id: String, wait := 0.0):
+func say(id: String, wait := 0.0, then := ""):
 	stop_voice()
 	played = id
 	if profile.sound and profile.narration and not id.is_empty():
 		pending = id
 		delay = wait
+		follow_up = then
+
+
+func _next_voice():
+	if not follow_up.is_empty():
+		say(follow_up, 0.13)
 
 
 func note(step: int, db := -6.0):

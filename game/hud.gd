@@ -65,7 +65,9 @@ func display(controller):
 	if task[1] == "flower":
 		tint = PINK
 	glyph(task[1], Vector2(47, 37), 45, tint, banner)
-	label(task[0], Vector2(width / 2 - 17 if route.count else width / 2 + 24, 36), 29, INK, 0, banner)
+	var task_width := FontBlack.get_string_size(task[0], HORIZONTAL_ALIGNMENT_CENTER, -1, 29).x
+	var font_size := mini(29, floori(29.0 * 275.0 / maxf(1.0, task_width)))
+	label(task[0], Vector2(width / 2 - 17 if route.count else width / 2 + 24, 36), font_size, INK, 0, banner)
 	if route.count > 0:
 		panel(Vector2(width - 58, 37), Vector2(95, 55), TEAL, 27, 0, banner)
 		counter = label("", Vector2(width - 58, 37), 27, Color.WHITE, 0, banner)
@@ -114,14 +116,14 @@ func display(controller):
 
 func _clue():
 	var route = game.route
-	var frame := panel(Vector2(750, 67), Vector2(236, 74), Color("103c40ee"), 37, 4)
+	var frame := panel(Vector2(763, 67), Vector2(262, 74), Color("103c40ee"), 37, 4)
 	label("Sıradaki", Vector2(75, 36), 25, Color.WHITE, 0, frame)
-	sign_base = panel(Vector2(171, 37), Vector2.ONE * 59, PAPER, 30, 0, frame)
-	sign_height = glyph("down" if route.habitat == Book.Habitat.SEA else "up", Vector2(213, 37), 25, HONEY, frame)
+	sign_base = panel(Vector2(176, 37), Vector2.ONE * 59, PAPER, 30, 0, frame)
+	sign_height = glyph("down" if route.habitat == Book.Habitat.SEA else "up", Vector2(231, 37), 36, HONEY, frame)
 	for id in game.goals:
-		var stamp := panel(Vector2.ZERO, Vector2.ONE * 50, route.sign_color(id), 25, 0)
-		stamp.add_theme_stylebox_override("panel", box(route.sign_color(id), 25, Color("183837dc"), 3, Color("102f3740"), 4))
-		glyph(route.sign_for(id), Vector2(25,25), 31, INK, stamp)
+		var stamp := panel(Vector2.ZERO, Vector2.ONE * 56, route.sign_color(id), 28, 0)
+		stamp.add_theme_stylebox_override("panel", box(route.sign_color(id), 28, Color("183837dc"), 3, Color("102f3740"), 4))
+		glyph(route.sign_for(id), Vector2(28,28), 37, INK, stamp)
 		marks[id] = stamp
 
 
@@ -143,14 +145,23 @@ func _project_marks():
 		if game.route.habitat == Book.Habitat.AIR and game.route.step in ["stones","flowers","shrooms"]:
 			height = 1.56 if game.route.step == "stones" else 0.561
 		var pos: Vector2 = game.camera.unproject_position(world_point + Vector3.UP*height)
-		pos.y -= 31.0
+		pos.y -= 34.0
+		# A tall feather can still be on screen while its label would be
+		# hidden beneath the notebook. Place the label next to it instead.
+		if pos.y < 148.0:
+			var base: Vector2 = game.camera.unproject_position(world_point)
+			if base.y < 41.0:
+				continue
+			pos = Vector2(base.x + (45.0 if base.x < size.x/2 else -45.0), maxf(149.0, base.y))
 		if not Rect2(Vector2(36, 144), size - Vector2(72, 190)).has_point(pos):
 			continue
 		if pos.distance_to(stick_center) < 142 or pos.distance_to(star_center) < 92 or pos.distance_to(jump_center) < 110:
 			continue
 		for prev in placed:
-			if pos.distance_to(prev) < 50:
-				pos.y += 51
+			if pos.distance_to(prev) < 57:
+				pos.y += 59
+		if pos.y > size.y - 50:
+			continue
 		placed.append(pos)
 		mark.position = pos - mark.size * 0.5
 		mark.show()
@@ -216,7 +227,7 @@ func _prompt():
 	elif game.observing():
 		app.audio.say("meet")
 	elif game.route.searching():
-		app.audio.say("seek")
+		app.audio.say(game.route.task_voice(), 0.0, "seek")
 	else:
 		app.audio.say(game.route.task_voice())
 	if game.route.guided and game.hint >= 0:
