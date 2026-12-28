@@ -1,14 +1,12 @@
 extends "res://game/ui.gd"
 const Book = preload("res://game/catalog.gd")
 const Friend = preload("res://game/friend.gd")
+const Showcase = preload("res://game/showcase.gd")
 const Logo = preload("res://game/logo.gd")
 const COVER = preload("res://art/valley.png")
 const ISLANDS = preload("res://art/islands.png")
-const SWATCH := [Color("d8f7a2"), Color("ffdfa1"), Color("acefff")]
-const SIGN := [Color("278749"), Color("d46125"), Color("1473b8")]
-const MAP_SPOTS := [
-	Vector2(0.166, 0.758), Vector2(0.319, 0.397), Vector2(0.5, 0.831), Vector2(0.679, 0.397), Vector2(0.837, 0.758)
-]
+const SWATCH := [Color("bbcab0"), Color("d9c6a5"), Color("a5c7cc")]
+const MAP_SPOTS := [Vector2(.166, .779), Vector2(.28, .36), Vector2(.5, .782), Vector2(.705, .358), Vector2(.837, .78)]
 
 var app
 var profile
@@ -30,6 +28,10 @@ func display(controller, key: String, option: int):
 			_home()
 		"choose":
 			_choose()
+		"species":
+			_species()
+		"lengths":
+			_lengths()
 		"map":
 			_map()
 		"journal":
@@ -42,10 +44,14 @@ func display(controller, key: String, option: int):
 			_closed()
 		"visit":
 			_visit()
+		"loading":
+			_loading()
 		"pause":
 			_pause()
 		"won":
 			_won()
+		"earned":
+			_earned()
 	if not profile.saved:
 		label("Kayıt yapılamadı", Vector2(size.x / 2, size.y - 25), 23, Color.WHITE, 6)
 
@@ -55,86 +61,150 @@ func _to(key: String, option := 0):
 
 
 func _audio_button():
-	circle("sound" if profile.sound else "mute", Vector2(size.x - 70, 67), app.toggle_audio)
+	circle("sound" if profile.sound else "mute", Vector2(size.x - 70, 67), app.toggle_audio, GLASS, 76, PAPER)
 
 
 func _back():
-	circle("back", Vector2(70, 67), app.back)
+	circle("back", Vector2(70, 67), app.back, GLASS, 76, PAPER)
+
+
+func _shade(side: float):
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0., side * .48, side, .95])
+	gradient.colors = PackedColorArray([Color("071915fa"), Color("0d211eff"), Color("0d211e12"), Color("0d211e00")])
+	var image := GradientTexture2D.new()
+	image.width = 256
+	image.height = 2
+	image.gradient = gradient
+	var veil := TextureRect.new()
+	veil.texture = image
+	veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	veil.mouse_filter = MOUSE_FILTER_IGNORE
+	put(veil, size / 2, size)
 
 
 func _home():
 	cover(COVER)
-	var logo = put(Logo.new(), Vector2(size.x / 2, size.y * 0.253), Vector2(584, 276))
+	_shade(.49)
+	var left := maxf(76., size.x * .082)
+	var logo_height := minf(298., size.y * .391)
+	var logo_extent := Vector2(476, 282) * (logo_height / 282.)
+	var start := size.y * .48 - logo_height * .739
+	var logo = put(Logo.new(), Vector2(left, start) + logo_extent * .5, logo_extent)
 	logo.mouse_filter = MOUSE_FILTER_IGNORE
-	floaters.append(logo)
-	var tag := panel(Vector2(size.x / 2, size.y * 0.253 + 164), Vector2(294, 47), Color("143e3e"), 22, 3)
-	label("DOĞANIN İZİNDE", Vector2(147, 23), 24, Color("ffe9ad"), 0, tag)
-	circle("gear", Vector2(70, 67), _to.bind("settings"))
-	_audio_button()
-	_level_button(Vector2(171, size.y - 65))
-	var play := pill(
+	var go := pill(
 		"Oyna",
 		"play",
-		Vector2(size.x / 2, size.y * 0.804),
-		Vector2(294, 106),
-		_to.bind("choose", profile.friend / 3),
+		Vector2(left + 135, start + logo_height + 83),
+		Vector2(278, 88),
+		_to.bind("choose", Book.Friend.BONCUK),
 		HONEY,
-		51
+		40
 	)
-	var gleam := panel(Vector2(109, 11), Vector2(91, 5), Color(1, 1, 1, 0.58), 3, 0, play)
-	gleam.mouse_filter = MOUSE_FILTER_IGNORE
-
+	go.name = "Play"
+	_level_button(Vector2(171, size.y - 65))
 	pill(
 		"Kaşif defteri",
 		"book",
-		Vector2(size.x - 161, size.y - 65),
-		Vector2(255, 74),
+		Vector2(size.x - 180, size.y - 65),
+		Vector2(285, 74),
 		_to.bind("journal", profile.friend),
-		PAPER,
-		26
+		GLASS,
+		27
 	)
+	circle("gear", Vector2(size.x - 169, 67), _to.bind("settings"), GLASS, 76, PAPER)
+	_audio_button()
 
 
 func _choose():
-	cover(COVER)
-	dim(0.58)
+	var info: Dictionary = Book.FRIENDS[tab]
+	var mode: int = info.mode
+	var main_area := size.y - 166
+	var stage_extent := Vector2(size.x * .743, main_area + 18.)
+	var frame := SubViewportContainer.new()
+	frame.stretch = true
+	frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel(size * .5, size, Color("0d211e"), 0)
+	put(frame, Vector2(size.x - stage_extent.x * .5, stage_extent.y * .5), stage_extent)
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	view.msaa_3d = Viewport.MSAA_2X
+	frame.add_child(view)
+	var terrain := Showcase.new()
+	view.add_child(terrain)
+	terrain.display(profile, tab, stage_extent.aspect())
+	frame.gui_input.connect(_spin.bind(terrain, view))
+	if profile.reduced_motion:
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_shade(.504)
 	_back()
 	_audio_button()
-	title("Arkadaşını seç", Vector2(size.x / 2, 77))
-	var center := size / 2
-	var h := minf(488, size.y - 285)
-	for i in 3:
-		var id := tab * 3 + i
-		var info: Dictionary = Book.FRIENDS[id]
-		var m: int = info.mode
-		var at := center + Vector2((i - 1) * 377, -2)
-		var card := button(at, Vector2(347, h), app.choose.bind(id), PAPER)
-		card.name = info.name
-		for state in ["normal", "hover", "pressed"]:
-			card.get_theme_stylebox(state).set_corner_radius_all(49)
-		var bg := panel(Vector2(173.5, (h - 98) / 2 + 10), Vector2(327, h - 98), SWATCH[m], 40, 0, card)
-		glyph("twinkle", Vector2(41, 89), 34, Color(1, 1, 1, 0.88), bg)
-		glyph("twinkle", Vector2(276, 142), 19, Color(1, 1, 1, 0.81), bg)
-		label(info.name, Vector2(173.5, 51), 42, SIGN[m], 0, card)
-		_preview(id, Vector2(173.5, (h - 21) * 0.5), Vector2(333, h - 147), card)
-		glyph(["land", "air", "sea"][m], Vector2(66, h - 48), 39, SIGN[m], card)
-		label(Book.HABITATS[m], Vector2(139, h - 48), 32, INK, 0, card)
-		panel(Vector2(294, h - 48), Vector2.ONE * 54, SIGN[m], 28, 0, card)
-		glyph("next", Vector2(294, h - 48), 32, Color.WHITE, card)
-		if not profile.reduced_motion:
-			animate_in(card)
-	pill(
-		"Diğer arkadaşlar",
-		"next",
-		Vector2(center.x, size.y - 75),
-		Vector2(365, 81),
-		_to.bind("choose", 1 - tab),
-		HONEY,
-		30
+	var card_link := pill(
+		"Özellikler", "book", Vector2(size.x - 244, 67), Vector2(226, 74), _to.bind("species", tab), GLASS, 26
 	)
+	card_link.name = "SpeciesCard"
+	var x := maxf(56., size.x * .052)
+	var heading := label("Türünü seç", Vector2(0, 63), 32, PAPER, 0, self, FontBold)
+	heading.position.x = 135
+	var base := maxf(149., main_area * .286)
+	var band := label(
+		Book.HABITATS[mode].to_upper() + "   /   " + ["DİNOZOR", "UÇAN SÜRÜNGEN", "DENİZ SÜRÜNGENİ"][mode],
+		Vector2(0, base),
+		20,
+		JADE,
+		0,
+		self,
+		FontBold
+	)
+	band.position.x = x
+	var name_size := 81 if tab == Book.Friend.BONCUK else 66
+	var species := label(info.title, Vector2(0, base + 57), name_size, PAPER, 0, self, Display)
+	species.position.x = x - 2
+	var class_y := base + 139.
+	glyph(info.icon, Vector2(x + 20, class_y), 45, HONEY)
+	var caption := label(info.skill, Vector2(0, class_y), 32, HONEY)
+	caption.position.x = x + 54
+	var details := paragraph(info.use, Vector2(x + 198, class_y + 66), Vector2(393, 95), 25)
+	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	details.add_theme_color_override("font_color", PAPER)
+	var button_y := main_area - 64.
+	var next := pill("Ada seç", "next", Vector2(x + 135, button_y), Vector2(270, 83), app.choose.bind(tab), HONEY, 33)
+	next.name = "Continue"
+	circle("sound", Vector2(x + 331, button_y), app.audio.say.bind("skill%d" % tab), GLASS, 75, PAPER)
+	var rotate_hint := panel(Vector2(size.x - 159., main_area - 49.), Vector2(246, 50), GLASS, 24)
+	label("Parmağınla çevir", Vector2(123, 25), 22, PAPER, 0, rotate_hint)
+	var row := panel(Vector2(size.x * .5, size.y - 87.), Vector2(size.x, 180), Color("0b1c1cef"), 0)
+	var step := minf(246., (size.x - 64.) / 6.)
+	for index in Book.ORDER.size():
+		var id: int = Book.ORDER[index]
+		var selected := id == tab
+		var center := Vector2(size.x / 2. + (index - 2.5) * step, 90)
+		var tile := Vector2(step - 11., 142.)
+		var card := button(
+			center, tile, _to.bind("choose", id), Color("dbc9a3") if selected else Color("9dac9e"), false, row
+		)
+		card.name = Book.FRIENDS[id].title
+		for state in ["normal", "hover", "pressed"]:
+			var style := card.get_theme_stylebox(state) as StyleBoxFlat
+			style.set_corner_radius_all(16)
+			style.bg_color = Color("e9d3a4") if selected else Color("96a79e")
+			style.set_border_width_all(4 if selected else 1)
+			style.border_color = HONEY if selected else Color("dae2c980")
+		_preview(id, Vector2(tile.x * .5, 51), Vector2(step - 22, 91), card, true)
+		label(Book.FRIENDS[id].title, Vector2(tile.x * .5, 116), 23 if step < 216 else 25, INK, 0, card)
+		if selected:
+			panel(Vector2(18, 17), Vector2(26, 26), INK, 13, 0, card)
+			glyph("check", Vector2(18, 17), 18, HONEY, card)
 
 
-func _preview(id: int, at: Vector2, extent: Vector2, parent: Node):
+func _spin(event: InputEvent, stage, view: SubViewport):
+	if event is InputEventScreenDrag or (event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+		stage.rotate_animal(event.relative.x)
+		if profile.reduced_motion:
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _preview(id: int, at: Vector2, extent: Vector2, parent: Node, thumbnail := false):
 	var frame := SubViewportContainer.new()
 	frame.mouse_filter = MOUSE_FILTER_IGNORE
 	frame.stretch = true
@@ -146,19 +216,23 @@ func _preview(id: int, at: Vector2, extent: Vector2, parent: Node):
 	frame.add_child(view)
 	var model := Friend.new(id, profile.paints[id], profile.hats[id])
 	view.add_child(model)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-42, -31, 0)
+	view.add_child(sun)
 	var camera := Camera3D.new()
 	view.add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	var heights := [4.47, 3.65, 3.31, 3.414, 3.24, 3.14]
-	var widths := [6.05, 6.97, 5.73, 6.12, 5.24, 6.07]
+	var heights := [5.43, 3.97, 3.26, 3.29, 3.196, 2.956]
+	var widths := [7.7, 7.52, 6.21, 7.78, 5.41, 6.91]
 	camera.size = maxf(heights[id], widths[id] * extent.y / extent.x)
-	var focus := Vector3([-0.46, 0.0, -0.261, -0.469, -0.144, 0.498][id], heights[id] * 0.389, 0.0)
-	camera.look_at_from_position(focus + Vector3(0, 2.6, 10), focus)
-	previews.append(model)
-	model.rotation.y = -0.92 if id % 3 == 2 else (0.724 if id == 1 else 0.91)
-	if profile.reduced_motion:
+	var focus := Vector3([-.46, 0., .284, -.519, -.181, -.421][id], [2.17, 1.41, 1.176, 1.41, 1.031, 1.015][id], 0.)
+	camera.look_at_from_position(focus + Vector3(0, 5.44 if id == 1 else 1.91, 10), focus)
+	model.rotation.y = .45 if id == 1 else 1.193
+	if profile.reduced_motion or thumbnail:
 		model.set_process(false)
 		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	else:
+		previews.append(model)
 
 
 func _map():
@@ -169,13 +243,13 @@ func _map():
 	_back()
 	_level_button(Vector2(size.x / 2, 67))
 	pill(
-		Book.FRIENDS[profile.friend].name,
+		Book.FRIENDS[profile.friend].title,
 		"paint",
-		Vector2(251, 69),
-		Vector2(238, 76),
+		Vector2(286, 69),
+		Vector2(304, 76),
 		_to.bind("journal", profile.friend),
-		PAPER,
-		30
+		GLASS,
+		26
 	)
 	var count := Vector2(size.x - 115, 66)
 	panel(count, Vector2(162, 74), PAPER, 37, 5)
@@ -187,7 +261,7 @@ func _map():
 		var action: Callable = _to.bind("closed") if locked else app.visit.bind(i)
 		var tint := PAPER
 		if profile.gems[i]:
-			tint = Color("caffba")
+			tint = JADE
 		elif i == profile.island and not locked:
 			tint = HONEY
 		var title_width := FontBlack.get_string_size(Book.NAMES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
@@ -227,9 +301,9 @@ func _journal():
 	var info: Dictionary = Book.FRIENDS[tab]
 	panel(q, Vector2(1066, 499), PAPER, 53, 10)
 	panel(q + Vector2(-294, 0), Vector2(447, 471), SWATCH[info.mode], 42)
-	label(info.name, q + Vector2(-297, -182), 48)
+	label(info.title, q + Vector2(-315, -182), 41, INK, 0, self, Display)
 	_preview(tab, q - Vector2(294, 17), Vector2(389, 278), self)
-	label(info.species, q + Vector2(-298, 178), 30)
+	label(info.species if tab == Book.Friend.BONCUK else info.name, q + Vector2(-298, 178), 27)
 	circle("sound", q + Vector2(-135, -183), app.fact.bind(tab), PAPER, 64)
 
 	circle("back", q - Vector2(553, 0), _to.bind("journal", posmod(tab - 1, 6)))
@@ -260,29 +334,61 @@ func _journal():
 
 func _visit():
 	cover(ISLANDS)
-	_dialog(Book.NAMES[tab], 466)
+	var dance: bool = tab == Book.Island.FESTIVAL and profile.gems[tab]
+	_dialog(Book.NAMES[tab], 598 if dance else 520)
 	var again: bool = profile.checkpoints.has(tab)
+	var here := size / 2 + Vector2(0, -39 if dance else 0)
 	pill(
-		"Devam et" if again else "Tekrar oyna", "play", size / 2 - Vector2(0, 55), Vector2(393, 84), app.start.bind(tab)
+		"Devam et" if again else ("Tekrar oyna" if profile.gems[tab] else "Göreve başla"),
+		"play",
+		here - Vector2(0, 77),
+		Vector2(466, 83),
+		app.depart.bind(tab, "story"),
+		HONEY,
+		32
 	)
-	pill("Serbest gez", "land", size / 2 + Vector2(0, 49), Vector2(393, 84), app.explore.bind(tab), MINT)
-	if tab == Book.Island.FESTIVAL:
+	var data: Dictionary = Book.FRIENDS[profile.friend]
+	var text: String = data.title + " görevi"
+	var special := pill(
+		text, data.icon, here + Vector2(0, 27), Vector2(466, 83), app.depart.bind(tab, "trial"), TEAL, 28
+	)
+	special.name = "SpeciesTrial"
+	if profile.trial_progress(tab) == 3:
+		glyph("check", Vector2(436, 42), 32, HONEY, special)
+	pill("Serbest gez", "map", here + Vector2(0, 132), Vector2(466, 83), app.depart.bind(tab, "roam"), MINT, 31)
+	if dance:
 		pill(
-			"Dans et",
-			"music",
-			size / 2 + Vector2(0, 153),
-			Vector2(393, 84),
-			app.explore.bind(tab, true),
-			Color("a2e4ff")
+			"Dans et", "music", here + Vector2(0, 232), Vector2(466, 81), app.depart.bind(tab, "dance"), Color("c4dad9")
 		)
-	else:
-		pill("Haritaya dön", "back", size / 2 + Vector2(0, 153), Vector2(393, 84), app.back, Color("a2e4ff"))
-	circle("close", size / 2 + Vector2(324, -194), app.back, PAPER, 74)
+	circle("close", here + Vector2(318, -219), app.back, PAPER, 69)
+
+
+func _loading():
+	cover(ISLANDS)
+	dim(.59)
+	var info: Dictionary = Book.FRIENDS[profile.friend]
+	var q := size * .5
+	title(Book.NAMES[tab], q - Vector2(0, 142), 68)
+	var medal := panel(q - Vector2(0, 4), Vector2.ONE * 143, GLASS, 72)
+	glyph(info.icon, Vector2.ONE * 71.5, 94, HONEY, medal)
+	label("Ada hazırlanıyor…", q + Vector2(0, 121), 31, PAPER, 4)
+	label(info.title + "   ·   " + info.skill, q + Vector2(0, 175), 24, PAPER, 4)
+
+
+func _earned():
+	_dialog("Görev tamam!", 490)
+	var info: Dictionary = Book.FRIENDS[profile.friend]
+	var mid := size * .5
+	panel(mid - Vector2(0, 43), Vector2.ONE * 148, TEAL, 74)
+	glyph(info.icon, mid - Vector2(0, 43), 101, HONEY)
+	label(info.title + " rozeti", mid + Vector2(0, 74), 36, INK)
+	pill("Serbest gez", "land", mid + Vector2(-153, 164), Vector2(275, 81), app.roam, MINT, 28)
+	pill("Harita", "map", mid + Vector2(153, 164), Vector2(275, 81), app.back, HONEY, 31)
 
 
 func _level_button(point: Vector2):
 	pill(
-		"Zorluk · " + profile.LEVELS[profile.difficulty], "level", point, Vector2(276, 74), _to.bind("level"), PAPER, 26
+		"Zorluk · " + profile.LEVELS[profile.difficulty], "level", point, Vector2(276, 74), _to.bind("level"), GLASS, 26
 	)
 
 
@@ -397,15 +503,15 @@ func _pause():
 	glyph(["jump", "up", "down"][mode], Vector2(44, 33), 42, TEAL, helper)
 	label(info, Vector2(184, 33), 23, TEAL, 0, helper)
 	glyph("star", Vector2(343, 33), 39, Color("ee9125"), helper)
-	label("Özel güç" if profile.guide else "İpucu", Vector2(446, 33), 23, TEAL, 0, helper)
+	label("İpucu", Vector2(446, 33), 23, TEAL, 0, helper)
 	pill("Devam et", "play", size / 2 + Vector2(0, -61), Vector2(401, 80), app.resume)
 	pill("Ada haritası", "map", size / 2 + Vector2(0, 37), Vector2(401, 80), _to.bind("map"), MINT)
 	pill(
-		"Arkadaş değiştir",
+		"Tür değiştir",
 		"land",
 		size / 2 + Vector2(0, 135),
 		Vector2(401, 80),
-		_to.bind("choose", profile.friend / 3),
+		_to.bind("choose", profile.friend),
 		Color("9ee5ff")
 	)
 	circle("home", size / 2 + Vector2(-99, 239), _to.bind("home"), HONEY, 72)
@@ -436,3 +542,94 @@ func _process(dt):
 		item.position.y += sin(elapsed * 2) * dt * 8
 	for i in previews.size():
 		previews[i].rotation.y += cos(elapsed * 1.83 + i) * dt * 0.173
+
+
+# Keep fossil information separate from the game's temporary abilities.
+func _species():
+	cover(COVER)
+	dim(.654)
+	_back()
+	_audio_button()
+	title("Tür özellikleri", Vector2(size.x * .5, 64), 55)
+	var info: Dictionary = Book.FRIENDS[tab]
+	var pos := size * .5 + Vector2(0, -3)
+	var sheet := panel(pos, Vector2(1098, 484), PAPER, 35, 7)
+	panel(Vector2(251, 242), Vector2(474, 456), SWATCH[info.mode], 27, 0, sheet)
+	label(info.species, Vector2(251, 69), 48, INK, 0, sheet, Display)
+	_preview(tab, Vector2(251, 223), Vector2(433, 235), sheet)
+	var measure: String = (
+		("Kanat açıklığı" if tab == Book.Friend.KANAT else "Uzunluğu") + " yaklaşık " + Book.measure(tab)
+	)
+	label(measure, Vector2(251, 386), 24, INK, 0, sheet, FontBold)
+	var ruler := panel(Vector2(251, 425), Vector2(382, 3), TEAL, 1, 0, sheet)
+	var meters: float = Book.MEASURES[tab]
+	var ticks := ceili(meters)
+	for i in ticks + 1:
+		var h := 19 if i % 5 == 0 or i == ticks else 10
+		panel(Vector2(1. + 380. * minf(i / meters, 1.), 0), Vector2(3, h), TEAL, 1, 0, ruler)
+	circle("back", pos - Vector2(566, 0), _to.bind("species", posmod(tab - 1, 6)), PAPER, 77)
+	circle("next", pos + Vector2(566, 0), _to.bind("species", (tab + 1) % 6), PAPER, 77)
+	for i in 2:
+		var x := 640 + i * 257
+		label(["DÖNEM", "BESİN"][i], Vector2(x, 52), 20, TEAL, 0, sheet, FontBold)
+		label([Book.AGE[tab], Book.FOOD[tab]][i], Vector2(x, 96), 35, INK, 0, sheet, Display)
+	circle("sound", Vector2(1032, 67), app.audio.say.bind("species%d" % tab), TEAL, 61, PAPER, sheet)
+	panel(Vector2(789, 141), Vector2(529, 2), Color("c7cbba"), 1, 0, sheet)
+	var skill := panel(Vector2(790, 227), Vector2(524, 139), TEAL, 23, 0, sheet)
+	glyph(info.icon, Vector2(58, 68), 73, HONEY, skill)
+	var caption := label(info.skill, Vector2(0, 37), 29, HONEY, 0, skill)
+	caption.position.x = 111
+	var detail := paragraph(info.use, Vector2(308, 86), Vector2(395, 81), 22, skill)
+	detail.add_theme_color_override("font_color", PAPER)
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label("Ada rozetleri", Vector2(790, 331), 27, INK, 0, sheet)
+	for i in 5:
+		var progress: int = profile.badges.get(tab * 5 + i, 0)
+		var slot := Vector2(790 + (i - 2) * 98, 396)
+		var coin := panel(slot, Vector2.ONE * 65, TEAL if progress == 3 else Color("d8e0cd"), 33, 0, sheet)
+		if progress == 3:
+			glyph("check", Vector2.ONE * 32.5, 41, HONEY, coin)
+		else:
+			label(str(i + 1), Vector2.ONE * 32.5, 29, INK, 0, coin)
+		for j in 3:
+			panel(
+				slot + Vector2((j - 1) * 16, 44), Vector2(12, 6), TEAL if progress > j else Color("c4ccb9"), 3, 0, sheet
+			)
+	var low := minf(size.y - 55., pos.y + 303.)
+	var compare := pill(
+		"Boyları karşılaştır", "book", Vector2(pos.x - 162, low), Vector2(368, 78), _to.bind("lengths", tab), GLASS, 27
+	)
+	compare.name = "Compare"
+	pill("Ada seç", "next", Vector2(pos.x + 177, low), Vector2(273, 78), app.choose.bind(tab), HONEY, 29)
+
+
+func _lengths():
+	cover(COVER)
+	dim(.689)
+	_back()
+	title("Yaklaşık uzunluklar", Vector2(size.x * .5, 62), 53)
+	var center := size * .5
+	var order: Array = Book.ORDER.duplicate()
+	order.sort_custom(func(a, b): return Book.MEASURES[a] > Book.MEASURES[b])
+	for i in order.size():
+		var id: int = order[i]
+		var row := button(
+			center + Vector2(0, (i - 2.5) * 87 + 5),
+			Vector2(1112, 81),
+			_to.bind("species", id),
+			HONEY if id == tab else PAPER,
+			false
+		)
+		row.name = "Row%d" % id
+		_preview(id, Vector2(76, 41), Vector2(132, 71), row, true)
+		var line := label(Book.FRIENDS[id].title, Vector2(0, 40), 31, INK, 0, row, Display)
+		line.position.x = 157
+		var width: float = Book.MEASURES[id] * 24.
+		panel(Vector2(634, 40), Vector2(528, 19), Color("142e2b24"), 10, 0, row)
+		panel(Vector2(370 + width / 2., 40), Vector2(width, 19), TEAL, 10, 0, row)
+		for tick in 21:
+			var tint := Color("ffffe899") if tick + 1 < Book.MEASURES[id] else Color("142e2b50")
+			panel(Vector2(394 + tick * 24, 40), Vector2(2, 17 if (tick + 1) % 5 == 0 else 9), tint, 1, 0, row)
+		label(Book.measure(id), Vector2(976, 40), 30, INK, 0, row)
+		glyph("next", Vector2(1065, 40), 33, TEAL, row)
+	label("Pteranodon için iki kanat ucu arasındaki mesafe gösteriliyor.", center + Vector2(0, 306), 23, PAPER, 3)

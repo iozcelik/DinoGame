@@ -4,6 +4,7 @@ const SURFACE = preload("res://game/clay.gdshader")
 var vertices := PackedVector3Array()
 var normals := PackedVector3Array()
 var colors := PackedColorArray()
+var uv := PackedVector2Array()
 var indices := PackedInt32Array()
 static var spheres := {}
 static var shared_material: ShaderMaterial
@@ -97,6 +98,8 @@ func mesh() -> ArrayMesh:
 	data[Mesh.ARRAY_VERTEX] = vertices
 	data[Mesh.ARRAY_NORMAL] = normals
 	data[Mesh.ARRAY_COLOR] = colors
+	if not uv.is_empty():
+		data[Mesh.ARRAY_TEX_UV] = uv
 	data[Mesh.ARRAY_INDEX] = indices
 	var result := ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)

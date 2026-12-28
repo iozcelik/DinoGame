@@ -44,10 +44,28 @@ func _run():
 	await snap("home")
 	game.go("choose")
 	await snap("choose")
+	game.go("species", 3)
+	await snap("species")
+	game.go("lengths", 3)
+	await snap("compare")
 	game.go("choose", 1)
 	await snap("chooseB")
 	game.go("map")
 	await snap("map")
+	game.visit(0)
+	await snap("visit")
+	game.start(0, true, true)
+	await snap("tracks")
+	game.world.ability()
+	await snap("scent")
+	game.go("map")
+	await process_frame
+	game.start(0)
+	await snap("trex")
+	game.open_survey()
+	await snap("chart")
+	game.go("map")
+	await process_frame
 	for i in 6:
 		game.profile.friend = i
 		game.profile.gems.fill(true)

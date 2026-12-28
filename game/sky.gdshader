@@ -1,6 +1,8 @@
 shader_type sky;
 
+uniform sampler2D bank : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 horizon;
+uniform vec3 daylight = vec3(1.);
 uniform vec3 zenith;
 uniform float flow = 1.0;
 uniform bool submerged = false;
@@ -27,12 +29,13 @@ void sky(){
         gradient = mix(gradient, surface, smoothstep(.03,.36,h)*.48);
         gradient += vec3(.06,.136,.164)*pow(max(0.,sin(9.*v.x+h*2.5+0.13*time)),5.);
     } else {
-        float a = mist(uv*1.12+vec2(time*.018,0.));
-        a += .38*mist(uv*2.94+time*.024) + .14*mist(uv*9.8);
-        float cloud = smoothstep(.73,1.05,a)*smoothstep(.02,.24,h);
-        float disk = max(0.,dot(v,normalize(vec3(-.52,.379,-.883))));
-        gradient = mix(gradient,vec3(1.,.981,.925),cloud*.8);
-        gradient += vec3(1.,.81,.49)*(.21*pow(disk,12.) + .61*pow(disk,680.));
+        float lon = atan(v.x,-v.z)/6.283185 + .527 + .00081*time;
+        float u = abs(fract(lon*2.)*2.-1.);
+        float d = clamp(1. - h*1.43,0.,1.);
+        vec3 clouds = texture(bank,vec2(u,d)).rgb * daylight;
+        gradient = mix(gradient, clouds,smoothstep(-.01,.053,v.y)*(1.-smoothstep(.51,.765,h)));
+        float disk = max(0.,dot(v,normalize(vec3(-.69,.61,.44))));
+        gradient += daylight * vec3(1.,.81,.49)*(.31*pow(disk,15.) + .77*pow(disk,680.));
     }
     COLOR = gradient;
 }

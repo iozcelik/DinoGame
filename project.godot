@@ -11,13 +11,13 @@ config_version=5
 [application]
 
 config/name="Dino Dünyası"
-config/version="0.2.0"
+config/version="0.3.0"
 run/main_scene="res://main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7", "GL Compatibility")
-boot_splash/bg_color=Color(0.085, 0.68, 0.83, 1)
+boot_splash/bg_color=Color(0.044, 0.114, 0.094, 1)
 boot_splash/show_image=false
-config/icon="res://art/expedition.svg"
+config/icon="res://art/rex.webp"
 
 [display]
 
@@ -47,7 +47,7 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=1
-environment/defaults/default_clear_color=Color(0.18, 0.72, 0.91, 1)
+environment/defaults/default_clear_color=Color(0.041, 0.117, 0.103, 1)
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/size.mobile=1024
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1

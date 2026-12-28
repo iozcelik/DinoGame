@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Book = preload("res://game/catalog.gd")
+const Atlas = preload("res://game/atlas.gd")
 const STEPS := [
 	["flowers", "pals", "fly", "fossils", "gem"],
 	["stones", "bridge", "rainbow", "gem"],
@@ -10,7 +11,16 @@ const STEPS := [
 ]
 const PUZZLES := ["rainbow", "pearl", "listen", "fossils", "river"]
 const FOLLOW := ["pals", "shoal", "invite"]
-const ORDERED := ["bridge", "fly", "lights"]
+const ORDERED := ["bridge", "fly", "lights", "trial"]
+const TRIALS := ["Yapraklara uzan", "Rüzgârda süzül", "Dibe dal", "Kokuyla iz bul", "Kütükleri it", "Akıntıyı aş"]
+const PROMPTS := [
+	"Yüksek dal düğmesine dokun",
+	"Yükselmek için Süzül düğmesine dokun",
+	"Usta dalış düğmesine dokun",
+	"Koku izi düğmesine dokun",
+	"Güçlü itiş düğmesine dokun",
+	"Kuyruk gücü düğmesine dokun",
+]
 const TASKS := {
 	"flowers": ["Çiçekleri aç", "flower"],
 	"pals": ["Arkadaşlarını bul", "land"],
@@ -22,29 +32,24 @@ const TASKS := {
 	"shoal": ["Arkadaşlarını bul", "star"],
 	"lights": ["Ateş böceklerini izle", "twinkle"],
 	"shrooms": ["Mantarları bul", "music"],
-	"party": ["Balonları topla", "star"],
+	"party": ["Renkli tüyleri bul", "air"],
 	"invite": ["Herkesi davet et", "land"],
 	"tree": ["Altın kristali al", "gem"],
 	"roam": ["Serbest keşif", "star"]
 }
-const SCATTER := [
-	Vector2(-3, 6),
-	Vector2(6, 4),
-	Vector2(12, -5),
-	Vector2(-2, -10),
-	Vector2(-13, -3),
-	Vector2(-13, 9),
-	Vector2(7, -12),
-	Vector2(17, 2)
-]
-const PALS := [Vector2(-12, 7), Vector2(10, 6), Vector2(0, -7), Vector2(-16, -4)]
-const TRAIL := [Vector2(5, 2), Vector2(13, 6), Vector2(14, -3), Vector2(7, -10), Vector2(-5, -10)]
+const TRAIL := [Vector2(67, 26), Vector2(79, 6), Vector2(59, -26), Vector2(35, -40), Vector2(12, -48)]
 const FIREFLIES := [
-	Vector2(2, 6), Vector2(9, 1), Vector2(6, -7), Vector2(-4, -12), Vector2(-13, -6), Vector2(-15, 3), Vector2(-7, 9)
+	Vector2(1, 21),
+	Vector2(18, 17),
+	Vector2(31, 4),
+	Vector2(47, -17),
+	Vector2(68, -36),
+	Vector2(46, -45),
+	Vector2(12, -47)
 ]
 const BRIDGE := [Vector2(-8, 9), Vector2(-8, 6), Vector2(-8, 3), Vector2(-8, 0), Vector2(-8, -3), Vector2(-8, -6)]
-const STAGE := Vector2(0, -13.5)
-const SPAWN := Vector2(0, 11.4)
+const STAGE := Atlas.STAGE
+const SPAWN := Atlas.SPAWN
 
 # The same icons appear in the notebook clue and above each specimen.
 const SIGNS := ["leaf", "land", "air", "sun", "sea", "flower", "gem", "music"]
@@ -69,20 +74,24 @@ var level: int
 var yaw := 0.0
 
 
-func _init(data):
+func _init(data, resume_campaign := true):
 	profile = data
 	zone = profile.island
 	habitat = profile.mode()
 	level = profile.difficulty
 	guided = level == 0
 	expert = level == 2
-	var record: Dictionary = profile.checkpoints.get(zone, {})
+	# An unfinished story (even a just-completed step) must be read and
+	# advanced only when that story is opened. Outings have their own records.
+	var record: Dictionary = profile.checkpoints.get(zone, {}) if resume_campaign else {}
 	expedition_seed = record.get("seed", randi_range(1, 10000000))
 	phase = clampi(record.get("phase", 0), 0, STEPS[zone].size() - 1)
 	# Use step names to keep checkpoints stable when a puzzle is added.
 	if record.has("step") and record.step in STEPS[zone]:
 		phase = STEPS[zone].find(record.step)
-	at = record.get("at", SPAWN)
+	# Coordinates in v0.2 belonged to a much smaller island. Keep objective
+	# indices and puzzle state, but do not load a player inside a new cliff.
+	at = record.get("at", SPAWN) if record.get("layout", 0) == 3 else SPAWN
 	if not at.is_finite():
 		at = SPAWN
 	yaw = record.get("yaw", 0.0)
@@ -91,8 +100,15 @@ func _init(data):
 	if record.get("puzzle") is Dictionary:
 		puzzle = record.puzzle.duplicate(true)
 	_setup()
+	# Pre-atlas saves shuffled these clues differently. Keep their exact
+	# collected IDs as the sequence prefix, then finish the new circuit.
 	for id in record.get("found", []):
-		if id is int and available(id):
+		if not (id is int) or not visible_goal(id):
+			continue
+		if searching():
+			sequence.erase(id)
+			sequence.insert(found.size(), id)
+		if available(id):
 			found.append(id)
 	if complete_step():
 		advance()
@@ -113,9 +129,24 @@ func _setup():
 	match step:
 		"flowers", "stones", "shells", "party", "shrooms":
 			var amount: int = {"flowers": 5, "stones": 4, "shells": 5, "party": 5, "shrooms": 4}[step]
-			points = SCATTER.slice(0, amount + level)
+			var map: Array = Atlas.SITES[zone]
+			points = (
+				[
+					Vector2(-3.4, 21),
+					Vector2(24, 33),
+					map[2][0] + Vector2(0, 3),
+					map[0][0] + Vector2(3, 4),
+					map[4][0] + Vector2(3, 2),
+					map[1][0] + Vector2(-2, 3),
+					map[5][0] + Vector2(2, 3)
+				]
+				. slice(0, amount + level)
+			)
 		"pals", "shoal", "invite":
-			points = PALS.slice(0, 4 if step == "invite" or expert else 3)
+			var map: Array = Atlas.SITES[zone]
+			points = [map[3][0] + Vector2(3, 3), Vector2(-48, 41), Vector2(19, -22), Vector2(53, 21)].slice(
+				0, 4 if step == "invite" or expert else 3
+			)
 		"fly":
 			points = TRAIL.duplicate()
 		"lights":
@@ -131,10 +162,10 @@ func _setup():
 		if step in SEARCH and not guided:
 			var spread := 1.8 if expert else 1.12
 			p += Vector2(rng.randf_range(-spread, spread), rng.randf_range(-spread, spread))
-			# Keep collection points on the banks. The crossing opens later.
-			if zone == Book.Island.MOUNTAINS and absf(p.x + 8.0) < 4.4 and absf(p.y - 1.5) < 7.3:
-				p.x = -12.6 if p.x < -8 else -3.4
-		points[i] = position_for(p)
+		if guided and step not in ["bridge", "gem", "tree"] and (i > 0 or step in FOLLOW or step == "fly"):
+			# Shorter walks for little explorers. Free exploration still spans the whole island.
+			p = SPAWN.lerp(p, .53)
+		points[i] = Atlas.limit(p)
 	count = points.size()
 	sequence = range(count)
 	signs = range(SIGNS.size())
@@ -142,17 +173,14 @@ func _setup():
 	if searching():
 		_shuffle(sequence, rng)
 		# Put the first sample within sight for a child's first expedition.
-		if zone == 0 and phase == 0 and not expert:
-			sequence.erase(0)
-			sequence.push_front(0)
-
-
-func position_for(p: Vector2) -> Vector2:
-	if habitat == Book.Habitat.AIR:
-		return Vector2(-p.x, p.y)
-	if habitat == Book.Habitat.SEA and p != STAGE:
-		return p * Vector2(1.09, 0.85)
-	return p
+		if phase == 0 and not expert:
+			# Follow a circuit on the large islands instead of criss-crossing them.
+			var circuit := [0, 1, 2, 5, 3, 4] if count == 6 else [0, 1, 2, 3, 4]
+			if rng.randi() % 2:
+				circuit.reverse()
+				circuit.erase(0)
+				circuit.push_front(0)
+			sequence = circuit
 
 
 func searching() -> bool:
@@ -197,7 +225,7 @@ func nearest(from: Vector2) -> int:
 # Clearance is measured from the terrain for runners, from glide level for
 # flyers and from the surface for swimmers. The signs are independent of tint.
 func elevated(id: int) -> bool:
-	if id < 0 or guided or step in ["gem", "tree", "roam"]:
+	if id < 0 or guided or step in ["gem", "tree", "roam", "trial"]:
 		return false
 	if step == "bridge":
 		return habitat == Book.Habitat.AIR and (id == 1 or id == 4)
@@ -256,9 +284,13 @@ func advance():
 
 
 func save():
+	if step == "trial":
+		profile.trial_save(zone, found.size())
+		return
 	if step == "roam":
 		return
 	profile.checkpoints[zone] = {
+		"layout": 3,
 		"phase": phase,
 		"step": step,
 		"at": at,
@@ -268,6 +300,24 @@ func save():
 		"puzzle": puzzle.duplicate(true)
 	}
 	profile.save()
+
+
+# A species outing is optional. Its three milestones live outside the
+# story checkpoint, including during a replay of an earned badge.
+func trial():
+	step = "trial"
+	phase = 0
+	found.clear()
+	puzzle.clear()
+	var stops: Array = Atlas.SITES[zone]
+	points = [
+		Vector2(-3., 19.), stops[0][0] + Vector2(-1., 4.), stops[1 + (profile.friend + zone) % 5][0] + Vector2(0, 2.8)
+	]
+	count = 3
+	sequence = [0, 1, 2]
+	var progress: int = profile.trial_progress(zone)
+	if progress < 3:
+		found = range(progress)
 
 
 func roam():
@@ -295,6 +345,8 @@ const MARINE := {
 
 
 func task_info() -> Array:
+	if step == "trial":
+		return [TRIALS[profile.friend], Book.FRIENDS[profile.friend].icon]
 	if habitat == Book.Habitat.AIR and AERIAL.has(step):
 		return AERIAL[step]
 	if habitat == Book.Habitat.SEA and MARINE.has(step):
@@ -303,6 +355,8 @@ func task_info() -> Array:
 
 
 func task_voice() -> String:
+	if step == "trial":
+		return "trial%d" % profile.friend
 	if habitat == Book.Habitat.AIR and AERIAL.has(step):
 		return "air_" + step
 	if habitat == Book.Habitat.SEA and MARINE.has(step):

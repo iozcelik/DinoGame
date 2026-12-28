@@ -3,13 +3,16 @@ extends Control
 const FontBlack = preload("res://art/fonts/Nunito1000.ttf")
 const FontBold = preload("res://art/fonts/Nunito800.ttf")
 const Glyph = preload("res://game/glyph.gd")
-const INK := Color("123d59")
-const TEAL := Color("046b80")
-const HONEY := Color("ffca35")
-const PAPER := Color("fff9e8")
-const BLUE := Color("1e9ae8")
-const MINT := Color("62d79a")
-const PINK := Color("f86f80")
+const Display = preload("res://art/fonts/BarlowCondensed-Bold.ttf")
+const GLASS := Color("102423df")
+const JADE := Color("9ec8a6")
+const INK := Color("142e2b")
+const TEAL := Color("28594e")
+const HONEY := Color("f3bd60")
+const PAPER := Color("f7f1e1")
+const BLUE := Color("457f97")
+const MINT := Color("9fc7a4")
+const PINK := Color("d47756")
 
 
 static func box(
@@ -84,9 +87,9 @@ func button(at: Vector2, extent: Vector2, action: Callable, tint := PAPER, edge 
 	var item := Button.new()
 	item.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	item.focus_mode = FOCUS_NONE
-	var radius := int(minf(extent.x, extent.y) / 2)
-	var border := 4 if edge else 0
-	var rim := Color("fffdea") if edge else Color.TRANSPARENT
+	var radius := int(extent.y / 2) if is_equal_approx(extent.x, extent.y) else 19
+	var border := 2 if edge else 0
+	var rim := Color("fff4d67b") if edge else Color.TRANSPARENT
 	var shadow := Color(0.04, 0.15, 0.21, 0.32)
 	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var fill := tint
@@ -94,7 +97,7 @@ func button(at: Vector2, extent: Vector2, action: Callable, tint := PAPER, edge 
 			fill = tint.lightened(0.09)
 		elif state == "pressed":
 			fill = tint.darkened(0.06)
-		var style := box(fill, radius, rim, border, shadow, 6)
+		var style := box(fill, radius, rim, border, shadow, 3)
 		item.add_theme_stylebox_override(state, style)
 	put(item, at, extent, parent)
 	if action.is_valid():
@@ -149,14 +152,13 @@ func cover(texture: Texture2D, fill := 1.0):
 
 func dim(strength := 0.53):
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.01, 0.12, 0.21, strength)
+	backdrop.color = Color(0.026, 0.092, 0.084, strength)
 	backdrop.mouse_filter = MOUSE_FILTER_STOP
 	put(backdrop, size / 2, size)
 
 
 func title(caption: String, at: Vector2, pt := 57, parent: Node = self):
-	label(caption, at + Vector2(0, 5), pt, INK, 14, parent)
-	label(caption, at, pt, Color.WHITE, 12, parent)
+	label(caption, at, pt, PAPER, 3, parent, Display)
 
 
 func animate_in(node: Control):

@@ -1,11 +1,12 @@
 extends RefCounted
 
 const Catalog = preload("res://game/catalog.gd")
+const Atlas = preload("res://game/atlas.gd")
 const PATH := "user://dino.cfg"
 const LEVELS := ["Minik", "Kaşif", "Usta"]
 enum Level { LITTLE, EXPLORER, EXPERT }
 
-var friend := 0
+var friend := Catalog.Friend.BONCUK
 var paints := [0, 0, 0, 0, 0, 0]
 var hats := [-1, -1, -1, -1, -1, -1]
 var sound := true
@@ -21,6 +22,10 @@ var gems := [false, false, false, false, false]
 var storage_path: String
 var saved := true
 var _books := {}
+# Land and flight share sites. Each island also has a distinct marine survey.
+var sightings := {}
+var camps := {}
+var badges := {}
 
 
 func _init(path := PATH):
@@ -58,6 +63,13 @@ func _init(path := PATH):
 			"island": clampi(data.get_value(section, "island", 0), 0, 4), "gems": badges, "checkpoints": valid
 		}
 	_open_book()
+	for i in 30:
+		badges[i] = clampi(int(data.get_value("talents", str(i), 0)), 0, 3)
+	for i in 10:
+		sightings[i] = clampi(int(data.get_value("atlas", str(i), 0)), 0, 63)
+		var pos = data.get_value("camp", str(i), Atlas.SPAWN)
+		if pos is Vector2 and pos.is_finite():
+			camps[i] = Atlas.limit(pos)
 	for i in hats.size():
 		var id := clampi(data.get_value("hats", str(i), -1), -1, 4)
 		if unlocked(id):
@@ -113,12 +125,51 @@ func save():
 		data.set_value("paint", str(i), paints[i])
 		data.set_value("hats", str(i), hats[i])
 	data.set_value("play", "friend", friend)
+	for i in sightings:
+		data.set_value("atlas", str(i), sightings[i])
+	for i in badges:
+		data.set_value("talents", str(i), badges[i])
+	for i in camps:
+		data.set_value("camp", str(i), camps[i])
 	var temp := storage_path + ".new"
 	saved = data.save(temp) == OK
 	if saved:
 		saved = DirAccess.rename_absolute(temp, storage_path) == OK
 	if not saved:
 		push_warning("İlerleme kaydedilemedi.")
+
+
+func trial_progress(zone: int) -> int:
+	return badges.get(friend * 5 + zone, 0)
+
+
+func trial_save(zone: int, steps: int):
+	var key := friend * 5 + zone
+	badges[key] = maxi(trial_progress(zone), clampi(steps, 0, 3))
+	save()
+
+
+func survey_id(zone: int) -> int:
+	return zone + (5 if mode() == Catalog.Habitat.SEA else 0)
+
+
+func seen(zone: int, id: int) -> bool:
+	return id >= 0 and id < 6 and (int(sightings.get(survey_id(zone), 0)) & (1 << id)) != 0
+
+
+func discover(zone: int, id: int):
+	if id < 0 or id >= 6 or seen(zone, id):
+		return
+	var key := survey_id(zone)
+	sightings[key] = int(sightings.get(key, 0)) | (1 << id)
+	save()
+
+
+func visited(zone: int) -> int:
+	var count := 0
+	for i in 6:
+		count += int(seen(zone, i))
+	return count
 
 
 func mode() -> int:

@@ -18,6 +18,90 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 	c.draw_set_transform(center, 0, Vector2.ONE * d / 48.0)
 	var v := Vector2.ZERO
 	match key:
+		"scent":
+			_stroke(
+				c,
+				[Vector2(-20, -2), Vector2(-3, -2), Vector2(4, -6), Vector2(5, -13), Vector2(1, -17), Vector2(-5, -16)],
+				3.8,
+				tint
+			)
+			_stroke(c, [Vector2(-14, 5), Vector2(12, 5), Vector2(17, 2), Vector2(19, -2), Vector2(17, -7)], 3.8, tint)
+			_stroke(c, [Vector2(-8, 12), Vector2(7, 12), Vector2(10, 16), Vector2(8, 20), Vector2(3, 20)], 3.4, tint)
+		"neck":
+			_stroke(
+				c, [Vector2(-14, 18), Vector2(-11, 7), Vector2(-4, -11), Vector2(2, -16), Vector2(12, -15)], 7.1, tint
+			)
+			_stroke(c, [Vector2(1, -16), Vector2(6, -13), Vector2(15, -13)], 6., tint)
+			c.draw_colored_polygon(
+				[Vector2(2, 19), Vector2(4, 9), Vector2(12, 4), Vector2(21, 4), Vector2(18, 13), Vector2(9, 18)], tint
+			)
+		"glide":
+			c.draw_colored_polygon(
+				[
+					Vector2(-22, -15),
+					Vector2(-7, -11),
+					Vector2(0, -3),
+					Vector2(7, -11),
+					Vector2(22, -15),
+					Vector2(12, -5),
+					Vector2(5, 1),
+					Vector2(0, 8),
+					Vector2(-6, 1),
+					Vector2(-12, -5)
+				],
+				tint
+			)
+			for i in [-1, 1]:
+				_stroke(c, [Vector2(i * 18, 8), Vector2(i * 11, 12), Vector2(i * 6, 18)], 3.4, tint)
+		"dive":
+			_stroke(
+				c,
+				[Vector2(-19, -12), Vector2(-11, -15), Vector2(0, -11), Vector2(10, -15), Vector2(19, -12)],
+				3.7,
+				tint
+			)
+			_stroke(c, [Vector2(0, -4), Vector2(0, 18)], 4.9, tint)
+			_stroke(c, [Vector2(-10, 8), Vector2(0, 18), Vector2(10, 8)], 4.9, tint)
+			c.draw_arc(Vector2(14, -3), 3., 0, TAU, 16, tint, 2.3, true)
+		"push":
+			for i in [-1, 1]:
+				c.draw_colored_polygon(
+					[
+						Vector2(6 * i, 6),
+						Vector2(9 * i, -2),
+						Vector2(20 * i, -19),
+						Vector2(16 * i, 2),
+						Vector2(12 * i, 7)
+					],
+					tint
+				)
+			c.draw_colored_polygon(
+				[Vector2(-16, 4), Vector2(0, 7), Vector2(16, 4), Vector2(12, 15), Vector2(0, 21), Vector2(-12, 15)],
+				tint
+			)
+			_stroke(c, [Vector2(0, -6), Vector2(0, 5)], 4., tint)
+		"fluke":
+			c.draw_colored_polygon(
+				[
+					Vector2(-21, -14),
+					Vector2(-10, -14),
+					Vector2(0, -7),
+					Vector2(11, -14),
+					Vector2(21, -14),
+					Vector2(15, -3),
+					Vector2(5, 3),
+					Vector2(2, 12),
+					Vector2(-4, 12),
+					Vector2(-6, 3),
+					Vector2(-16, -3)
+				],
+				tint
+			)
+			_stroke(c, [Vector2(-18, 14), Vector2(-7, 18), Vector2(7, 15), Vector2(18, 18)], 3.7, tint)
+		"pin":
+			c.draw_arc(Vector2(0, -5), 13., .6, PI - .6 + TAU, 40, tint, 4., true)
+			_stroke(c, [Vector2(-11, 2), Vector2(0, 20), Vector2(11, 2)], 4., tint)
+			c.draw_circle(Vector2(0, -5), 4.7, tint)
 		"ammonite":
 			# Ribbed spiral shell in the fossil cabinet.
 			var line := PackedVector2Array()

@@ -5,10 +5,13 @@ const Island = preload("res://game/island.gd")
 const Props = preload("res://game/props.gd")
 const Friend = preload("res://game/friend.gd")
 const Book = preload("res://game/catalog.gd")
+const Instinct = preload("res://game/instinct.gd")
+const Kind = Book.Friend
 const Biome = Book.Habitat
-const BOUNDS = Island.BOUNDS
-const TRAVEL_SPEED := [4.48, 6.9, 5.1, 5.93, 4.1, 6.04]
-const CAMERA_ARM := Vector3(0, 4.37, 10.35)
+const Atlas = preload("res://game/atlas.gd")
+const BOUNDS = Atlas.BOUNDS
+const TRAVEL_SPEED := [5.19, 10.48, 7.63, 7.34, 5.65, 8.53]
+const CAMERA_ARM := Vector3(0, 2.377, 11.97)
 const GOAL_TINT := Color("ffdb3c")
 
 var app
@@ -54,25 +57,43 @@ var stride_meters := 0.0
 var footprints := []
 var foot_index := 0
 var camera_pitch := 0.0
+var skill
+var trial
+var safe_points := {}
+var site_id := -1
+var site_time := 0.
+var tracked := -1
+var tracking_point := Vector2.INF
+var detour_time := 0.
+var scent := []
+var push_feedback := 0.
+var survey_time := 0.
 
 
-func setup(controller, free_play := false):
+func setup(controller, free_play := false, outing := false):
 	app = controller
-	route = Route.new(app.profile)
+	route = Route.new(app.profile, not free_play)
+	skill = Instinct.new(app.profile.friend)
 	if free_play:
 		route.roam()
-		route.at = Route.SPAWN
-		route.phase = Route.STEPS[route.zone].size() - 1
+		route.at = app.profile.camps.get(app.profile.survey_id(route.zone), Route.SPAWN)
+		route.yaw = 0.
+		route.phase = Route.STEPS[route.zone].size() - 1 if app.profile.gems[route.zone] else 0
+	if outing:
+		route.trial()
+		trial = preload("res://game/trial.gd").new()
+		route.at = Atlas.SPAWN
 	at = _limit(route.at)
 	add_child(ground)
-	ground.build(route.zone, route.habitat, app.profile.reduced_motion, not route.guided)
+	ground.build(route.zone, route.habitat, app.profile.reduced_motion)
+	at = ground.trails.safe(at)
 	add_child(camera)
-	camera.fov = 56
-	camera.far = 105.0
+	camera.fov = 51.12
+	camera.far = 268.0
 	camera.near = 0.12
 	actor = Friend.new(app.profile.friend, app.profile.paints[app.profile.friend], app.profile.hats[app.profile.friend])
 	add_child(actor)
-	actor.rotation.y = route.yaw + (1.01 if route.habitat == Biome.LAND else -0.95)
+	actor.rotation.y = route.yaw + (1.24 if route.habitat == Biome.LAND else -1.028)
 	shadow = Props.make(self, "shade", Vector3.ZERO, Color.WHITE, 1.286)
 	pulse_ring = Props.make(self, "ring", Vector3.ZERO, GOAL_TINT)
 	pulse_ring.hide()
@@ -88,6 +109,11 @@ func setup(controller, free_play := false):
 			)
 		)
 	marker = Props.make(self, "ring", Vector3.ZERO, GOAL_TINT)
+	if actor.kind == Kind.BONCUK:
+		for i in 23:
+			var mote := Props.make(self, "light", Vector3.ZERO, Color("f7ce79"), .571)
+			mote.hide()
+			scent.append(mote)
 	_restore()
 	_position_actor()
 	_camera(true)
@@ -97,7 +123,7 @@ func setup(controller, free_play := false):
 
 
 func _limit(p: Vector2) -> Vector2:
-	return (p / BOUNDS).limit_length(0.98) * BOUNDS
+	return Atlas.limit(p)
 
 
 func _base_height() -> float:
@@ -105,7 +131,7 @@ func _base_height() -> float:
 
 
 func _v3(pos: Vector2, height := 0.0) -> Vector3:
-	var relief := 0.0 if route.habitat == Biome.AIR else ground.rise(pos)
+	var relief := ground.rise(pos)
 	return Vector3(pos.x, relief + height, pos.y)
 
 
@@ -114,7 +140,7 @@ func _surface(pos: Vector2) -> Vector3:
 
 
 func goal_at(id: int) -> Vector2:
-	var origin: Vector2 = route.points[id]
+	var origin: Vector2 = safe_points.get(id, route.points[id])
 	if app.profile.reduced_motion or route.guided:
 		return origin
 	var active: bool = (
@@ -130,6 +156,8 @@ func goal_at(id: int) -> Vector2:
 
 
 func goal_height(id: int) -> float:
+	if trial:
+		return trial.height(actor.kind)
 	if not route.elevated(id):
 		return _base_height()
 	return [1.02, 2.71, 0.06][route.habitat]
@@ -142,7 +170,7 @@ func goal_center(id: int) -> Vector3:
 
 
 func show_path() -> bool:
-	return route.guided or scan > 0.0
+	return route.guided or scan > 0. or skill.reveals() or (trial != null and skill.remaining > 0.)
 
 
 func orbit(delta: Vector2):
@@ -174,7 +202,7 @@ func _garden():
 func _restore():
 	if route.zone == Book.Island.VALLEY:
 		if route.phase > 0:
-			var previous := Route.new(app.profile)
+			var previous := Route.new(app.profile, false)
 			previous.expedition_seed = route.expedition_seed
 			previous.phase = 0
 			previous._setup()
@@ -186,7 +214,7 @@ func _restore():
 	if route.zone == Book.Island.FESTIVAL:
 		if route.phase > 0:
 			for i in 5 + route.level:
-				_balloon(i)
+				_festival_feather(i)
 		if route.phase > 1:
 			for i in 4:
 				_add_follower(i)
@@ -195,7 +223,7 @@ func _restore():
 			_add_follower(i)
 	if route.zone == Book.Island.MOUNTAINS and route.phase > 1:
 		for p in Route.BRIDGE:
-			_plank(route.position_for(p))
+			_plank(p)
 	for id in route.found:
 		_remember(id)
 
@@ -203,7 +231,7 @@ func _restore():
 func _plank(pos: Vector2):
 	var plank := Props.make(self, "plank", _v3(pos, ground.floor_y + 0.029), Color("c8884d"))
 	plank.scale.z = 2.56
-	plank.position = _surface(pos) + Vector3.UP * 0.047
+	plank.position = Vector3(pos.x, ground.floor_y + .133, pos.y)
 
 
 func _bloom(point: Vector2, id: int, animate: bool):
@@ -225,7 +253,7 @@ func _bloom(point: Vector2, id: int, animate: bool):
 
 
 func _remember(id: int):
-	var point: Vector2 = route.points[id]
+	var point: Vector2 = safe_points.get(id, route.points[id])
 	if route.step in Route.FOLLOW:
 		_add_follower(id)
 	elif route.step == "flowers":
@@ -233,18 +261,18 @@ func _remember(id: int):
 	elif route.step == "bridge":
 		_plank(point)
 	elif route.step == "party":
-		_balloon(id)
+		_festival_feather(id)
 
 
-func _balloon(id: int):
+func _festival_feather(id: int):
 	var center: float = 2.0 + route.level * 0.5
 	var underwater: bool = route.habitat == Biome.SEA
 	Props.make(
 		self,
-		"bubble" if underwater else "balloon",
-		Vector3((id - center) * 2.389, 2.2 + (id % 3) * 0.516, -12.3),
+		"bubble" if underwater else "feather",
+		_v3(Route.STAGE + Vector2((id - center) * 2.389, 1.2), 2.2 + (id % 3) * .516),
 		Props.PETALS[id % 5].lightened(0.42 if underwater else 0.0),
-		1.46 if underwater else 0.82
+		1.46 if underwater else 1.17
 	)
 
 
@@ -270,15 +298,18 @@ func spawn_goals():
 	for node in goals.values():
 		node.queue_free()
 	goals.clear()
+	safe_points.clear()
 	hint = -1
 	scan = 0
 	trust = 0.0
 	wrong = 0
 	last_call = ""
 	cue = ""
-	if route.zone == Book.Island.VALLEY and route.step in ["gem", "roam"] and not garden_open:
+	if route.zone == Book.Island.VALLEY and route.step in ["gem", "roam"] and route.phase > 0 and not garden_open:
 		_garden()
 	if route.step == "roam" or route.step in Route.PUZZLES:
+		for mote in scent:
+			mote.hide()
 		marker.hide()
 		for light in guide:
 			light.hide()
@@ -292,13 +323,17 @@ func spawn_goals():
 func _spawn_goal(id: int):
 	var handle := Node3D.new()
 	add_child(handle)
-	var point: Vector2 = route.points[id]
+	var point: Vector2 = trial.point(self, id) if trial else ground.trails.safe(route.points[id], .48)
+	safe_points[id] = point
 	var tint: Color = Props.PETALS[id % 5]
 	handle.position = _v3(point, goal_height(id))
 	var item: Node3D
 	var airborne: bool = route.habitat == Biome.AIR
 	var underwater: bool = route.habitat == Biome.SEA
 	match route.step:
+		"trial":
+			item = trial.model(handle, self)
+			trial.animate(self, item, 0.)
 		"flowers":
 			if airborne:
 				item = Props.make(handle, "seed", Vector3.UP * 1.1, tint, 0.89)
@@ -355,7 +390,7 @@ func _spawn_goal(id: int):
 		"party":
 			item = Props.make(
 				handle,
-				"bubble" if underwater else "balloon",
+				"bubble" if underwater else "feather",
 				Vector3.UP * 1.271,
 				tint.lightened(0.44) if underwater else tint,
 				1.76 if underwater else 1.02
@@ -371,11 +406,11 @@ func _spawn_goal(id: int):
 	if route.elevated(id) and route.habitat == Biome.LAND:
 		var ledge := Props.make(handle, "rock", Vector3.DOWN * 0.85, Color("92775c"), 1.37)
 		ledge.scale.y = 1.46
-	if route.habitat == Biome.LAND or route.elevated(id):
+	if not trial and (route.habitat == Biome.LAND or route.elevated(id)):
 		Props.make(handle, "shade", Vector3.UP * (0.063 - goal_height(id)), Color.WHITE, 1.1)
 	var hoop := Props.make(handle, "ring", Vector3.UP * 0.095, Color("fffcad"), 1.067)
 	hoop.name = "Circle"
-	hoop.visible = route.guided or not route.searching()
+	hoop.visible = not trial and (route.guided or not route.searching())
 	hoop.scale = Vector3.ONE * 0.9
 	goals[id] = handle
 
@@ -389,13 +424,17 @@ func _process(dt: float):
 		return
 	if app.page != "play" or route.step in Route.PUZZLES:
 		return
+	skill.tick(dt)
+	actor.skill_time = skill.remaining
+	site_time = maxf(0., site_time - dt)
+	push_feedback = maxf(0., push_feedback - dt)
 	scan = maxf(0, scan - dt)
 	cooldown = maxf(0, cooldown - dt)
 	wrong = maxf(0, wrong - dt)
 	cue_delay = maxf(0, cue_delay - dt)
 	_move(dt)
 	_position_actor()
-	_fly_through()
+	_discover(dt)
 	_camera(false, dt)
 	_follow(dt)
 	_particles(dt)
@@ -409,6 +448,7 @@ func _process(dt: float):
 
 func _move(dt: float):
 	var dir := axis
+	var turn_distance := INF
 	var keys := Vector2(
 		(
 			float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D))
@@ -425,18 +465,17 @@ func _move(dt: float):
 		dir = dir.rotated(-route.yaw)
 		walking = false
 	elif walking:
-		var delta := destination - at
-		if delta.length() < 0.25:
+		var delta := ground.trails.next(at, destination) - at
+		turn_distance = delta.length()
+		if delta.length() < .25:
 			walking = false
 		else:
 			dir = delta.limit_length(1.0)
-	var multiplier := 1.0
-	if power > 0.0 and app.profile.friend in [Book.Friend.BONCUK, Book.Friend.KANAT, Book.Friend.MAVIS]:
-		multiplier = 1.46
+	var multiplier: float = skill.speed()
 	if route.habitat == Biome.LAND:
 		var grade := ground.slope_at(at)
 		multiplier *= clampf(1.0 + 0.68 * dir.dot(Vector2(grade.x, grade.z)), 0.73, 1.18)
-		if route.zone == Book.Island.MOUNTAINS and ((at - Vector2(-8, 1.5)) / Vector2(4.0, 7.0)).length() < 1.0:
+		if route.zone == Book.Island.MOUNTAINS and Atlas.bridge_distance(at) < 1.:
 			var on_deck: bool = (
 				(
 					route.phase > 1
@@ -447,17 +486,40 @@ func _move(dt: float):
 			if not on_deck:
 				multiplier *= 0.54
 	var speed: float = TRAVEL_SPEED[actor.kind] * multiplier
+	if walking:
+		# Brake as the remaining distance shrinks, including during a burst.
+		speed = minf(speed, sqrt(32. * turn_distance))
 	var acceleration: float = [22.5, 15.8, 16.7][route.habitat]
-	if walking and dir.length() < 0.85:
-		acceleration = 32
-	velocity = velocity.move_toward(dir * speed, dt * acceleration)
-	var proposed := _limit(at + velocity * dt)
+	acceleration *= skill.acceleration()
+	if walking and turn_distance < 5.:
+		acceleration = maxf(acceleration, 33.)
+	var flow := Vector2.ZERO
+	if route.habitat == Biome.SEA and not route.guided and not dir.is_zero_approx() and turn_distance > 3.:
+		flow = skill.drift(elapsed, at) * clampf(dir.length(), .0, 1.)
+	velocity = velocity.move_toward(dir * speed + flow, dt * acceleration)
+	var straight := _limit(at + velocity * dt)
+	var proposed := ground.trails.slide(straight, velocity * dt)
+	if walking and (straight - proposed).length_squared() > .0001:
+		detour_time += dt
+		if detour_time > .354:
+			ground.trails.plan(at, destination)
+			detour_time = 0.
+	else:
+		detour_time = 0.
 	blocked = false
-	if route.habitat == Biome.LAND and lift < 0.31 and not route.guided:
-		var correction := ground.obstruction(proposed)
-		if correction.length() > 0.0:
-			proposed += correction
-			blocked = true
+	if route.habitat == Biome.LAND and lift < .31:
+		var before := ground.logs.size()
+		var correction := ground.obstruction(proposed, skill.active(Kind.POFUDUK))
+		if ground.logs.size() < before:
+			push_feedback = 1.72
+			app.audio.movement(0, 0)
+		if correction.length() > 0.:
+			if route.guided:
+				if lift == 0.:
+					action(true)
+			else:
+				proposed += correction
+				blocked = true
 	var distance := at.distance_to(proposed)
 	at = proposed
 	if distance > 0.002:
@@ -488,13 +550,14 @@ func _move(dt: float):
 		var held := stroke > 0 or rising or Input.is_key_pressed(KEY_SPACE)
 		stroke = maxf(0.0, stroke - dt)
 		var old_lift := lift
-		lift = move_toward(lift, goal if held else 0.0, dt * (3.82 if held else 2.25))
+		var desired: float = skill.lift_target(goal, held)
+		lift = move_toward(lift, desired, dt * (5.377 if skill.remaining > 0. else (3.82 if held else 2.88)))
 		var tilt := clampf((old_lift - lift) / maxf(0.001, dt) * 0.084, -0.29, 0.33)
 		actor.tilt = lerpf(actor.tilt, tilt, 1.0 - exp(-dt * 6.0))
 	_steps(dt, distance)
 	waypoint.visible = walking
 	power = maxf(power - dt, 0)
-	pulse_ring.visible = power > 0.446
+	pulse_ring.visible = power > 0.446 and not app.profile.reduced_motion
 	if pulse_ring.visible:
 		pulse_ring.position = _v3(at, _base_height() + 0.243)
 		pulse_ring.scale = Vector3.ONE * (1.0 + (1.36 - power) * 3.6)
@@ -511,24 +574,93 @@ func _position_actor():
 	shadow.scale = Vector3(1.425, 1, 1.651) * (1.0 - absf(lift) * 0.059)
 
 
-func _fly_through():
-	for i in ground.hoops.size():
-		var hoop := ground.hoops[i]
-		var distance := at.distance_to(Vector2(hoop.position.x, hoop.position.z))
-		if distance < 1.6 and hoop.visible and absf(hoop.position.y - (lift + actor.base_y)) < 1.41:
-			hoop.hide()
-			app.audio.note(i + 1)
-			actor.celebrate()
-			_burst(hoop.position, 10)
-		elif distance > 4.0:
-			hoop.show()
+func site(id: int) -> Array:
+	return Atlas.site(route.zone, route.habitat == Biome.SEA, id)
+
+
+func tracking() -> bool:
+	return tracking_point.is_finite()
+
+
+func cancel_track():
+	tracked = -1
+	tracking_point = Vector2.INF
+
+
+func track(id: int, walk := true):
+	if id < 0 or id >= 6:
+		cancel_track()
+		return
+	tracked = id
+	tracking_point = site(id)[0]
+	if walk:
+		walk_to(tracking_point)
+
+
+func select_nearest():
+	var nearest := -1
+	var best := INF
+	for id in 6:
+		var d := at.distance_squared_to(site(id)[0])
+		if d < best and not app.profile.seen(route.zone, id):
+			nearest = id
+			best = d
+	if nearest >= 0:
+		track(nearest, false)
+	else:
+		tracking_point = Atlas.SPAWN
+
+
+func travel_to(id: int) -> bool:
+	if id != -1 and not app.profile.seen(route.zone, id):
+		return false
+	rest()
+	cancel_track()
+	at = ground.trails.safe(Atlas.SPAWN if id == -1 else site(id)[0])
+	lift = 0.
+	hop = 0.
+	route.at = at
+	survey_time = 0.
+	route.yaw = 0.
+	camera_pitch = 0.
+	actor.rotation.y = 1.24
+	_position_actor()
+	for follower in followers:
+		follower.position = actor.position
+	_camera(true)
+	_update_guide()
+	rest()
+	return true
+
+
+func _discover(dt: float):
+	if tracking() and at.distance_to(tracking_point) < (Atlas.DISCOVERY_RADIUS if tracked >= 0 else 1.36):
+		cancel_track()
+	survey_time -= dt
+	if survey_time > 0.:
+		return
+	survey_time = .179
+	for id in 6:
+		if app.profile.seen(route.zone, id):
+			continue
+		if at.distance_to(site(id)[0]) > Atlas.DISCOVERY_RADIUS:
+			continue
+		site_id = id
+		site_time = 4.6
+		app.profile.discover(route.zone, id)
+		app.audio.note(5)
+		if route.step == "roam":
+			app.audio.say("site_" + site(id)[1], .18)
+		break
 
 
 func _camera(immediate: bool, dt := 0.0):
-	var y := _base_height() + (1.66 if route.habitat == Biome.LAND else 1.22)
+	var y := _base_height() + (1.927 if route.habitat == Biome.LAND else 1.413)
+	if actor.kind == Book.Friend.MINNOS:
+		y += .369
 	if route.habitat != Biome.LAND:
 		y += lift * 0.56
-	var offset := Vector3(0, 0, -2.48)
+	var offset := Vector3(0, 0, -2.417)
 	var draw_back := 1.0
 	if get_viewport().get_visible_rect().size.aspect() < 1.45:
 		draw_back = 1.127
@@ -537,10 +669,13 @@ func _camera(immediate: bool, dt := 0.0):
 		draw_back = 0.967
 	var focus := _v3(at, y) + offset.rotated(Vector3.UP, route.yaw)
 	var arm := CAMERA_ARM.rotated(Vector3.RIGHT, -camera_pitch).rotated(Vector3.UP, route.yaw)
+	if not app.profile.reduced_motion:
+		draw_back += (.284 if actor.kind == Kind.KANAT else .071) * skill.strength()
 	var next := focus + arm * draw_back
+	next.y = maxf(next.y, ground.floor_at(Vector2(next.x, next.z)) + 1.11)
 	if not immediate and not app.profile.reduced_motion:
 		next = camera.position.lerp(next, 1.0 - exp(-dt * 7.23))
-	camera.look_at_from_position(next, next - arm)
+	camera.look_at_from_position(next, focus)
 	ground.visibility_from(camera.position, actor.position)
 
 
@@ -565,6 +700,9 @@ func _animate_goals():
 		var anchor: Node3D = goals[i]
 		var obj := anchor.get_node("Goal") as Node3D
 		anchor.position = _surface(goal_at(i)) if anchor.has_meta("seafloor") else _v3(goal_at(i), goal_height(i))
+		if trial:
+			trial.animate(self, obj, 0. if still else elapsed)
+			continue
 		var t := elapsed * 2.713 + float(i)
 		if not still:
 			if route.step in ["pals", "invite", "shoal", "flowers", "shrooms"] or anchor.has_meta("seafloor"):
@@ -581,41 +719,58 @@ func _animate_goals():
 
 func _update_guide():
 	hint = route.nearest(at)
-	var active := show_path()
-	marker.visible = hint >= 0 and active
-	for i in guide.size():
-		guide[i].visible = false
-	if hint < 0:
-		return
-	var point := goal_at(hint)
-	var phase := 0.0 if app.profile.reduced_motion else fmod(elapsed * 1.55, 1)
+	var active := tracking() or (hint >= 0 and show_path())
+	marker.visible = active
+	for light in guide:
+		light.hide()
+	for mote in scent:
+		mote.hide()
 	if active:
-		marker.position = _v3(point, goal_height(hint) + 0.135)
-		marker.scale = Vector3.ONE * (1.21 + 0.108 * sin(phase * TAU))
+		var point := tracking_point if tracking() else goal_at(hint)
+		var phase := 0. if app.profile.reduced_motion else fmod(elapsed * 1.55, 1.)
+		var h := _base_height() if tracking() else goal_height(hint)
+		marker.position = _v3(point, h + .135)
+		marker.scale = Vector3.ONE * (1.21 + .108 * sin(phase * TAU))
 		var direction := (point - at).normalized()
+		var limit := at.distance_to(point)
+		if walking and destination.distance_to(point) < 3.:
+			direction = (ground.trails.next(at, destination) - at).normalized()
 		for i in guide.size():
 			var d := 1.32 + (i + phase) * 1.078
-			if d >= at.distance_to(point) - 0.86:
+			if d >= limit - .86:
 				break
 			var light: Node3D = guide[i]
 			light.show()
 			var pos := at + direction * d
-			if not route.guided and route.habitat == Biome.LAND:
-				pos += Vector2(-direction.y, direction.x) * (0.172 if i % 2 else -0.172)
-				light.position = _surface(pos) + Vector3.UP * 0.119
+			if route.habitat == Biome.LAND:
+				pos += Vector2(-direction.y, direction.x) * (.172 if i % 2 else -.172)
+				light.position = _surface(pos) + Vector3.UP * .127
 				light.rotation.y = atan2(direction.x, direction.y)
 				light.scale = Vector3.ONE * 1.27
 			else:
-				light.position = _v3(pos, _base_height() + 0.38)
-				light.scale = Vector3.ONE * (1.57 + 0.61 * sin(phase * TAU - i))
+				light.position = _v3(pos, _base_height() + .38)
+				light.scale = Vector3.ONE * (1.57 + .37 * sin(phase * TAU - i))
+		if skill.active(Kind.BONCUK):
+			var t := 0. if app.profile.reduced_motion else elapsed
+			for i in scent.size():
+				var d := fposmod(float(i) * .91 - t * 3.43, 20.)
+				if d > limit:
+					continue
+				var q := at + direction * d + direction.orthogonal() * .42 * sin(d * 1.04 + t * 2.1 + i * .71)
+				scent[i].position = _v3(q, 1.476 + .649 * cos(i * 2.1 + t * 2.37))
+				scent[i].show()
 	_cue()
 
 
 func _cue():
 	cue = ""
-	if blocked:
+	if trial and hint >= 0 and at.distance_to(goal_at(hint)) < 7. and not trial.ready(self):
+		cue = "trial%d" % actor.kind
+	elif blocked:
 		cue = "trail"
-	elif at.distance_to(goal_at(hint)) < collection_radius() + 1.13 and not route.correct_height(hint, lift):
+	elif hint < 0:
+		return
+	elif at.distance_to(goal_at(hint)) < collection_radius() + 1.13 and not at_height():
 		cue = ["stepup", "soar", "dive"][route.habitat] if route.elevated(hint) else "relax"
 	elif observing() and at.distance_to(goal_at(hint)) <= collection_radius():
 		cue = "observe"
@@ -648,21 +803,19 @@ func tap(screen: Vector2):
 	if best >= 0:
 		tap_goal(best)
 	else:
-		for hoop in ground.hoops:
-			if (
-				hoop.visible
-				and not camera.is_position_behind(hoop.position)
-				and screen.distance_to(camera.unproject_position(hoop.position)) < 82
-			):
-				walk_to(Vector2(hoop.position.x, hoop.position.z))
-				return
 		var from := camera.project_ray_origin(screen)
 		var dir := camera.project_ray_normal(screen)
-		var pos := from + dir * maxf(0.0, from.y - _base_height()) / maxf(0.032, -dir.y)
-		for iter in 3:
-			var level := _v3(Vector2(pos.x, pos.z), _base_height()).y
-			pos = from + dir * maxf(0.0, from.y - level) / maxf(0.032, -dir.y)
-		walk_to(Vector2(pos.x, pos.z))
+		# An upward tap on a ridge or the sky means 'go that way'. A horizontal
+		# ray can otherwise intersect the plane behind the player.
+		var ray_step := 1.
+		while ray_step < 156.:
+			var pos := from + dir * ray_step
+			var q := Vector2(pos.x, pos.z)
+			if pos.y <= _v3(q, _base_height()).y:
+				walk_to(q)
+				return
+			ray_step += clampf((pos.y - _v3(q, _base_height()).y) * .76, .186, 3.8)
+		walk_to(at + Vector2(dir.x, dir.z).normalized() * 47.)
 
 
 func tap_goal(id: int):
@@ -681,7 +834,10 @@ func tap_goal(id: int):
 
 
 func walk_to(point: Vector2):
-	destination = _limit(point)
+	var target := ground.trails.safe(_limit(point))
+	if not walking or target.distance_squared_to(destination) > .973:
+		ground.trails.plan(at, target)
+	destination = target
 	waypoint.position = _v3(destination, _base_height() + 0.152)
 	walking = true
 
@@ -690,6 +846,8 @@ func action(held: bool):
 	rising = held
 	if not held:
 		return
+	if skill.active(Kind.KANAT) or skill.active(Kind.KOPUK):
+		skill.remaining = 0.
 	if route.habitat == Biome.LAND and lift <= 0:
 		hop = 6.17
 		app.audio.note(4, -12)
@@ -700,9 +858,40 @@ func action(held: bool):
 
 
 func ability():
+	if not skill.trigger():
+		return
+	actor.skill_time = skill.remaining
+	if actor.kind == Kind.MAVIS:
+		# A tail beat provides thrust even after tap-to-swim has braked
+		# at a bubble ring. A stationary swimmer moves in its facing direction.
+		var thrust := (
+			velocity.normalized()
+			if velocity.length_squared() > 1.
+			else Vector2(sin(actor.rotation.y), cos(actor.rotation.y))
+		)
+		if axis.length_squared() > .015:
+			thrust = axis.normalized().rotated(-route.yaw)
+		elif trial and hint >= 0 and at.distance_to(goal_at(hint)) > .81 and at.distance_to(goal_at(hint)) < 5.:
+			thrust = at.direction_to(goal_at(hint))
+		velocity = thrust * maxf(velocity.length(), 12.4)
+		if not app.profile.reduced_motion:
+			_burst(actor.position - Vector3(thrust.x, 0., thrust.y) * 1.782, 9)
+	if route.step == "roam" and not tracking() and skill.reveals():
+		select_nearest()
+	app.audio.say("skill%d" % actor.kind)
+	if actor.kind == Kind.BONCUK:
+		app.audio.sniff()
+	else:
+		app.audio.movement(route.habitat, 2)
+	_update_guide()
+
+
+func scan_path():
 	if power > 0.481 or cooldown > 0.0:
 		return
 	power = 1.36
+	if route.step == "roam" and not tracking():
+		select_nearest()
 	if not route.guided and route.step != "roam":
 		scan = 3.0 if route.expert else 5.0
 		cooldown = 12.0 if route.expert else 8.0
@@ -717,15 +906,27 @@ func observing() -> bool:
 
 
 func collection_radius() -> float:
+	if trial:
+		if actor.kind == Kind.POFUDUK:
+			return 9.
+		if actor.kind == Kind.MAVIS:
+			return 3.8
+		return (2.22 if not route.expert else 1.719) + skill.range_bonus()
 	if observing():
 		return 3.68 if route.expert else 4.05
-	return 4.12 if route.guided and power > 0.446 else route.reach()
+	return (4.12 if route.guided and power > .446 else route.reach()) + skill.range_bonus()
+
+
+func at_height() -> bool:
+	if trial:
+		return trial.ready(self)
+	return skill.active(Kind.MINNOS) or route.correct_height(hint, lift)
 
 
 func _check_pickup(dt: float):
 	if hint < 0:
 		return
-	if not route.correct_height(hint, lift) or at.distance_to(goal_at(hint)) > collection_radius():
+	if not at_height() or at.distance_to(goal_at(hint)) > collection_radius():
 		trust = maxf(0.0, trust - dt * 0.51)
 		return
 	if observing():
@@ -767,6 +968,10 @@ func next_task():
 	axis = Vector2.ZERO
 	rising = false
 	velocity = Vector2.ZERO
+	if trial:
+		trial = null
+		app.earned()
+		return
 	if route.step in ["gem", "tree"]:
 		app.victory()
 		return
@@ -781,7 +986,7 @@ func _burst(point: Vector3, count: int):
 	for i in count:
 		var dir := Vector3(sin(i * 2.4) * 2.4, 1.6 + (i % 4) * 1.31, cos(i * 2.4) * 2.4)
 		var bubble: bool = route.habitat == Biome.SEA and i % 2 == 1
-		var key := "bubble" if bubble else "star"
+		var key := "bubble" if bubble else "light"
 		var color: Color = Props.FOAM if bubble else Props.PETALS[i % 5]
 		var item := Props.make(self, key, point, color, 0.37)
 		sparkles.append([item, dir, 0.81])
@@ -805,7 +1010,7 @@ func begin_dance():
 	route.yaw = 0
 	camera_pitch = 0
 	dance_mode = true
-	at = Vector2(0, -8)
+	at = Route.STAGE + Vector2(0, 5.5)
 	actor.rotation.y = 0.229
 	actor.dancing = true
 	lift = 0
@@ -826,7 +1031,12 @@ func _dancing(dt):
 		var buddy: Node3D = followers[i]
 		buddy.rotation.y += sin(elapsed * 4.0 + i) * dt * 1.12
 		if not buddy is Friend:
-			buddy.position.y = _base_height() + 0.79 + 0.356 * sin(i + elapsed * 5.0)
+			buddy.position.y = (
+				ground.rise(Vector2(buddy.position.x, buddy.position.z))
+				+ _base_height()
+				+ 0.79
+				+ 0.356 * sin(i + elapsed * 5.0)
+			)
 
 
 func dance_note(index: int):
@@ -844,7 +1054,11 @@ func rest():
 	walking = false
 	actor.speed = 0
 	route.at = at
-	route.save()
+	if route.step == "roam":
+		app.profile.camps[app.profile.survey_id(route.zone)] = at
+		app.profile.save()
+	else:
+		route.save()
 
 
 func _steps(dt: float, distance: float):

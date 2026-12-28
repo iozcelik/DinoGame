@@ -14,6 +14,7 @@ var follow_up := ""
 var delay := 0.0
 var played := ""
 var effects: Array[AudioStreamPlayer] = []
+var breath := AudioStreamPlayer.new()
 var ambience := AudioStreamPlayer.new()
 var habitat := -1
 var landscape := ""
@@ -25,6 +26,9 @@ func _ready():
 	add_child(voice)
 	voice.finished.connect(_next_voice)
 	add_child(ambience)
+	breath.stream = preload("res://art/field/sniff.ogg")
+	breath.volume_db = -13.
+	add_child(breath)
 	for kind in ["foot", "wing", "fin"]:
 		var effect := AudioStreamPlayer.new()
 		effect.stream = load("res://art/field/%s.ogg" % kind)
@@ -84,6 +88,7 @@ func _process(dt):
 	if not profile.sound:
 		stop_voice()
 		ambience.stop()
+		breath.stop()
 		for effect in effects:
 			if effect.playing:
 				effect.stop()
@@ -116,6 +121,11 @@ func _process(dt):
 			var degree: int = degrees[posmod(tick * 3 + bar + stage, degrees.size())]
 			_play(SCALE[degree] - 12, level - 3)
 		tick = (tick + 1) % 128
+
+
+func sniff():
+	if profile.sound:
+		breath.play()
 
 
 func movement(habitat: int, step_id: int):

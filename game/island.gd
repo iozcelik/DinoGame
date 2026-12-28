@@ -1,117 +1,105 @@
 extends Node3D
 
 const Friend = preload("res://game/friend.gd")
-const Terrain = preload("res://game/terrain.gdshader")
 const Props = preload("res://game/props.gd")
 const Clay = preload("res://game/clay.gd")
 const Catalog = preload("res://game/catalog.gd")
+const Atlas = preload("res://game/atlas.gd")
+const Relief = preload("res://game/relief.gd")
+const Vegetation = preload("res://game/vegetation.gd")
+const Sites = preload("res://game/sites.gd")
 const Biome = Catalog.Habitat
 const Zone = Catalog.Island
-const GRASS := [Color("547d35"), Color("ae7441"), Color("d0a671"), Color("415268"), Color("709e47")]
-const LIGHT := [Color("acc566"), Color("eab269"), Color("f2d5a3"), Color("74759c"), Color("dbcf69")]
-const SAND := [Color("c5a16b"), Color("ebc289"), Color("ffe1ae"), Color("89929d"), Color("dcb777")]
-const SEA := [Color("1d97a2"), Color("21989b"), Color("2597af"), Color("335e88"), Color("2495ac")]
-const SKY := [Color("87cce2"), Color("a9cdde"), Color("a3dcdf"), Color("6765a5"), Color("ffce96")]
-const ROCK := [Color("817767"), Color("96573d"), Color("a46e57"), Color("615978"), Color("a07050")]
-const BOUNDS := Vector2(23, 18)
+const BOUNDS = Atlas.BOUNDS
+const GRASS := [
+	Vector3(1.11, 1.09, 1.22),
+	Vector3(1.486, .978, 1.114),
+	Vector3(1.243, 1.193, 1.094),
+	Vector3(1., 1., 1.246),
+	Vector3(1.387, 1.116, 1.19)
+]
+const SAND := [
+	Vector3(1.18, 1.214, 1.16),
+	Vector3(1.39, 1.017, .906),
+	Vector3(1.593, 1.732, 1.846),
+	Vector3(1.111, 1.13, 1.287),
+	Vector3(1.37, 1.256, 1.12)
+]
+const SEA := [Color("336f70"), Color("2b6868"), Color("238284"), Color("395577"), Color("527675")]
+const SKY := [Color("aec8cf"), Color("c9c7bb"), Color("a4cbd5"), Color("596886"), Color("eac99b")]
+const SUN := [
+	Vector3(1.036, 1.016, 1.),
+	Vector3(1.109, .994, .921),
+	Vector3(1.092, 1.132, 1.109),
+	Vector3(.665, .739, .969),
+	Vector3(1.187, .947, .734)
+]
 
 var mode := 0
 var zone := 0
-var floor_y := 0.0
-var rolls := RandomNumberGenerator.new()
-var instances := {}
+var floor_y := 0.
+var submerged := false
+var survey := Relief.new()
+var plants
 var animated := []
-var hoops: Array[MeshInstance3D] = []
-var elapsed := 0.0
+var elapsed := 0.
 var terrain: ShaderMaterial
+var water: ShaderMaterial
 var calm := false
 var logs := []
 var wildlife := []
-var breeze := {}
-var small_props := {}
+var observer := Vector3.INF
+var grazers := []
+var cruiser
 var fish_surface: ShaderMaterial
 var atmosphere: ShaderMaterial
 var sun: DirectionalLight3D
 var sky_material: ShaderMaterial
 var falls_material: ShaderMaterial
+var daylight: Vector3
+var haze: Vector3
+var trails := preload("res://game/trails.gd").new()
+var rolls := RandomNumberGenerator.new()
 
 
-# This relief is also sampled by the terrain vertex shader. Shores, the
-# bridge trench and the waterfall basin remain level with the water.
 func rise(p: Vector2) -> float:
-	var strength := 1.0 - smoothstep(0.67, 0.99, (p / BOUNDS).length())
-	if zone == Zone.MOUNTAINS:
-		var dx := absf(p.x) if mode == Biome.AIR else p.x
-		var bx := 8.0 if mode == Biome.AIR else -8.0
-		strength *= smoothstep(1.03, 1.37, ((Vector2(dx, p.y) - Vector2(bx, 1.5)) / Vector2(4.4, 7.5)).length())
-	if zone == Zone.VALLEY:
-		strength *= smoothstep(1.0, 1.42, ((p - Vector2(3.2, -18.9)) / Vector2(6.4, 3.48)).length())
-	var ridge := (
-		0.49
-		+ 0.29 * sin(p.x * 0.33 + p.y * 0.146)
-		+ 0.2 * cos(p.y * 0.42 - p.x * 0.08)
-		+ 0.115 * sin(p.x * 0.78 + p.y * 0.63)
-	)
-	return strength * ridge * (1.53 if zone == Zone.MOUNTAINS else 1.02)
+	return survey.sample(p)
 
 
 func floor_at(p: Vector2) -> float:
 	return floor_y + rise(p)
 
 
+func xyz(p: Vector2) -> Vector3:
+	return Vector3(p.x, floor_at(p), p.y)
+
+
 func slope_at(p: Vector2) -> Vector3:
 	return (
 		Vector3(
-			rise(p - Vector2(0.32, 0)) - rise(p + Vector2(0.32, 0)),
-			0.64,
-			rise(p - Vector2(0, 0.32)) - rise(p + Vector2(0, 0.32))
+			rise(p - Vector2(.57, 0)) - rise(p + Vector2(.57, 0)),
+			1.14,
+			rise(p - Vector2(0, .57)) - rise(p + Vector2(0, .57))
 		)
 		. normalized()
 	)
 
 
-func _trunks():
-	# Rounded collision volumes live on the same line segments as the visible logs.
-	var positions := [Vector2(-0.9, 2.0), Vector2(10.2, -0.15), Vector2(-9.5, -6.2), Vector2(4.0, -6.7)]
-	var angles := [0.13, -0.42, 0.5, -0.26]
-	for i in positions.size():
-		if zone == Zone.MOUNTAINS and i == 2:
-			continue
-		var mid: Vector2 = positions[i]
-		var offset := Vector2.from_angle(angles[i]) * 1.93
-		var a := mid - offset
-		var b := mid + offset
-		var y0 := floor_at(a)
-		var y1 := floor_at(b)
-		var log_item := Props.make(self, "log", Vector3(mid.x, (y0 + y1) * 0.5 + 0.23, mid.y), Color("704834"))
-		log_item.rotation = Vector3(0, -angles[i], atan2(y1 - y0, 3.86))
-		logs.append([a, b])
-
-
-func obstruction(p: Vector2) -> Vector2:
-	for pair in logs:
-		var foot := Geometry2D.get_closest_point_to_segment(p, pair[0], pair[1])
-		var distance := p.distance_to(foot)
-		if distance < 0.68:
-			var normal := (p - foot).normalized() if distance > 0.0001 else Vector2.UP
-			return normal * (0.68 - distance)
-	return Vector2.ZERO
-
-
-func build(id: int, habitat: int, reduced: bool, obstacles := false):
+func build(id: int, habitat: int, reduced: bool):
 	mode = habitat
 	zone = id
 	rolls.seed = 8739 + 53 * zone + mode
-	floor_y = -6.5 if mode == Biome.AIR else 0.0
+	floor_y = -10.8 if mode == Biome.AIR else 0.
+	submerged = mode == Biome.SEA
+	survey.prepare(zone)
 	_surface()
+	plants = Vegetation.new(self)
 	_distant()
-	_shore()
-	_meadow()
-	_landmark()
-	_border_plants()
-	if obstacles and mode == Biome.LAND:
+	plants.grow()
+	Sites.new(self)
+	if mode == Biome.LAND:
 		_trunks()
-	_bake()
+	plants.finish()
 	_wildlife()
 	set_calm(reduced)
 
@@ -119,445 +107,62 @@ func build(id: int, habitat: int, reduced: bool, obstacles := false):
 func set_calm(reduced: bool):
 	calm = reduced
 	for animal in wildlife:
-		animal.set_process(not reduced)
+		animal.set_process(not reduced and animal.visible)
 	if fish_surface:
-		fish_surface.set_shader_parameter("flutter", 0.0 if reduced else 0.184)
-	if atmosphere:
-		atmosphere.set_shader_parameter("flow", 0.0 if reduced else 1.0)
-	for surface in breeze.values():
-		surface.set_shader_parameter("wind", 0.0 if reduced else (0.153 if mode == Biome.SEA else 0.084))
-	sky_material.set_shader_parameter("flow", 0.0 if calm else 1.0)
-	if falls_material:
-		falls_material.set_shader_parameter("flow", 0.0 if calm else 1.0)
-	terrain.set_shader_parameter("flow", 0.0 if calm else 1.0)
+		fish_surface.set_shader_parameter("flutter", 0. if reduced else .184)
+	var surfaces := [atmosphere, sky_material, falls_material, terrain, water]
+	surfaces.append_array(plants.materials.values())
+	for shader in surfaces:
+		if shader:
+			shader.set_shader_parameter("flow", 0. if calm else 1.)
 
 
 func _surface():
-	var submerged := mode == Biome.SEA
-	var horizon: Color = SKY[zone].lightened(0.14)
+	var horizon: Color = SKY[zone]
+	daylight = SUN[zone]
 	if submerged:
-		horizon = Color("197d99") if zone != Zone.FOREST else Color("6285cf")
-	_light(horizon, submerged)
-	Clay.material().set_shader_parameter("haze", Vector3(horizon.r, horizon.g, horizon.b))
-	Clay.material().set_shader_parameter("haze_start", 17.0 if submerged else 21.0)
-	Clay.material().set_shader_parameter("haze_end", 39.0 if submerged else 57.0)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE * 128
-	# The vertex shader concentrates these subdivisions around the island.
-	plane.subdivide_width = 81
-	plane.subdivide_depth = 81
-	var item := MeshInstance3D.new()
-	item.mesh = plane
-	item.position.y = floor_y
+		horizon = Color("19798d") if zone != Zone.FOREST else Color("295177")
+		daylight = Vector3(.71, .99, 1.071) if zone != Zone.FOREST else Vector3(.47, .694, .924)
+	haze = Vector3(horizon.r, horizon.g, horizon.b)
+	_light()
+	var surface := MeshInstance3D.new()
+	surface.mesh = survey.mesh
+	surface.position.y = floor_y
 	terrain = ShaderMaterial.new()
-	terrain.shader = Terrain
-	var colors := {
-		"grass": GRASS[zone], "grass_light": LIGHT[zone], "sand": SAND[zone], "water": SEA[zone], "fog": horizon
-	}
-	if submerged:
-		colors.grass = Color("226e79").lerp(GRASS[zone], 0.147)
-		colors.grass_light = Color("97cdb5").lerp(LIGHT[zone], 0.22)
-	for key in colors:
-		var color: Color = colors[key]
-		terrain.set_shader_parameter(key, Vector3(color.r, color.g, color.b))
+	terrain.shader = preload("res://game/terrain.gdshader")
+	terrain.set_shader_parameter("atlas", preload("res://art/surfaces.png"))
 	terrain.set_shader_parameter("undersea", submerged)
-	terrain.set_shader_parameter("island", zone)
-	terrain.set_shader_parameter("aloft", mode == Biome.AIR)
-	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	plane.material = terrain
-	add_child(item)
+	terrain.set_shader_parameter("grass", GRASS[zone])
+	terrain.set_shader_parameter("sand", SAND[zone])
+	terrain.set_shader_parameter("light_tint", daylight)
+	terrain.set_shader_parameter("fog", haze)
+	surface.material_override = terrain
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(surface)
+	if not submerged:
+		var sheet := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(609, 609)
+		sheet.mesh = plane
+		sheet.position.y = floor_y + Relief.WATER
+		water = ShaderMaterial.new()
+		water.shader = preload("res://game/water.gdshader")
+		var color: Color = SEA[zone]
+		water.set_shader_parameter("water", Vector3(color.r, color.g, color.b))
+		water.set_shader_parameter("fog", haze)
+		plane.material = water
+		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(sheet)
 
 
-func _scatter(key: String, pos: Vector3, color: Color, zoom := 1.0, yaw := 0.0, stretch := Vector3.ONE):
-	pos.y += rise(Vector2(pos.x, pos.z))
-	var mesh := Props.get_mesh(key, color)
-	if key in ["grass", "kelp", "fern", "shade", "daisy", "ridge", "flower", "coral", "cloud"]:
-		small_props[mesh] = true
-	if key in ["grass", "kelp", "fern", "palm", "bush", "tree"] and not breeze.has(mesh):
-		var surface := Clay.material().duplicate() as ShaderMaterial
-		breeze[mesh] = surface
-	if not instances.has(mesh):
-		instances[mesh] = []
-	var transform3 := Transform3D(Basis(Vector3.UP, yaw).scaled_local(stretch * zoom), pos)
-	instances[mesh].append(transform3)
-
-
-func _shade(pos: Vector3, radius: float):
-	_scatter("shade", Vector3(pos.x + 0.216, floor_y + 0.034, pos.z), Color.WHITE, radius)
-
-
-func _bake():
-	for mesh in instances:
-		var multi := MultiMesh.new()
-		multi.mesh = mesh
-		multi.transform_format = MultiMesh.TRANSFORM_3D
-		multi.instance_count = instances[mesh].size()
-		for i in multi.instance_count:
-			multi.set_instance_transform(i, instances[mesh][i])
-		var item := MultiMeshInstance3D.new()
-		item.multimesh = multi
-		if small_props.has(mesh):
-			item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if breeze.has(mesh):
-			item.material_override = breeze[mesh]
-		add_child(item)
-	instances.clear()
-	small_props.clear()
-
-
-func _spawn(key: String, pos: Vector3, tint: Color, scale_factor: float) -> MeshInstance3D:
-	pos.y += rise(Vector2(pos.x, pos.z))
-	var child := Props.make(self, key, pos, tint, scale_factor)
-	if key == "fish":
-		if not fish_surface:
-			fish_surface = Clay.material().duplicate() as ShaderMaterial
-		child.material_override = fish_surface
-	animated.append([child, key, pos, rolls.randf_range(0, TAU)])
-	return child
-
-
-func _distant():
-	# Two offset mountain ranges give the islands depth and a continuous
-	# horizon. The sky shader draws distant cloud cover.
-	var color := Color("467e72").lerp(ROCK[zone], 0.24)
-	if mode == Biome.SEA:
-		color = Color("245571")
-	for band in 2:
-		for i in 19:
-			var a := (float(i) + band * 0.42) * TAU / 19.0
-			var point := Vector3(cos(a) * (37 + 8 * band), floor_y - 0.4, sin(a) * (32 + 9 * band))
-			var h := rolls.randf_range(1.44, 2.57) + 1.511 * band
-			_scatter("ridge", point, color.lightened(0.071 * band), 1.0, a * 1.5, Vector3(3.6, h, 3.23))
-	if mode == Biome.AIR:
-		# Low, scattered fog banks leave the middle of the flight path free.
-		for i in 9:
-			var a := (i + 0.49) * TAU / 9
-			var at := Vector3(cos(a) * 25.3, -3.28, sin(a) * 20.1)
-			_mist(at, Vector2(16.2, 4.62), -PI / 2 - a)
-	if mode == Biome.SEA:
-		for i in 7:
-			var a := 0.35 + i * TAU / 7
-			var at := Vector3(14.2 * cos(a), 5.65, 12.3 * sin(a))
-			_mist(at, Vector2(9.9, 14.3), -PI / 2 - a)
-		for i in 19:
-			var at := Vector3(rolls.randf_range(-19, 19), rolls.randf_range(0.4, 5), rolls.randf_range(-13, 12))
-			_spawn("bubble", at, Props.FOAM, rolls.randf_range(0.186, 0.741))
-		# Fish within each group share one heading, with small phase offsets.
-		for j in 4:
-			var center := Vector3(-11.0 if j % 2 else 9.2, 1.63 + float(j % 3) * 0.98, -8 + j * 4)
-			for i in 6:
-				var at := center + Vector3(-i * 0.563, 0.27 * sin(i * 3.97), (i % 2 - 0.5) * i * 0.52)
-				_spawn(
-					"fish",
-					at,
-					[Color("f7ad63"), Color("68b8c9"), Color("ffd269"), Color("b6b7ef")][j],
-					rolls.randf_range(0.71, 1.09)
-				)
-				animated.back()[3] = j * 2.73 + 0.083 * i
-
-
-func _mist(at: Vector3, extent: Vector2, yaw: float):
-	if not atmosphere:
-		atmosphere = ShaderMaterial.new()
-		atmosphere.shader = preload("res://game/atmosphere.gdshader")
-		atmosphere.set_shader_parameter("submerged", mode == Biome.SEA)
-	var card := QuadMesh.new()
-	card.size = extent
-	card.material = atmosphere
-	var sheet := MeshInstance3D.new()
-	sheet.mesh = card
-	sheet.position = at
-	sheet.rotation.y = yaw
-	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(sheet)
-
-
-func _wildlife():
-	# All animals remain outside the objective list. Only marked friends
-	# can join the group. Sightings are decoration, never a collision.
-	if mode != Biome.SEA and zone != Zone.FESTIVAL:
-		for i in 2:
-			var grazer := Friend.new(Catalog.Friend.MINNOS if zone != Zone.FOREST else Catalog.Friend.POFUDUK)
-			grazer.grazing = true
-			grazer.clock += i * 2.32
-			var p := Vector2(-11.45 + i * 3.61, -11.92 - i * 0.23)
-			grazer.position = Vector3(p.x, floor_at(p), p.y)
-			grazer.rotation.y = -1.11 if i == 0 else -0.907
-			grazer.scale *= 1.36 if i == 0 else 0.67
-			add_child(grazer)
-			wildlife.append(grazer)
-	var kind := Catalog.Friend.KOPUK if mode == Biome.SEA else Catalog.Friend.KANAT
-	var cruiser := Friend.new(kind)
-	cruiser.clock += zone * 0.913
-	cruiser.speed = 0.46
-	cruiser.scale *= 1.178 if mode == Biome.SEA else 0.742
-	wildlife.append(cruiser)
-	add_child(cruiser)
-	_glide()
-
-
-func _glide():
-	var cruiser: Node3D = wildlife.back()
-	var a := -1.063 + elapsed * 0.194
-	var swimming := mode == Biome.SEA
-	var radius := Vector2(18.9, 14.08) if swimming else Vector2(17.5, 12.52)
-	var altitude := (3.65 if swimming else 4.72) + 0.728 * sin(a * 3.0)
-	cruiser.position = Vector3(radius.x * cos(a), altitude, radius.y * sin(a))
-	cruiser.rotation.y = atan2(-sin(a) * radius.x, cos(a) * radius.y)
-	cruiser.bank = 0.206
-	cruiser.tilt = -0.13 * cos(a * 3.0)
-
-
-func _shore():
-	for i in 76:
-		var a := i * TAU / 76.0
-		var at := Vector3(cos(a) * 23.8, floor_y, sin(a) * 18.56)
-		var far_side := at.z < -4.0
-		var zoom := rolls.randf_range(0.72, 1.384)
-		var col: Color = ROCK[zone] if mode != Biome.SEA else Color("547d96")
-		if absf(at.x - 3.2 if zone == Zone.VALLEY else at.x) < 4.1 and far_side:
-			continue
-		_scatter("rock", at, col, zoom * 1.22 if far_side else 0.48, a)
-		_shade(at, 1.49 * zoom)
-		if mode == Biome.SEA:
-			if i % 2 == 0:
-				_scatter("coral", at, Props.PETALS[i % 5], zoom * 1.574 if far_side else 0.731, a)
-			_scatter("fern", at + Vector3.RIGHT, Props.STEM, 1.49 * zoom)
-		elif far_side and i % 3 == 1 and (zone != Zone.VALLEY or absf(at.x - 3.2) > 6.12):
-			_scatter("cliff", at + Vector3(0, -1.88, -1.71), col, zoom * 1.219, a)
-		if mode != Biome.SEA:
-			if at.z < 1.19 or absf(at.x) > 21.8:
-				match zone:
-					Zone.MOUNTAINS:
-						if i % 4 == 0:
-							_scatter("tree", at, Color("436658"), zoom * 0.82, a)
-						elif i % 3 == 0:
-							_scatter("cliff", at, Color("bb7756"), zoom * 0.829, a)
-						else:
-							_scatter("rock", at, Color("bd805b"), zoom * 1.33, a)
-					Zone.FOREST:
-						if i % 2:
-							_scatter("tree", at, Color("556270"), 1.097 * zoom, a)
-						else:
-							_scatter("mushroom", at, Color("c48469"), zoom * 1.875, a)
-					_:
-						if i % 3 == 2:
-							_scatter("palm", at, Color("769946"), zoom * 1.36, a)
-						elif i % 3 == 1:
-							_scatter("tree", at, Color("417351"), zoom * 0.73, a)
-			_scatter("fern", at, Props.LEAF, zoom if far_side else zoom * 0.71, a)
-
-
-func _meadow():
-	var water := mode == Biome.SEA
-	var sprout := Props.LEAF if zone != Zone.FOREST else Color("668993")
-	if water:
-		sprout = Color("15aaa1")
-	for i in 487:
-		var pos := Vector2(rolls.randf_range(-24, 24), rolls.randf_range(-19, 19))
-		var dist := (pos / BOUNDS).length()
-		if zone == Zone.MOUNTAINS and ((pos - Vector2(-8, 1.5)) / Vector2(4.18, 7.18)).length() < 1.0:
-			continue
-		if dist > 1.0:
-			continue
-		var at := Vector3(pos.x, floor_y, pos.y)
-		var zoom := rolls.randf_range(0.37, 0.95)
-		var rot := rolls.randf_range(0, TAU)
-		if i % 7 == 0 and not water:
-			_scatter("daisy", at, Props.PETALS[i % 5] if i % 2 else Color("fffceb"), zoom, rot)
-		elif absf(pos.x - 5 * sin(pos.y * 0.24 + 0.7)) > 1.7 and absf(dist - 0.67) > 0.087:
-			if i % 6 == 1:
-				_scatter("fern", at, sprout, zoom, rot)
-				_shade(at, zoom * 0.863)
-			else:
-				_scatter("kelp" if water else "grass", at, Props.LIME if i % 2 and not water else sprout, zoom, rot)
-		if i % 14 == 0:
-			_scatter("rock", at, ROCK[zone] if not water else Color("7baebe"), zoom * 0.751, rot)
-			_shade(at, zoom * 0.862)
-	for i in 22:
-		var a := i * TAU / 22.0
-		var at := Vector3(20.72 * cos(a), floor_y, 16.19 * sin(a))
-		var plant := "fern"
-		var color := sprout
-		if water or zone == Zone.REEF:
-			plant = "coral"
-			color = Props.PETALS[i % 5]
-		elif zone == Zone.FOREST:
-			plant = "mushroom"
-			color = Props.PETALS[4 - i % 2]
-		_scatter(plant, at, color, rolls.randf_range(0.646, 1.171), a)
-		_shade(at, 1.021)
-	for i in 19:
-		_spawn(
-			"light",
-			Vector3(rolls.randf_range(-22, 22), rolls.randf_range(0.59, 4.42), rolls.randf_range(-14, 12)),
-			Color("fff965") if zone == Zone.FOREST else Color("fff9cb"),
-			1.04 if zone == Zone.FOREST else 0.442
-		)
-
-
-func _landmark():
-	var base := Vector3(0, floor_y, -19.56)
-	match zone:
-		Zone.VALLEY:
-			if mode == Biome.SEA:
-				for i in 11:
-					var a := PI * i / 10
-					_scatter("rock", base + Vector3(6 * cos(a), 5 * sin(a), 0), Color("417398"), 2.12, a)
-				_scatter("coral", base + Vector3(2, 4, 0), Props.PETALS[0], 1.25)
-			else:
-				_waterfall(base + Vector3(3.2, 0, 0))
-		Zone.MOUNTAINS:
-			for s in [-1, 1]:
-				_scatter("volcano", base + Vector3(s * 8, -0.6, -4), Color("d36139"), 4.067)
-			_scatter("rainbow", base + Vector3(2.19, 0.05, 0), Color.WHITE, 2.47)
-			for i in 9:
-				_scatter("rock", base + Vector3(i - 4, 0, 1), ROCK[zone], 1.4)
-		Zone.REEF:
-			for i in range(-4, 5):
-				_scatter(
-					"coral",
-					base + Vector3(i * 1.98, -0.2, -2),
-					Props.PETALS[abs(i) % 5],
-					rolls.randf_range(1.58, 3.691),
-					i
-				)
-			_scatter("shell", base + Vector3(0, 0.2, 0.649), Color("fc7195"), 4.8)
-		Zone.FOREST:
-			for j in range(-3, 4):
-				_scatter(
-					"mushroom",
-					base + Vector3(j * 3.844, 0, 0),
-					Color("d55fff") if j % 2 else Color("ff6da5"),
-					3.26 + sin(j) * 1.124
-				)
-			_scatter("tree", base + Vector3(0, 0, -3.857), Color("356066"), 2.12)
-		Zone.FESTIVAL:
-			_scatter("tree", base, Color("ffc51e"), 2.75)
-			for j in [-1, 1]:
-				_scatter("tent", base + Vector3(j * 7.94, 0, 1), Props.PETALS[0] if j == -1 else Props.PETALS[3], 1.488)
-				_scatter("flags", base + Vector3(-4 + 4 * j, 0, 2.476), Color.WHITE)
-				_scatter("flags", Vector3(j * 16, floor_y, -8), Color.WHITE, 1.12, j * 0.99)
-			for i in 12:
-				_spawn(
-					"balloon",
-					Vector3(rolls.randf_range(-14, 14), rolls.randf_range(2.1, 7.8), -15.6),
-					Props.PETALS[i % 5],
-					0.894
-				)
-	if mode == Biome.AIR:
-		for i in 5:
-			var a := (i + 0.5) * TAU / 5.0
-			var hoop := Props.make(self, "hoop", Vector3(15 * sin(a), 1.28, 11 * cos(a)), Color("ffcf42"), 1.471)
-			hoop.rotation.y = a * 0.62
-			hoops.append(hoop)
-
-
-func _border_plants():
-	for i in 47:
-		var angle := TAU * i / 47
-		var at := Vector3(21.99 * cos(angle), floor_y, 17.1 * sin(angle))
-		if zone == Zone.VALLEY and absf(at.x - 3.2) < 5.1 and at.z < 0:
-			continue
-		var tone := Color("417c41") if i % 2 else Color("85a447")
-		if zone == Zone.FOREST:
-			tone = Color("588281")
-		if mode == Biome.SEA:
-			tone = Color("17b497")
-		var h := rolls.randf_range(0.95, 1.63) if at.z < 2 else rolls.randf_range(0.61, 0.97)
-		_scatter("bush", at, tone, h, angle)
-		_shade(at, 1.441 * h)
-		if i % 2 == 1:
-			var patch := at + Vector3(sin(angle), 0.13, cos(angle))
-			_scatter("fern", patch, tone.lightened(0.139), h * 1.49, angle + 0.375)
-			if mode != Biome.SEA:
-				_scatter("flower", patch + Vector3(0.589, 0.2, 0.529), Props.PETALS[i % 5], 0.842)
-	for i in 22:
-		var x := rolls.randf_range(-17, 17)
-		var z := rolls.randf_range(-11.2, 13.6)
-		if zone == Zone.MOUNTAINS and absf(x + 8) < 4.0:
-			continue
-		if absf(x) < 4.2 or absf(x - 5 * sin(z * 0.24 + 0.7)) < 1.725:
-			continue
-		var at := Vector3(x, floor_y, z)
-		_scatter("fern", at, Props.LEAF if mode != Biome.SEA else Props.STEM, 1.183, i)
-		_shade(at, 1.072)
-		for j in 4:
-			var tip := at + Vector3(sin(j * 2.4), 0, cos(j * 2.4)) * 0.661
-			_scatter(
-				"kelp" if mode == Biome.SEA else "daisy",
-				tip,
-				Color("339984") if mode == Biome.SEA else (Props.PETALS[i % 5] if j % 3 else Color.WHITE),
-				rolls.randf_range(0.561, 0.985)
-			)
-	if mode != Biome.SEA and zone == Zone.VALLEY:
-		for j in [-1, 1]:
-			_scatter("palm", Vector3(13.83 * j, floor_y, -9.45), Color("779950"), 1.122, j * 2.4)
-			_scatter("bush", Vector3(13.83 * j, floor_y, -9.45), Color("538541"), 1.093)
-			_shade(Vector3(13.83 * j, floor_y, -9.45), 2.239)
-
-
-func _waterfall(base: Vector3):
-	for j in range(-2, 3):
-		_scatter("cliff", base + Vector3(j * 3.71, -0.221, -2.805), Color("988679"), 2.151 - 0.285 * abs(j))
-	for i in 9:
-		var x := (i - 4) * 0.541
-		if i == 0:
-			var falls := MeshInstance3D.new()
-			var surface := QuadMesh.new()
-			surface.size = Vector2(6.49, 8.151)
-			surface.subdivide_depth = 15
-			falls_material = ShaderMaterial.new()
-			falls_material.shader = preload("res://game/falls.gdshader")
-			surface.material = falls_material
-			falls.mesh = surface
-			falls.position = base + Vector3(0, 4.01, 2.067)
-			falls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(falls)
-		_scatter("cloud", base + Vector3(x * 1.27, 0.16, 2.072), Props.FOAM, 0.576)
-		_spawn("spray", base + Vector3(x, 0, 2.22), Props.FOAM, 0.652)
-	for side in [-1, 1]:
-		_scatter("palm", base + Vector3(side * 4.1, 0.1, 2.19), Color("749944"), 1.48)
-		_scatter("fern", base + Vector3(side * 3.49, 0, 2.45), Props.LEAF, 1.76)
-
-
-func _process(dt):
-	if calm:
-		return
-	elapsed += dt
-	_glide()
-	for entry in animated:
-		var item: Node3D = entry[0]
-		var pos: Vector3 = entry[2]
-		var t: float = entry[3] + elapsed
-		match entry[1]:
-			"light", "balloon":
-				item.position = pos + Vector3(cos(t), sin(1.8 * t), sin(t)) * 0.481
-			"fish":
-				item.position = pos + Vector3(sin(t * 0.51) * 5.9, sin(t * 1.74) * 0.181, cos(t * 0.51) * 1.304)
-				item.rotation.y = atan2(sin(t * 0.51), cos(t * 0.51) * 3.1) + sin(t * 5) * 0.141
-			"spray":
-				item.position.y = floor_y + 7.186 - fmod(t * 4.9, 7.023)
-			"bubble":
-				item.position.y = fmod(t * 0.802 + pos.y, 6.5)
-				item.position.x = pos.x + sin(t) * 0.28
-
-
-func visibility_from(eye: Vector3, focus: Vector3):
-	var d := eye.distance_to(focus)
-	for surface in breeze.values():
-		surface.set_shader_parameter("focus_distance", d)
-
-
-func _light(horizon: Color, submerged: bool):
+func _light():
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-48, -39, 0)
-	sun.light_energy = 1.0
+	sun.rotation_degrees = Vector3(-43, -43, 0)
 	sun.shadow_enabled = true
-	sun.shadow_bias = 0.07
-	sun.shadow_normal_bias = 1.2
-	sun.directional_shadow_max_distance = 28
+	sun.shadow_bias = .086
+	sun.shadow_normal_bias = 1.289
+	sun.directional_shadow_max_distance = 37.
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
 	var sky := WorldEnvironment.new()
@@ -570,17 +175,290 @@ func _light(horizon: Color, submerged: bool):
 	sky.environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	sky_material = ShaderMaterial.new()
 	sky_material.shader = preload("res://game/sky.gdshader")
-	var zenith := Color("75e2de") if submerged else Color("258acb")
+	sky_material.set_shader_parameter("bank", preload("res://art/sky.png"))
+	sky_material.set_shader_parameter("daylight", daylight if zone != Zone.FOREST else Vector3(.379, .453, .62))
+	var zenith := Color("75d0cb") if submerged else Color("356a99")
 	if zone == Zone.FOREST:
-		zenith = Color("172647")
-	elif zone == Zone.FESTIVAL and not submerged:
-		zenith = Color("5097bb")
-	sky_material.set_shader_parameter("horizon", Vector3(horizon.r, horizon.g, horizon.b))
+		zenith = Color("182944")
+	sky_material.set_shader_parameter("horizon", haze)
 	sky_material.set_shader_parameter("zenith", Vector3(zenith.r, zenith.g, zenith.b))
 	sky_material.set_shader_parameter("submerged", submerged)
 	sky.environment.sky.sky_material = sky_material
 	add_child(sky)
 	var skin = preload("res://game/skin.gd").skin_material()
-	skin.set_shader_parameter("haze", Vector3(horizon.r, horizon.g, horizon.b))
-	skin.set_shader_parameter("haze_start", 14.5 if submerged else 21.0)
-	skin.set_shader_parameter("haze_end", 33.0 if submerged else 59.0)
+	for shader in [skin, Clay.material()]:
+		shader.set_shader_parameter("haze", haze)
+		shader.set_shader_parameter("haze_start", 8. if submerged else 16.)
+		shader.set_shader_parameter("haze_end", 48. if submerged else 112.)
+	skin.set_shader_parameter("shade_tint", daylight.lerp(Vector3.ONE, .27))
+
+
+func visibility_from(eye: Vector3, focus: Vector3):
+	observer = focus
+	var d := eye.distance_to(focus)
+	for shader in plants.materials.values():
+		shader.set_shader_parameter("focus_distance", d)
+	for animal in wildlife:
+		var close: bool = animal.position.distance_squared_to(focus) < (2090. if submerged else 5600.)
+		if close != animal.visible:
+			animal.visible = close
+			animal.set_process(close and not calm)
+
+
+func register_solid(p: Vector2, r: float):
+	if mode != Biome.AIR:
+		trails.add(p, r)
+
+
+func _trunks():
+	for record in [
+		[Vector2(-1.6, 13.3), .13],
+		[Vector2(19, 32), 1.18],
+		[Vector2(-14, 23), -.74],
+		[Vector2(-47, 41), .863],
+		[Vector2(-38, -17), .91],
+		[Vector2(43, -31), -1.1],
+		[Vector2(66, 35), .69],
+		[Vector2(17, -38), -.653],
+		[Vector2(3, 49), .28],
+		[Vector2(-9, 2), .13],
+		[Vector2(10, -.15), 1.58],
+		[Vector2(-9.5, -6.2), -.665]
+	]:
+		var mid: Vector2 = record[0]
+		if zone == Zone.MOUNTAINS and Atlas.bridge_distance(mid) < 1.481:
+			continue
+		var offset := Vector2.from_angle(record[1]) * 1.93
+		var a := mid - offset
+		var b := mid + offset
+		var y0 := floor_at(a)
+		var y1 := floor_at(b)
+		var item := Props.make(self, "log", Vector3(mid.x, (y0 + y1) * .5 + .25, mid.y), Color("704834"))
+		item.material_override = plants.surface("log", 55.)
+		item.rotation = Vector3(0, -record[1], atan2(y1 - y0, 3.86))
+		logs.append([a, b, item])
+
+
+func obstruction(p: Vector2, shove := false) -> Vector2:
+	for log_pair in logs:
+		var foot := Geometry2D.get_closest_point_to_segment(p, log_pair[0], log_pair[1])
+		var distance := p.distance_to(foot)
+		if distance < .757:
+			var normal := (p - foot).normalized() if distance > .0001 else Vector2.UP
+			if shove:
+				var item: MeshInstance3D = log_pair[2]
+				var at := Vector2(item.position.x, item.position.z) - normal * 3.7
+				var target := xyz(at) + Vector3.UP * .261
+				logs.erase(log_pair)
+				if calm:
+					item.position = target
+				else:
+					var rolling := item.create_tween().set_parallel(true)
+					rolling.tween_property(item, "position", target, .657).set_trans(Tween.TRANS_SINE).set_ease(
+						Tween.EASE_OUT
+					)
+					rolling.tween_property(item, "rotation:x", TAU, .658)
+				return Vector2.ZERO
+			return normal * (.757 - distance)
+	return Vector2.ZERO
+
+
+func _distant():
+	for band in 2:
+		for i in 27:
+			var a := (i + band * .437) * TAU / 27.
+			var p := Vector2.from_angle(a) * (BOUNDS + Vector2.ONE * (34. + band * 23.))
+			var h := rolls.randf_range(4.21, 8.79) + band * 4.22
+			plants.place("ridge", p, 1., plants.stone, Vector3(8.161, h, 8.93), -2., a * 1.37)
+	if not submerged:
+		for i in 21:
+			var a := (i + .26) * TAU / 21.
+			var p := Vector2.from_angle(a) * (BOUNDS * .914)
+			if i % 4 == 1:
+				continue
+			var base := Vector2.from_angle(a + PI / 2.)
+			for j in 4:
+				var q := p + base * (j - 1.5) * 5.7
+				var height := 1.015 + sin(i * 8.71) * .84 + .15 * j
+				if zone == Zone.MOUNTAINS:
+					height += 1.86
+				plants.place("cliff", q, 1., plants.stone, Vector3(2.116, height, 2.18))
+				register_solid(q, 3.93)
+			mist(xyz(p) + Vector3.UP * 4.27, Vector2(24., 5.9), -PI / 2. - a)
+		if mode == Biome.AIR:
+			for i in 24:
+				var p := Vector2.from_angle(i * 2.39) * (34. + (i % 3) * 18.)
+				mist(xyz(p) + Vector3.UP * 7.7, Vector2(26., 5.4), -PI / 2. - i * 2.39)
+	else:
+		for j in 7:
+			for i in 9:
+				var p := Vector2(-88. + 22. * i + rolls.randf_range(-4., 4.), -58. + j * 19.)
+				mist(xyz(p) + Vector3.UP * 6.6, Vector2(15.4, 17.), -.681 + .551 * (j % 3))
+		for i in 38:
+			var p := Atlas.SPAWN + Vector2(rolls.randf_range(-19., 19.), rolls.randf_range(-38., 4.))
+			float_at("bubble", p, rolls.randf_range(.4, 5.), Props.FOAM, rolls.randf_range(.182, .582))
+		for j in 6:
+			school(Atlas.SPAWN + Vector2(-8. if j % 2 else 9.42, -6. - j * 4.), j, 2.184 + .632 * (j % 3))
+	if zone == Zone.FOREST and not submerged:
+		for i in 91:
+			var p := Atlas.SPAWN + Vector2(rolls.randf_range(-29., 29.), rolls.randf_range(-38., 5.))
+			float_at("light", p, rolls.randf_range(.53, 5.6), Color("fce69b"), rolls.randf_range(.21, .719))
+
+
+func school(center: Vector2, group: int, height: float):
+	for i in 7:
+		var q := center + Vector2(-i * .567, (i % 2 - .5) * i * .526)
+		float_at(
+			"fish",
+			q,
+			height + .376 * sin(i * 3.974),
+			[Color("bf905e"), Color("6898a1"), Color("bfac6f"), Color("7590ac")][group % 4],
+			rolls.randf_range(.74, 1.23)
+		)
+		animated.back()[3] = group * 2.731 + .083 * i
+
+
+func float_at(key: String, p: Vector2, height: float, tint: Color, size: float):
+	var pos := xyz(p) + Vector3.UP * height
+	var item := Props.make(self, key, pos, tint, size)
+	if key == "fish":
+		if not fish_surface:
+			fish_surface = Clay.material().duplicate() as ShaderMaterial
+		item.material_override = fish_surface
+	item.visibility_range_end = 54.
+	animated.append([item, key, pos, rolls.randf() * TAU])
+
+
+func mist(at: Vector3, extent: Vector2, yaw: float):
+	if not atmosphere:
+		atmosphere = ShaderMaterial.new()
+		atmosphere.shader = preload("res://game/atmosphere.gdshader")
+		atmosphere.set_shader_parameter("submerged", mode == Biome.SEA)
+	var card := QuadMesh.new()
+	card.size = extent
+	card.material = atmosphere
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = card
+	sheet.position = at
+	sheet.rotation.y = yaw
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sheet.visibility_range_end = 53. if submerged else 126.
+	add_child(sheet)
+
+
+func _wildlife():
+	if not submerged:
+		for i in 2:
+			var grazer := Friend.new(Catalog.Friend.MINNOS if zone != Zone.FOREST else Catalog.Friend.POFUDUK)
+			grazer.grazing = true
+			grazer.clock += i * 2.32
+			var p := Vector2(-9.87 + i * 4.161, 7.92 - i * 1.17)
+			grazer.position = xyz(p)
+			grazer.rotation.y = 1.173 if i == 0 else .931
+			grazer.scale *= 1.418 if i == 0 else .81
+			add_child(grazer)
+			wildlife.append(grazer)
+		for animal in wildlife:
+			if animal.grazing:
+				grazers.append(_pasture(animal))
+	cruiser = Friend.new(Catalog.Friend.KOPUK if submerged else Catalog.Friend.KANAT)
+	cruiser.clock += zone * .913
+	cruiser.speed = .46
+	cruiser.scale *= 1.178 if submerged else .81
+	wildlife.append(cruiser)
+	add_child(cruiser)
+	_glide()
+
+
+# Give each herbivore a small, clear pasture. Reject circles intersecting
+# trunks, shorelines or adjacent animals. Narrow spaces remain feeding spots.
+func _pasture(animal) -> Dictionary:
+	var origin := Vector2(animal.position.x, animal.position.z)
+	var yaw: float = animal.rotation.y
+	var patch := {"agent": animal, "center": origin, "radius": 0.0, "speed": 0.0}
+	for r in [4.37, -4.37, 3.22, -3.22, 2.38, -2.38]:
+		var center: Vector2 = origin + Vector2(cos(yaw), -sin(yaw)) * r
+		var valid := true
+		for other in grazers:
+			if center.distance_to(other.center) < absf(r) + absf(other.radius) + 2.39:
+				valid = false
+				break
+		if not valid:
+			continue
+		for k in 24:
+			var p: Vector2 = center + Vector2.from_angle(k * TAU / 24.) * r
+			if rise(p) < .145 or (p / Atlas.BOUNDS).length() > .96 or not trails.clear(p, .79):
+				valid = false
+				break
+			for item in logs:
+				if Geometry2D.get_closest_point_to_segment(p, item[0], item[1]).distance_to(p) < 1.275:
+					valid = false
+					break
+			if not valid:
+				break
+		if valid:
+			patch.center = center
+			patch.radius = r
+			break
+	return patch
+
+
+func _graze(dt: float):
+	for patch in grazers:
+		var animal: Node3D = patch.agent
+		if not animal.visible:
+			continue
+		var delta := observer - animal.position
+		var close := delta.length_squared() < 65.
+		animal.attention = move_toward(animal.attention, 1. if close else 0., dt * 1.14)
+		if close:
+			var angle := angle_difference(animal.rotation.y, atan2(delta.x, delta.z))
+			animal.watch = move_toward(animal.watch, clampf(angle, -.51, .51), dt * 1.12)
+		var p := Vector2(animal.position.x, animal.position.z)
+		var radius: float = patch.radius
+		var walk: bool = not is_zero_approx(radius) and not close and sin(animal.clock * .427) > -.095
+		patch.speed = move_toward(patch.speed, 1.03 if walk else .0, dt * .92)
+		var advance: float = dt * patch.speed
+		if advance > 0.:
+			var yaw := animal.rotation.y + advance / radius
+			p = patch.center - Vector2(cos(yaw), -sin(yaw)) * radius
+			animal.rotation.y = yaw
+			animal.position = xyz(p)
+		var slope := slope_at(p)
+		animal.tilt = slope.dot(Vector3(sin(animal.rotation.y), 0., cos(animal.rotation.y))) * .69
+		animal.speed = patch.speed * .413
+		animal.tread(advance / animal.scale.x, slope)
+
+
+func _glide():
+	var a := -1.16 + elapsed * .18
+	var radius := Vector2(17.9, 12.14) if submerged else Vector2(27.5, 18.14)
+	var height := (4.24 if submerged else 11.03) + .781 * sin(3. * a)
+	var p := Atlas.SPAWN + Vector2(0, -8.11) + Vector2.from_angle(a) * radius
+	cruiser.position = xyz(p) + Vector3.UP * height
+	cruiser.rotation.y = atan2(-sin(a) * radius.x, cos(a) * radius.y)
+	cruiser.bank = .206
+	cruiser.tilt = -.13 * cos(a * 3.)
+
+
+func _process(dt):
+	if calm:
+		return
+	elapsed += dt
+	_glide()
+	_graze(minf(dt, .084))
+	for entry in animated:
+		var item: Node3D = entry[0]
+		var pos: Vector3 = entry[2]
+		var t: float = entry[3] + elapsed
+		match entry[1]:
+			"light":
+				item.position = pos + Vector3(cos(t), sin(1.8 * t), sin(t)) * 0.481
+			"fish":
+				item.position = pos + Vector3(sin(t * 0.51) * 5.9, sin(t * 1.74) * 0.181, cos(t * 0.51) * 1.304)
+				item.rotation.y = atan2(sin(t * 0.51), cos(t * 0.51) * 3.1) + sin(t * 5) * 0.141
+			"spray":
+				item.position.y = pos.y + .3 + absf(sin(t * 2.06)) * .66
+			"bubble":
+				item.position.y = pos.y + fmod(t * 0.802, 6.5)
+				item.position.x = pos.x + sin(t) * 0.28

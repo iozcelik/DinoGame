@@ -79,12 +79,36 @@ func _run():
 	click(screen_size * 0.5 + Vector2(0, 21))
 	await process_frame
 	check(game.profile.difficulty == 1, "explorer choice")
-	click(screen_size * Vector2(0.5, 0.804))
+	tap_button(game.screen.get_node("Play"))
 	await process_frame
 	check(game.page == "choose", "play button")
-	click(screen_size * 0.5 - Vector2(377, 2))
+	check(game.tab == 3, "T. rex leads selection")
+	tap_button(game.screen.get_node("SpeciesCard"))
 	await process_frame
-	check(game.page == "map" and game.profile.friend == 0, "friend selection")
+	check(game.page == "species" and game.tab == 3, "species details")
+	tap_button(game.screen.get_node("Compare"))
+	await process_frame
+	check(game.page == "lengths", "length ruler")
+	for id in 6:
+		var row: Button = game.screen.get_node("Row%d" % id)
+		check(row.visible and row.get_global_rect().end.x <= screen_size.x, "comparison " + str(id))
+		check(ResourceLoader.exists("res://art/voice/species%d.ogg" % id), "species narration")
+	tap_button(game.screen.get_node("Row1"))
+	await process_frame
+	check(game.page == "species" and game.tab == 1, "Pteranodon wingspan")
+	game.back()
+	await process_frame
+	check(game.page == "choose" and game.tab == 1, "compare to selector")
+	var step := minf(246., (screen_size.x - 64.) / 6.)
+	click(Vector2(screen_size.x / 2. + step * 2.5, screen_size.y - 87.))
+	await process_frame
+	check(game.page == "choose" and game.tab == 5, "last species reachable")
+	click(Vector2(screen_size.x / 2. - step * 2.5, screen_size.y - 87.))
+	await process_frame
+	check(game.page == "choose" and game.tab == 3, "T. rex thumbnail")
+	tap_button(game.screen.get_node("Continue"))
+	await process_frame
+	check(game.page == "map" and game.profile.friend == 3, "friend selection")
 	click(screen_size * Menu.MAP_SPOTS[4])
 	await process_frame
 	check(game.page == "closed", "locked island")
@@ -92,6 +116,39 @@ func _run():
 	await process_frame
 	click(screen_size * Menu.MAP_SPOTS[0])
 	await process_frame
+	check(game.page == "visit", "free exploration available")
+	tap_button(game.screen.get_node("SpeciesTrial"))
+	check(game.page == "loading", "island loading feedback")
+	game.back()
+	await process_frame
+	check(game.page == "visit" and game.world == null, "cancel departure")
+	tap_button(game.screen.get_node("SpeciesTrial"))
+	for i in 3:
+		await process_frame
+	check(game.page == "play" and game.world.route.step == "trial", "T. rex outing")
+	game.world.set_process(false)
+	var spoor: Node3D = game.world.goals[0].get_node("Goal")
+	check(not spoor.visible, "track initially hidden")
+	finger(0, game.screen.skill_center, true)
+	finger(0, game.screen.skill_center, false)
+	game.world._process(.05)
+	check(spoor.visible and game.world.skill.reveals(), "sniff reveals real track")
+	game.screen._process(.05)
+	var marker: Control = game.screen.trial_pin
+	check(marker.visible, "first T. rex sign visible")
+	finger(1, marker.get_global_rect().get_center(), true)
+	finger(1, marker.get_global_rect().get_center(), false)
+	check(game.world.walking, "actual touch on scented footprint")
+	game.back()
+	await process_frame
+	check(game.page == "pause" and game.profile.checkpoints.is_empty(), "leave outing safely")
+	game.go("map")
+	await process_frame
+	click(screen_size * Menu.MAP_SPOTS[0])
+	await process_frame
+	click(screen_size * .5 - Vector2(0, 77))
+	for i in 3:
+		await process_frame
 	check(game.page == "play", "open first island")
 	var world = game.world
 	world.set_process(false)
@@ -100,6 +157,12 @@ func _run():
 	var first: int = world.route.target()
 	var mark: Control = hud.marks[first]
 	check(mark.visible, "first sign readable")
+	finger(5, hud.skill_center, true)
+	finger(5, hud.skill_center, false)
+	check(world.skill.remaining > 0. and world.skill.reveals() and world.cooldown == 0., "scent without consuming hint")
+	finger(6, hud.star_center, true)
+	finger(6, hud.star_center, false)
+	check(world.cooldown > 0. and world.scan > 0. and world.skill.remaining > 0., "independent scan")
 	finger(2, hud.stick_center + Vector2.UP * 49, true)
 	finger(3, hud.jump_center, true)
 	check(world.rising and world.axis.y < -0.6, "two touches")
@@ -128,6 +191,19 @@ func _run():
 	check(absf(world.route.yaw - start_yaw) > 0.4, "orbit")
 	click(screen_size * Vector2(1, 0) + Vector2(-171, 67))
 	check(is_zero_approx(world.route.yaw), "compass")
+	click(Vector2(screen_size.x - 308, 67))
+	await process_frame
+	check(game.page == "survey" and game.world == world, "open local map")
+	tap_button(game.screen.pins[2])
+	await process_frame
+	check(game.screen.current == 2, "map pin")
+	tap_button(game.screen.panel_info.get_node("Yola çık"))
+	await process_frame
+	check(game.page == "play" and world.tracked == 2 and world.walking, "course with walking")
+	check(world.route.found == [first], "course retained pickup")
+	game.screen._process(.01)
+	tap_button(game.screen.navigation)
+	check(not world.tracking() and not world.walking, "cancel navigation")
 	click(Vector2(71, 67))
 	await process_frame
 	check(game.page == "pause", "pause")

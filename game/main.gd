@@ -5,6 +5,7 @@ const Menus = preload("res://game/menus.gd")
 const Book = preload("res://game/catalog.gd")
 const Friend = preload("res://game/friend.gd")
 const HUD = preload("res://game/hud.gd")
+const FieldMap = preload("res://game/field_map.gd")
 const Activity = preload("res://game/activity.gd")
 const Expedition = preload("res://game/expedition.gd")
 var profile = Profile.new()
@@ -15,8 +16,10 @@ var world
 var page := "home"
 var tab := 0
 var journal_from := "home"
+var selection := Book.Friend.BONCUK
 var level_from := "home"
 var greeted := false
+var departure_id := 0
 
 
 func _ready():
@@ -33,7 +36,7 @@ func _notification(what):
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		back()
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if page in ["play", "puzzle"]:
+		if page in ["play", "puzzle", "survey"]:
 			pause()
 		profile.save()
 
@@ -44,6 +47,11 @@ func _unhandled_key_input(event):
 
 
 func _redraw():
+	if OS.has_feature("mobile"):
+		# Keep controls and lettering at the native tablet resolution. Cap
+		# just the 3D buffer on screens above two megapixels.
+		var pixels := get_window().size.x * get_window().size.y
+		get_viewport().scaling_3d_scale = clampf(sqrt(2073600. / maxi(1, pixels)), .5, 1.)
 	if is_instance_valid(screen):
 		if screen is HUD and is_instance_valid(world):
 			screen.reset()
@@ -52,6 +60,8 @@ func _redraw():
 	match page:
 		"play":
 			screen = HUD.new()
+		"survey":
+			screen = FieldMap.new()
 		"dance", "puzzle":
 			screen = Activity.new()
 		_:
@@ -63,7 +73,11 @@ func _redraw():
 		screen.display(self)
 
 
-func go(key: String, option := 0):
+func go(key: String, option := -1):
+	if option < 0:
+		option = Book.Friend.BONCUK if key == "choose" else 0
+	if key == "choose":
+		selection = option
 	if key == "level" and page != "level":
 		level_from = page
 	if key == "journal" and page != "journal":
@@ -81,7 +95,9 @@ func go(key: String, option := 0):
 	audio.stop_voice()
 	audio.note(1, -15)
 	_redraw()
-	if changed and page in ["choose", "map", "closed"]:
+	if page == "species":
+		audio.say("species%d" % tab, .23)
+	elif changed and page in ["choose", "map", "closed"]:
 		audio.say(page, 0.18)
 
 
@@ -91,14 +107,22 @@ func back():
 			get_tree().quit()
 		"choose":
 			go("home")
+		"species":
+			go("choose", tab)
+		"lengths":
+			go("species", tab)
 		"map":
-			go("choose", profile.friend / 3)
-		"closed", "won", "visit":
+			go("choose", profile.friend)
+		"closed", "won", "visit", "earned":
 			go("map")
 		"journal":
 			go(journal_from)
 		"level":
 			go(level_from)
+		"loading":
+			go("visit", tab)
+		"survey":
+			go("play")
 		"play", "puzzle":
 			pause()
 		"dance":
@@ -168,10 +192,46 @@ func wear(id: int, island: int):
 
 
 func visit(island: int):
-	if profile.gems[island]:
-		go("visit", island)
+	if island == Book.Island.FESTIVAL and not profile.festival_open():
+		go("closed")
 	else:
-		start(island)
+		go("visit", island)
+
+
+func open_survey():
+	if page == "play":
+		world.rest()
+		go("survey")
+		audio.say("local_map", .12)
+
+
+func course(id: int):
+	go("play")
+	world.track(id)
+	world._update_guide()
+
+
+func return_to(id: int):
+	if world.travel_to(id):
+		go("play")
+
+
+# Present the chosen island before the 3D scene and local navigation
+# grid are built. Double taps can't start a second expedition.
+func depart(island: int, activity: String):
+	if page != "visit":
+		return
+	go("loading", island)
+	departure_id += 1
+	var current := departure_id
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if page != "loading" or departure_id != current:
+		return
+	if activity == "dance":
+		explore(island, true)
+	else:
+		start(island, activity != "story", activity == "trial")
 
 
 func explore(island: int, festival := false):
@@ -180,7 +240,7 @@ func explore(island: int, festival := false):
 		dance()
 
 
-func start(island: int, free_play := false):
+func start(island: int, free_play := false, outing := false):
 	if island == Book.Island.FESTIVAL and not profile.festival_open():
 		go("closed")
 		return
@@ -191,7 +251,7 @@ func start(island: int, free_play := false):
 	audio.habitat = profile.mode()
 	world = Expedition.new()
 	add_child(world)
-	world.setup(self, free_play)
+	world.setup(self, free_play, outing)
 	world.tutorial = not free_play and island == 0 and world.route.phase == 0 and world.route.found.is_empty()
 	task()
 
@@ -223,13 +283,20 @@ func resume():
 	task()
 
 
+func earned():
+	world.route.save()
+	world.route.roam()
+	world.spawn_goals()
+	go("earned")
+	audio.note(6)
+	audio.say("badge", .16)
+
+
 func victory():
 	var id: int = profile.island
 	var first := not bool(profile.gems[id])
 	profile.gems[id] = true
-	if first:
-		profile.hats[profile.friend] = id
-		world.actor.wear(id)
+	# Earning an accessory only unlocks it. Dressing is always a choice.
 	world.route.advance()
 	world.spawn_goals()
 	go("won", 0 if first else 1)
@@ -247,6 +314,8 @@ func roam():
 
 
 func dance():
+	while world.followers.size() < 4:
+		world._add_follower(world.followers.size())
 	world.begin_dance()
 	go("dance")
 	audio.say("dance")

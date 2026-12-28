@@ -1,71 +1,106 @@
 # Dino Dünyası · Doğanın İzinde
 
-5–10 yaş için Türkçe, çevrimdışı bir 3B keşif oyunu. Karada ayak izlerini takip et, havada tüyleri ara veya mercanların arasına dal. Her adanın bulmacasını çözerek kristalini kazan. İlk dört kristal Dino Festivali’ni açar.
+5–10 yaş için Türkçe, çevrimdışı bir 3B keşif oyunu. **T. rex** ile kokuları takip et, Pteranodon ile dağlardan süzül ya da Plesiosaurus ile mercanların arasına dal. Her adanın bulmacasını çözüp kristalini kazan. İlk dört kristal Dino Festivali’ni açar.
 
-## Android için Dino Keşif 0.2.0
+## Android için Dino Keşif 0.3.0
 
-**[APK’yı indir · ARM64 · 33,8 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/393091d0855f93e8cbb230630e65bcc6da40a6d8/Dino-Kesif-ARM64.apk)**
+**[APK’yı indir · ARM64 · 37,0 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/92a8731a11e016c0cb32fc9747e0468ce092b67e/Dino-Kesif-ARM64.apk)**
 
-Çoğu güncel Android telefon ve tablet için bu dosya yeterli.
+Çoğu güncel Android telefon ve tablet için bu dosya yeterli. Cihazın 32 bit ARM ya da x86_64 ise [genel APK’yı indir · 88,8 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/92a8731a11e016c0cb32fc9747e0468ce092b67e/Dino-Kesif.apk).
 
-[Genel APK’yı indir · 85,5 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/393091d0855f93e8cbb230630e65bcc6da40a6d8/Dino-Kesif.apk)
+Bağlantıyı bir yetişkinin yardımıyla tarayıcıda aç. **Dosyalar → İndirilenler** bölümünden tek bir APK kur. Android 7 veya üzeri ve OpenGL ES 3.0 gerekir. Oyun telefon ve tabletlerde yatay çalışır.
 
-32 bit ARM, ARM64 ve x86_64 cihazları destekler. İlk paket cihazla uyumsuzsa bunu dene.
+**Dino Keşif 0.2.0** yüklüyse uygulamayı silmeden güncelle. Kristallerin, bulunan nesnelerin, bulmacaların ve kilidi açılmış hediyelerin korunur. Eski adaların koordinatları değiştiği için yarım kalan keşfe adanın başlangıç noktasından devam edersin. İlk sürüm [Dino Dünyası 0.1.0](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test) ayrı bir uygulamadır ve kayıtları o uygulamada kalır.
 
-Bir yetişkinin yardımıyla bağlantıyı tarayıcıda aç. **Dosyalar → İndirilenler** bölümünden tek bir APK kur. Android 7 veya üzeri ve OpenGL ES 3.0 gerekir. Oyun yatay ekrana göre tasarlandı.
+![Yeşil Vadi’de T. rex koku alarak gizli ayak izlerini buluyor](docs/oyun/koku-izi.jpg)
 
-### Önceki sürümü kullananlar için
+## İlk T. rex görevin
 
-Bu test sürümü uygulamalar listesinde **Dino Keşif** adıyla görünür. Ayrı bir Android paketi olduğu için eski Dino Dünyası’nı silmeden kurulabilir. Önceki ilerleme eski uygulamada kalır. Yeni oyunun kendi kaydı vardır. [0.1.0 sürüm sayfası](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test)
+1. **Oyna → T. rex → Ada seç → Yeşil Vadi → T. rex görevi** yolunu izle.
+2. **Koku izi** düğmesine dokun. T. rex havayı koklayıp hızlanır. Yerdeki izler ve üç parmaklı ayak simgesi görünür.
+3. İzin üstündeki simgeye dokun veya sol çubuğu sürükle. Kütükleri sağdaki yukarı okuyla aş. Koku etkinken ize yaklaş.
+4. Üç izi bulup o adanın T. rex rozetini kazan. İstediğin zaman durabilir ve kaldığın izden devam edebilirsin.
 
-## İlk keşif
+**Göreve başla** adanın hikâyesini açar. **Serbest gez** ile görevleri bitirmeden açık adalarda dolaşabilirsin. Tür görevleri ve serbest keşif, hikâyedeki ilerlemeyi değiştirmez.
 
-**Oyna → Minnoş → Yeşil Vadi** ile başla. Sol çubuğu sürükle ya da gitmek istediğin yere dokun. Ekranı kaydırarak etrafa bak, pusulaya dokunarak kamerayı düzelt.
+## Türünü tanı
 
-- **Minik** ışıklı yolu sürekli gösterir. Kısa etkinlikler ve geniş bir toplama alanı sunar.
-- **Kaşif** ilk açılışta seçilidir. Üstteki simgenin eşini ara. Bazı hedefler yüksekte veya deniz dibindedir. Yıldız kısa bir süre yolu gösterir.
-- **Usta** hareketli hedefler, daha kısa ipuçları, daha dar bir toplama alanı ve uzun bulmacalar sunar.
+Seçim ekranında hayvanı parmağınla döndür. **Özellikler** bölümünde yaşadığı dönemi, besinini ve yaklaşık boyutunu öğren. **Boyları karşılaştır** ekranında başka bir türe dokunarak onun kartına geç. Değerler yetişkin örnekleri için yaklaşık ölçülerdir. Pteranodon için kanat açıklığı, diğerlerinde burun ile kuyruk ucu arasındaki uzunluk gösterilir.
 
-Karada sağdaki oka dokunarak kütükleri aş ve yukarı uzan. Kanat’la yükselmek, Köpük veya Maviş’le dalmak için oka basılı tut. Normal yüksekliğe dönmek için oku bırak. Bir arkadaşın sana alışması için doğru simgeyi bulup yanında hareketsiz bekle. Görev yazısına dokunarak yönergeyi yeniden dinleyebilirsin.
+| Tür | Özel yetenek | Rozet için üç kez yap |
+| --- | --- | --- |
+| T. rex | Koku izi | Koklayarak gizli ayak izlerini bul. |
+| Brachiosaurus | Yüksek dal | Uzun boynunla yüksekteki yapraklara uzan. |
+| Triceratops | Güçlü itiş | Yolu kapatan kütükleri it. |
+| Pteranodon | Süzül | Hava akımıyla yükselip tüyleri yakala. |
+| Plesiosaurus | Usta dalış | Dört yüzgecinle derindeki kabuklara dal. |
+| Mosasaurus | Kuyruk gücü | Akıntıya karşı hızlanıp kabarcıkların arasından geç. |
 
-| Yeşil Vadi | Gökkuşağı Dağları |
+| Tür seçimi | Özellikler |
 | --- | --- |
-| ![Minnoş çiçekler arasındaki simgeyi arıyor](docs/oyun/vadi.jpg) | ![Kanat dağların üzerinde tüy topluyor](docs/oyun/daglar.jpg) |
-| **Mercan Krallığı** | **Işıltılı Orman** |
-| ![Köpük deniz dibindeki kabuklara dalıyor](docs/oyun/mercan.jpg) | ![Boncuk ormanda ateş böceğini takip ediyor](docs/oyun/orman.jpg) |
+| ![Altı hayvan ve T. rex’in canlı 3B modeli](docs/oyun/secim.jpg) | ![Tyrannosaurus rex özellikleri ve ada rozetleri](docs/oyun/ozellikler.jpg) |
+| **Boy karşılaştırması** | **Ada haritası** |
+| ![Türlerin uzunlukları ve kanat açıklığı](docs/oyun/boylar.jpg) | ![Yeşil Vadi’nin yolları, şelalesi ve altı keşif noktası](docs/oyun/harita.jpg) |
+
+Farklı dönemlerde yaşamış türler bu hayalî adalarda buluşur. Pteranodon uçan bir sürüngendir. Plesiosaurus ve Mosasaurus deniz sürüngenleridir. Tür yetenekleri oyun için yorumlanmıştır. **Kaşif defteri** bölümünde hayvanların özelliklerini dinleyebilir, renklerini ve kazandığın aksesuarları seçebilirsin.
 
 ## Beş ada
+
+0.2.0’a göre her adanın gezilebilir alanı **25 katına** çıktı. Her iki yatay eksen beş kat uzadı. Kara ve hava aynı altı keşif noktasını paylaşır. Suyun altında ayrı altı nokta bulunur. Oyun boyunca toplam 60 keşif ve 30 tür rozeti toplayabilirsin.
+
+Üstteki harita düğmesinden bir nokta seç. **Yola çık** ile oraya ilerle veya **Yönü göster** ile yolu kendin bul. Bir yeri keşfettiğinde kısa bir doğa bilgisi açılır. Daha önce gördüğün yerlere **Hemen dön** ile ulaşabilirsin.
 
 | Ada | Bulmaca |
 | --- | --- |
 | Yeşil Vadi | Kartlardaki fosil eşlerini bul ve adlarını dinle. |
 | Gökkuşağı Dağları | Renk ve şekil örüntüsünü tamamla. |
 | Mercan Krallığı | İncileri say, üst seviyelerde toplama ve çıkarma yap. |
-| Işıltılı Orman | Mantarların ışık ve ses sırasını belleğinde tutup tekrarla. |
+| Işıltılı Orman | Mantarların ışık ve ses sırasını hatırlayıp tekrarla. |
 | Dino Festivali | Kanalları döndürerek ağaca su ulaştır, ardından kendi melodini çal. |
 
-Kaşif defterinde altı tarih öncesi canlıyı tanıyabilir, renklerini ve kazandığın aksesuarları seçebilirsin. Farklı dönemlerde yaşamış türler bu hayalî adalarda buluşur. Pteranodon uçan bir sürüngendir. Plesiosaurus ve Mosasaurus ise deniz sürüngenleridir.
+| Yeşil Vadi | Gökkuşağı Dağları |
+| --- | --- |
+| ![Brachiosaurus şelale yakınında çiçek arıyor](docs/oyun/vadi.jpg) | ![Pteranodon dağların üzerinde tüy topluyor](docs/oyun/daglar.jpg) |
+| **Mercan Krallığı** | **Işıltılı Orman** |
+| ![Plesiosaurus deniz dibindeki kabuklara dalıyor](docs/oyun/mercan.jpg) | ![T. rex ormanda ateş böceğini takip ediyor](docs/oyun/orman.jpg) |
+| **Dino Festivali** | **Yeşil Vadi’nin sualtı dünyası** |
+| ![Triceratops renkli tüyler arıyor](docs/oyun/festival.jpg) | ![Mosasaurus mercanların arasında yüzüyor](docs/oyun/mosasaurus.jpg) |
+
+## Kontroller ve zorluk
+
+- **Hareket** için sol çubuğu sürükle ya da gitmek istediğin yere dokun. Ekranı kaydırarak etrafa bak. Pusula kamerayı düzeltir.
+- **Ok** karada zıplatır. Uçarken yükselmek veya yüzerken dalmak için basılı tut. Normal yüksekliğe dönmek için bırak.
+- **Sarı yetenek düğmesi** seçtiğin hayvana özeldir. **Yıldız** ayrıca yol ipucu verir. Yetenek ve ipucu birbirinden bağımsız yenilenir.
+- **Görev başlığına** dokunarak yönergeyi yeniden dinle. Bir arkadaşın sana alışması için işaretini bulup yanında hareketsiz bekle.
+- **Minik** kısa rotalar, geniş toplama alanı ve sürekli yol yardımı sunar. İlk açılışta seçili olan **Kaşif** seviyesinde üstteki simgenin eşini ara ve yüksekliği ayarla. **Usta** daha uzun bulmacalar, hareketli hedefler, dar toplama alanları ve daha kısa ipuçları sunar.
 
 ## Çocuklar ve aileler
 
 - Savaş, korkutma, can kaybı veya süre cezası yoktur. Bulmacalar tekrar denenebilir.
 - Oyun internet izni istemez. Reklam, hesap, satın alma veya analiz hizmeti içermez.
-- İlerleme her zorluk için ayrı ayrı cihazda saklanır. Aksesuarlar ortaktır. Uygulama silindiğinde yerel kayıt da silinebilir.
-- Ayarlar menüsünde sesler, Türkçe anlatım ve hareket miktarı değiştirilebilir.
+- Her zorluğun ayrı hikâye kaydı vardır. Rozetler, keşifler ve aksesuarlar ortaktır. Kayıtlar cihazda saklanır. Uygulamayı silersen yerel kayıtlar da silinebilir.
+- Ayarlar menüsünde sesler, Türkçe anlatım ve **Daha az hareket** seçeneği bulunur.
 
 ## Kaynaktan çalıştırma
 
-Projeyi **Godot 4.7.2 Standard** ile aç. `project.godot` dosyasını içe aktar ve F5’e bas. 3B modeller, animasyonlar ve adalar Godot içinde oluşturulur. Masaüstünde yön tuşları veya WASD hareket ettirir. Boşluk sağdaki oku, E yıldızı, C pusulayı, Esc geri düğmesini çalıştırır.
+Projeyi **Godot 4.7.2 Standard** ile aç. `project.godot` dosyasını içe aktar ve F5’e bas. 3B modeller, animasyonlar ve adalar Godot içinde oluşturulur. Masaüstünde yön tuşları veya WASD ile hareket et. Boşluk sağdaki oku, E yeteneği, Q yıldızı, M ada haritasını, C pusulayı ve Esc geri düğmesini çalıştırır.
 
-Bash ve `godot` komutu olan bir ortamda testler için şu komut yeterli.
+Bash ve `godot` komutu olan bir ortamda testleri çalıştırabilirsin.
 
 ```bash
 ./tools/check.sh
 ```
 
-`DINO_SIZE=1920x1200 DINO_SEED=528921 ./tools/check.sh` ile farklı ekran ölçüsü ve görev yerleşimi seçilebilir. `tests/interaction.gd` arayüz girişlerini, çoklu dokunmayı ve bulmaca geçişlerini sınar. `tests/playthrough.gd` altı karakteri üç zorlukta beş adanın her birinde yönlendirir ve kayıtları doğrular. Bu testler oyuncunun gerçek kayıt dosyasına yazmaz.
+`DINO_SIZE=1920x1200 DINO_SEED=528921 ./tools/check.sh` ile farklı ekran ölçüsü ve görev yerleşimi seçilebilir. Testler oyuncunun kayıt dosyasına yazmaz.
 
-Grafik ekranı olan bir bilgisayarda oyun görüntülerini almak için aşağıdaki komutları kullanabilirsin.
+| Test | Kapsam |
+| --- | --- |
+| `tests/interaction.gd` | Tür seçimi, özellikler, çoklu dokunma, yetenek, harita ve bulmaca geçişleri |
+| `tests/exploration.gd` | Eski kayıtlar, arazi, hayvan tepkileri ve kara, hava, su rotaları |
+| `tests/trials.gd` | Altı türün beş adada üç zorlukta oynanan özel görevleri |
+| `tests/playthrough.gd` | Tüm türler, adalar ve zorluklarda ana görevler, bulmacalar ve kayıtlar |
+
+Grafik ekranı olan bir bilgisayarda oyun görüntüleri için aşağıdaki komutları kullanabilirsin.
 
 ```bash
 SHOTS="$PWD/build/oyun" godot --resolution 1280x800 --script tests/capture.gd
@@ -74,7 +109,7 @@ SHOTS="$PWD/build/bulmaca" godot --resolution 1280x800 --script tests/screens.gd
 
 ### Android derlemesi
 
-Godot’un aynı sürüme ait dışa aktarma şablonlarını kur. Editör ayarlarında Java ve Android SDK dizinlerini tanımla. Bu sürüm OpenJDK 21 ve Android SDK Build Tools 36.0.0 ile derlendi. Hazır Android şablonları kullanılır.
+Godot’un aynı sürüme ait dışa aktarma şablonlarını kur. Editör ayarlarında Java ve Android SDK dizinlerini tanımla. Bu sürüm OpenJDK 21 ve Android SDK Build Tools 36.0.0 ile derlendi.
 
 ```bash
 ./tools/build-android.sh debug
@@ -84,9 +119,9 @@ Godot’un aynı sürüme ait dışa aktarma şablonlarını kur. Editör ayarla
 
 ### Dosyalar ve kaynaklar
 
-- `game/friend.gd`, `game/skin.gd` ve `game/nature.gd` karakterlerin ve doğanın geometrisini üretir.
-- `game/expedition.gd`, `game/route.gd` ve `game/hud.gd` hareketi, görevleri ve dokunmatik kontrolleri yönetir.
-- `game/activity.gd`, `game/board.gd` ve `game/river.gd` bulmacaları, `game/profile.gd` ilerlemeyi yönetir.
-- Sesler projeye dahildir. `tools/foley.py` ortam ve hareket seslerini isteğe bağlı olarak yeniden üretir. Yalnızca bu işlem için Python 3, NumPy, SciPy ve FFmpeg gerekir. Türkçe yönergeler sentezlenmiş seslerdir.
-- [Godot ve bileşenlerinin lisansları](art/Godot-COPYRIGHT.txt) ve [Nunito yazı tipi lisansı](art/fonts/OFL.txt) APK’ya dahildir.
-- APK’lar [android-0.2.0](https://github.com/iozcelik/DinoGame/tree/android-0.2.0) dalında saklanır. Yukarıdaki indirmeler imzalı test paketlerinin doğrulanmış Git sürümüne bağlıdır.
+- `game/friend.gd`, `game/rex.gd` ve `game/skin.gd` hayvanların geometrisini ve hareketlerini üretir. `game/instinct.gd` ile `game/trial.gd` tür yeteneklerini ve rozet görevlerini yönetir.
+- `game/atlas.gd`, `game/relief.gd`, `game/vegetation.gd` ve `game/sites.gd` adaları oluşturur. `game/trails.gd` ile `game/field_map.gd` rotaları ve keşif noktalarını yönetir.
+- `game/expedition.gd`, `game/route.gd` ve `game/hud.gd` hareketi, görevleri ve dokunmatik kontrolleri yönetir. `game/profile.gd` ilerlemeyi kaydeder.
+- Sesler projeye dahildir. `tools/foley.py` ortam ve hareket seslerini yeniden üretir. Bu araç için Python 3, NumPy, SciPy ve FFmpeg gerekir. Türkçe yönergeler sentezlenmiş seslerdir. Kapak, simge ve doku görselleri bu proje için üretildi.
+- [Godot ve bileşenlerinin lisansları](art/Godot-COPYRIGHT.txt), [Nunito](art/fonts/OFL.txt) ve [Barlow Condensed](art/fonts/OFL-BarlowCondensed.txt) yazı tipi lisansları APK’ya dahildir.
+- APK’lar [android-0.3.0](https://github.com/iozcelik/DinoGame/tree/android-0.3.0) dalında saklanır. Bu sayfadaki bağlantılar imzalı test paketlerinin doğrulanmış Git sürümüne gider.

@@ -233,7 +233,7 @@ func travel(w):
 		var other := (int(r.target()) + 1) % total_targets
 		var size: int = r.found.size()
 		expect(not r.take(other) and size == r.found.size(), "wrong sign accepted")
-		w.ability()
+		w.scan_path()
 		expect(w.show_path() and w.cooldown > 0, "scan")
 	if phase == 0:
 		var overlay = game.screen
@@ -263,7 +263,8 @@ func travel(w):
 			expect(not r.correct_height(id, 0.0), "height enforced")
 		w.tap_goal(id)
 		var ticks := 0
-		while phase == r.phase and r.step == step and r.found.size() == index and ticks < 480:
+		var limit := 1460  # Allows one full island crossing at walking speed, including detours.
+		while phase == r.phase and r.step == step and r.found.size() == index and ticks < limit:
 			var dist: float = w.at.distance_to(w.goal_at(id))
 			if w.blocked or (r.elevated(id) and dist < w.collection_radius() + 0.66):
 				if not w.rising or r.habitat == 0:
@@ -274,7 +275,7 @@ func travel(w):
 				w.tap_goal(id)
 			w._process(0.05)
 			ticks += 1
-		if ticks >= 480:
+		if ticks >= limit:
 			printerr(
 				"unreached ",
 				w.at,
@@ -291,7 +292,13 @@ func travel(w):
 				" cue=",
 				w.cue,
 				" velocity=",
-				w.velocity
+				w.velocity,
+				" step=",
+				w.ground.trails.next(w.at, w.destination),
+				" route=",
+				w.ground.trails.bends,
+				" obstacles=",
+				w.ground.trails.obstacles.get(Vector2i((w.at / 8.).floor()), [])
 			)
 			expect(false, "movement stalled")
 			return

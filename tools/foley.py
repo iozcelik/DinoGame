@@ -56,6 +56,16 @@ def short_effects():
     export("fin", current)
 
 
+def sniff():
+    # Two gentle intakes of air and a quiet low exhalation.
+    time = seconds(1.44)
+    air = band(time, 320, 1350) + 0.23 * band(time, 1650, 3600)
+    breath = np.exp(-((time - .192) / .094)**2)
+    breath += .94 * np.exp(-((time - .516) / .117)**2)
+    exhale = band(time, 72, 235) + .25 * band(time, 270, 512)
+    export("sniff", air * breath + exhale * np.exp(-((time - .928) / .238)**2))
+
+
 def habitats():
     time = seconds(13.0)
     water = band(time, 390, 3800) * 0.27
@@ -80,3 +90,4 @@ def habitats():
 if __name__ == "__main__":
     short_effects()
     habitats()
+    sniff()

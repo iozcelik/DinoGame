@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Import a clean project and run both suites without a display or an Android SDK.
+# Import a clean project and run all suites without a display or an Android SDK.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 godot_bin="${GODOT_BIN:-godot}"
@@ -20,4 +20,6 @@ check_godot() {
 
 check_godot "" --editor --import
 check_godot "PASS interaction" --fixed-fps 60 --script tests/interaction.gd
+check_godot "PASS exploration" --script tests/exploration.gd
+check_godot "PASS trials" --script tests/trials.gd
 check_godot "PASS 90 islands" --script tests/playthrough.gd

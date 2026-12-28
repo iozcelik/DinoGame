@@ -14,7 +14,7 @@ float noise(vec2 v){
 }
 void vertex(){
     pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-    VERTEX.z -= 1.37*smoothstep(0.,.19,1.-UV.y);
+    VERTEX.z -= 1.05*smoothstep(0.,.23,1.-UV.y) - .86*sin(UV.y*3.141593);
 }
 void fragment() {
     vec2 p=vec2(pos.x,UV.y*7. - TIME*3.4*flow);

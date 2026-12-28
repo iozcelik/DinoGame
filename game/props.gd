@@ -3,7 +3,7 @@ extends RefCounted
 const Nature = preload("res://game/nature.gd")
 const Clay = preload("res://game/clay.gd")
 const SHADOW = preload("res://game/shadow.gdshader")
-const PETALS := [Color("ff556a"), Color("ffa724"), Color("ffe244"), Color("61bdff"), Color("bc73ff")]
+const PETALS := [Color("d75e57"), Color("ea9834"), Color("f3c459"), Color("7d9bcb"), Color("a579a0")]
 const LEAF := Color("699d48")
 const LIME := Color("9dba4f")
 const LEMON := Color("ffce23")
@@ -49,6 +49,54 @@ static func _sculpt(p, key: String, col: Color):
 					p.ball(offset, Vector3(0.068, 0.012, 0.08), col, Vector3.ZERO, 8)
 				else:
 					p.ball(offset, Vector3(0.069, 0.016, 0.196), col, Vector3(0, i * 0.52, 0), 8)
+		"leaf_marker":
+			p.tube(
+				[Vector3(-.39, 0, 0), Vector3(-.16, .31, 0), Vector3(.14, .536, 0.), Vector3(.423, .806, 0.)],
+				[.01, .227, .276, .003],
+				col,
+				10,
+				.254
+			)
+		"nest":
+			for i in 31:
+				var a := TAU * i / 31.
+				var p0 := Vector3(cos(a), 0, sin(a))
+				var p1 := p0.rotated(Vector3.UP, .513)
+				for j in 3:
+					var c := Color("926a43").darkened(.1 * j + .071 * sin(i))
+					var h := Vector3.UP * (.047 + j * .078)
+					p.rod(p0 * (.928 - .021 * j) + h, p1 * (.826 + .034 * j) + h * 1.326, .062, .037, c, 5)
+			for i in 5:
+				var a := i * 2.399
+				var r := .116 * i
+				var pos := Vector3(cos(a) * r, .175, sin(a) * r)
+				p.ball(pos, Vector3(.136, .224, .138), col.darkened(.021 * i), Vector3(.455 * cos(i), a, .4), 14)
+				for j in 8:
+					var delta := Vector3(.097 * cos(j * 4.2), .136, .103 * sin(j * 4.2))
+					p.dot(pos + delta, .018, Color("a08f77"), 5)
+		"ammonite":
+			var line := PackedVector3Array()
+			var sizes := PackedFloat32Array()
+			for i in 90:
+				var a := i * .166
+				var r := .057 * exp(.171 * a)
+				var at := Vector3(r * cos(a), r * sin(a) + .457, 0)
+				line.append(at)
+				sizes.append(r * .484)
+				if i % 2 == 0:
+					p.ball(at, Vector3(r * .546, r * .227, r * .517), col.darkened(.267), Vector3(.0, .0, a), 8)
+			p.tube(line, sizes, col, 14)
+		"basalt":
+			for i in 6:
+				var a := TAU * i / 6.
+				var b := a + TAU / 6.
+				var u := Vector3(cos(a), 0, sin(a))
+				var v := Vector3(cos(b), 0, sin(b))
+				var up := Vector3.UP * 4.
+				var color := col.darkened(.033 * i)
+				p.triangle(u - .51 * up, v - .51 * up, u + up, color, u + v)
+				p.triangle(v - .51 * up, u + up, v + up, color, u + v)
+				p.triangle(u + up, v + up, up * 1.024, color.lightened(.175))
 		"log":
 			var ends := [Vector3(-1.98, 0, 0), Vector3(-1.1, 0.06, 0), Vector3(0.4, 0, 0), Vector3(2.05, -0.04, 0)]
 			p.tube(ends, [0.297, 0.358, 0.32, 0.236], col, 11)

@@ -10,6 +10,18 @@ var game
 var stick_center: Vector2
 var jump_center: Vector2
 var star_center: Vector2
+var skill_center: Vector2
+var skill_button: Panel
+var skill_icon: Control
+var skill_clock: Label
+var energy: Panel
+var site_text: Label
+var site_notice: Button
+var map_count: Label
+var navigation: Button
+var destination: Label
+var skill_label: Label
+var arrow_distance: Label
 var stick_id := NONE
 var action_id := NONE
 var stick: Panel
@@ -30,6 +42,7 @@ var sign_base: Panel
 var sign_icon: Control
 var sign_height: Control
 var marks := {}
+var trial_pin: Panel
 var hint_panel: Panel
 var hint_label: Label
 var charge: Panel
@@ -56,50 +69,70 @@ func display(controller):
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var route = game.route
 	var task: Array = route.task_info()
-	circle("pause", Vector2(71, 67), app.pause)
-	circle("sound" if app.profile.sound else "mute", Vector2(size.x - 71, 67), app.toggle_audio)
+	circle("pause", Vector2(71, 67), app.pause, GLASS, 76, PAPER)
+	circle("sound" if app.profile.sound else "mute", Vector2(size.x - 71, 67), app.toggle_audio, GLASS, 76, PAPER)
 	var width := 474.0 if route.count > 0 else 370.0
-	banner = button(Vector2(137 + width / 2, 67), Vector2(width, 74), _prompt, PAPER)
-	var tint: Color = Book.GEMS[route.zone] if task[1] == "gem" else TEAL
+	banner = button(Vector2(137 + width / 2, 67), Vector2(width, 74), _prompt, GLASS)
+	var tint: Color = Book.GEMS[route.zone] if task[1] == "gem" else HONEY
 	if task[1] == "flower":
 		tint = PINK
 	glyph(task[1], Vector2(47, 37), 45, tint, banner)
 	var task_width := FontBlack.get_string_size(task[0], HORIZONTAL_ALIGNMENT_CENTER, -1, 29).x
 	var font_size := mini(29, floori(29.0 * 275.0 / maxf(1.0, task_width)))
-	label(task[0], Vector2(width / 2 - 17 if route.count else width / 2 + 24, 36), font_size, INK, 0, banner)
+	label(task[0], Vector2(width / 2 - 17 if route.count else width / 2 + 24, 36), font_size, PAPER, 0, banner)
 	if route.count > 0:
-		panel(Vector2(width - 58, 37), Vector2(95, 55), TEAL, 27, 0, banner)
+		panel(Vector2(width - 58, 37), Vector2(95, 55), TEAL, 13, 0, banner)
 		counter = label("", Vector2(width - 58, 37), 27, Color.WHITE, 0, banner)
 		if route.searching():
 			_clue()
+		elif game.trial:
+			var symbol: String = ["leaf", "air", "scallop", "track", "push", "sea"][game.actor.kind]
+			trial_pin = _pad(Vector2.ZERO, 66, INK)
+			glyph(symbol, Vector2.ONE * 33, 43, HONEY, trial_pin)
+			glyph("down", Vector2(33, 79), 31, HONEY, trial_pin)
+			trial_pin.hide()
 		progress()
 	else:
 		if route.zone == Book.Island.FESTIVAL:
 			pill("Dans et", "music", Vector2(size.x / 2, 149), Vector2(224, 71), app.dance, HONEY, 28)
-	compass = circle("", Vector2(size.x - 171, 67), game.recenter, PAPER, 77)
-	needle = glyph("compass", Vector2.ONE * 38.5, 59, TEAL, compass)
+	var map_button := button(Vector2(size.x - 308, 67), Vector2(147, 74), app.open_survey, GLASS)
+	map_button.name = "FieldMap"
+	glyph("map", Vector2(35, 37), 43, HONEY, map_button)
+	map_count = label("0/6", Vector2(98, 37), 25, PAPER, 0, map_button)
+	compass = circle("", Vector2(size.x - 171, 67), game.recenter, GLASS, 77)
+	needle = glyph("compass", Vector2.ONE * 38.5, 58, PAPER, compass)
 	stick_center = Vector2(156, size.y - 153)
 	jump_center = size - Vector2(125, 132)
-	star_center = size - Vector2(263, 95)
-	_pad(stick_center, 206, Color(0.01, 0.16, 0.16, 0.34))
+	star_center = size - Vector2(98, 281)
+	skill_center = size - Vector2(278, 121)
+	_pad(stick_center, 206, Color("0e211f88"))
 	for i in 4:
 		var dir := Vector2.from_angle(i * PI / 2)
 		var mark = glyph("play", stick_center + dir * 77, 19, Color(1, 1, 1, 0.81))
 		mark.rotation = i * PI / 2
-	stick = _pad(stick_center, 93, Color("f2fffb"))
-	panel(Vector2(46.5, 46.5), Vector2.ONE * 57, Color("97d9d9"), 29, 0, stick)
-	action_button = _pad(jump_center, 133, BLUE if route.habitat != Book.Habitat.LAND else MINT)
-	glyph("down" if route.habitat == Book.Habitat.SEA else "up", Vector2.ONE * 66.5, 73, Color.WHITE, action_button)
-	star = _pad(star_center, 101, HONEY)
-	glyph("star", Vector2.ONE * 50.5, 59, INK, star)
+	stick = _pad(stick_center, 93, Color("e1e5d5d4"))
+	panel(Vector2(46.5, 46.5), Vector2.ONE * 57, Color("52746d"), 29, 0, stick)
+	action_button = _pad(jump_center, 128, Color("244c45e8"))
+	glyph("down" if route.habitat == Book.Habitat.SEA else "up", Vector2.ONE * 64, 65, PAPER, action_button)
+	star = _pad(star_center, 85, GLASS)
+	glyph("star", Vector2.ONE * 42.5, 47, HONEY, star)
+	var info: Dictionary = Book.FRIENDS[game.actor.kind]
+	skill_button = _pad(skill_center, 118, Color("eabe70f8"))
+	skill_icon = glyph(info.icon, Vector2.ONE * 59., 73, INK, skill_button)
+	skill_clock = label("", skill_center, 39, PAPER, 2)
+	var plate := panel(skill_center + Vector2(0, 81), Vector2(173, 42), GLASS, 16)
+	skill_label = label(info.skill, Vector2(86.5, 20), 22, PAPER, 0, plate)
+	energy = panel(skill_center + Vector2(-69, 102), Vector2(1, 6), HONEY, 3)
+	energy.position.x = skill_center.x - 69
 	arrow = _pad(size / 2, 68, HONEY)
 	glyph("next", Vector2.ONE * 34, 43, INK, arrow)
 	arrow.hide()
-	charge = panel(star_center + Vector2(0, 62), Vector2(90, 8), HONEY, 4)
+	arrow_distance = label("", Vector2(34, 85), 21, PAPER, 5, arrow)
+	charge = panel(star_center + Vector2(0, 51), Vector2(82, 7), HONEY, 4)
 	charge.hide()
 	guide_countdown = label("", star_center, 34, Color.WHITE, 5)
 	guide_countdown.hide()
-	tip = label(Book.NAMES[route.zone], Vector2(size.x / 2, size.y - 95), 36, Color.WHITE, 9)
+	tip = label(Book.NAMES[route.zone], Vector2(size.x * .5, size.y - 83), 43, PAPER, 4, self, Display)
 	tip.visible = route.phase == 0 and route.found.is_empty()
 	hint_panel = panel(Vector2(size.x * 0.5, size.y - 55), Vector2(533, 54), Color("112f34df"), 27, 0)
 	hint_label = label("", Vector2.ZERO, 25, Color.WHITE, 0, hint_panel)
@@ -110,12 +143,20 @@ func display(controller):
 	calm_bar = panel(Vector2(4, 7.5), Vector2(1, 9), MINT, 5, 0, patience)
 	calm_bar.position.x = 4
 	patience.hide()
+	navigation = button(Vector2(size.x * .5, 155), Vector2(460, 63), _stop_tracking, GLASS)
+	destination = label("", Vector2(205, 31), 24, PAPER, 0, navigation)
+	glyph("close", Vector2(420, 31), 31, HONEY, navigation)
+	navigation.hide()
+	site_notice = button(Vector2(size.x * .5, 157), Vector2(557, 74), app.open_survey, GLASS)
+	glyph("pin", Vector2(45, 37), 43, HONEY, site_notice)
+	site_text = label("", Vector2(285, 37), 25, PAPER, 0, site_notice)
+	site_notice.hide()
 	_process(0.0)
 
 
 func _clue():
 	var route = game.route
-	var frame := panel(Vector2(763, 67), Vector2(262, 74), Color("103c40ee"), 37, 4)
+	var frame := panel(Vector2(763, 67), Vector2(262, 74), GLASS, 19, 3)
 	label("Sıradaki", Vector2(75, 36), 25, Color.WHITE, 0, frame)
 	sign_base = panel(Vector2(176, 37), Vector2.ONE * 59, PAPER, 30, 0, frame)
 	sign_height = glyph("down" if route.habitat == Book.Habitat.SEA else "up", Vector2(231, 37), 36, HONEY, frame)
@@ -128,8 +169,43 @@ func _clue():
 		marks[id] = stamp
 
 
+func _project_trial():
+	# A path hint can indicate the direction of a scent. The paw prints
+	# themselves become visible and tappable only when the rex sniffs.
+	trial_pin.hide()
+	marks.clear()
+	var id: int = game.hint
+	if id < 0 or not game.goals.has(id) or game.tracking():
+		return
+	if game.actor.kind == Book.Friend.BONCUK and game.skill.remaining <= 0.:
+		return
+	if not game.show_path() or game.at.distance_to(game.goal_at(id)) > 22.:
+		return
+	var target: Vector3 = game.goal_center(id)
+	if game.camera.is_position_behind(target):
+		return
+	var projected: Vector2 = game.camera.unproject_position(target)
+	var pos := projected - Vector2(0, 71)
+	var top := 239. if site_notice.visible else 149.
+	if pos.y < top and projected.y > top - 68.:
+		pos.y = top
+	if not Rect2(Vector2(79, top), size - Vector2(158, top + 127)).has_point(pos):
+		return
+	for center in [jump_center, star_center, skill_center, stick_center]:
+		if pos.distance_to(center) < (168. if center == stick_center else 122.):
+			return
+	trial_pin.position = pos - trial_pin.size * .5
+	trial_pin.show()
+	marks[id] = trial_pin
+
+
 func _project_marks():
-	var width := 8.9 if game.route.expert else 14.5
+	if is_instance_valid(trial_pin):
+		_project_trial()
+		return
+	var width := 16.71 if game.route.expert else 24.5
+	if game.skill.active(Book.Friend.KANAT):
+		width = 104.
 	var placed := []
 	for id in marks:
 		var mark: Control = marks[id]
@@ -169,7 +245,8 @@ func _project_marks():
 			continue
 		if (
 			pos.distance_to(stick_center) < 142
-			or pos.distance_to(star_center) < 92
+			or pos.distance_to(star_center) < 82
+			or pos.distance_to(skill_center) < 88
 			or pos.distance_to(jump_center) < 110
 		):
 			continue
@@ -185,10 +262,23 @@ func _project_marks():
 
 func _instruction():
 	var text: String = INSTRUCTIONS.get(game.cue, "")
+	if game.trial and text.is_empty() and game.skill.remaining <= 0.:
+		text = "Yeteneğin yenileniyor" if game.skill.recharge > 0. else Route.PROMPTS[game.actor.kind]
 	patience.visible = game.cue == "observe"
 	if patience.visible:
 		calm_bar.size.x = maxf(1, 274 * game.trust)
-	if text.is_empty() and not game.route.guided and game.route.step != "roam":
+	if game.push_feedback > 0.:
+		text = "Kütük yolundan çekildi!"
+	elif text.is_empty() and game.skill.remaining > 0.:
+		text = [
+			"Yüksek hedeflere uzan",
+			"Yüksekten süzülüyorsun",
+			"Dört yüzgeçle dalış",
+			"Koku izini takip et",
+			"Bir kütüğe doğru ilerle",
+			"Akıntıyı aş"
+		][game.actor.kind]
+	elif text.is_empty() and not game.route.guided and game.route.step != "roam":
 		if game.scan > 0:
 			text = "İzleri takip et"
 		elif game.idle > 7.0 and game.cooldown <= 0.0:
@@ -213,9 +303,7 @@ func _instruction():
 
 func _pad(at: Vector2, d: int, color: Color) -> Panel:
 	var item := panel(at, Vector2.ONE * d, color, d / 2)
-	item.add_theme_stylebox_override(
-		"panel", box(color, d / 2, Color(1, 1, 1, 0.94), 5, Color(0.01, 0.16, 0.24, 0.27), 6)
-	)
+	item.add_theme_stylebox_override("panel", box(color, d / 2, Color("f7eedcc2"), 3, Color("0b241d47"), 4))
 	return item
 
 
@@ -249,8 +337,44 @@ func _prompt():
 		game.idle = 6.0
 
 
+func _stop_tracking():
+	game.cancel_track()
+	game.walking = false
+
+
+func _badges():
+	var state = game.skill
+	map_count.text = "%d/6" % app.profile.visited(game.route.zone)
+	skill_clock.visible = state.recharge > 0. and state.remaining <= 0.
+	skill_button.modulate = Color("697772") if skill_clock.visible else Color.WHITE
+	skill_icon.visible = not skill_clock.visible
+	energy.visible = state.recharge > 0.
+	if energy.visible:
+		var ratio: float = (
+			state.remaining / state.info.duration
+			if state.remaining > 0.
+			else (1. - state.recharge / state.info.recovery)
+		)
+		energy.size.x = maxf(1., 138. * ratio)
+		skill_clock.text = str(ceili(state.recharge))
+		skill_clock.position = skill_center - skill_clock.size * .5
+	skill_button.scale = Vector2.ONE * (.926 if state.remaining > 0. else 1.)
+	site_notice.visible = game.site_time > 0.
+	if site_notice.visible:
+		site_text.text = "Yeni keşif  ·  " + game.site(game.site_id)[2]
+		site_text.size = Vector2(457, 68)
+		site_text.position = Vector2(67, 2)
+	navigation.visible = game.tracking() and not site_notice.visible
+	if navigation.visible:
+		var where: String = game.site(game.tracked)[2] if game.tracked >= 0 else "Başlangıç"
+		destination.text = "%s  ·  %d m" % [where, roundi(game.at.distance_to(game.tracking_point))]
+		destination.size = Vector2(385, 60)
+		destination.position = Vector2(10, 1)
+
+
 func _process(dt):
 	timer += dt
+	_badges()
 	if tip.visible and timer > 2.1:
 		tip.modulate.a = clampf((2.91 - timer) * 1.24, 0, 1)
 		if timer > 2.96:
@@ -267,24 +391,57 @@ func _process(dt):
 	if charge.visible:
 		charge.size.x = maxf(1.0, 90.0 * (1.0 - game.cooldown / (12.0 if game.route.expert else 8.0)))
 		guide_countdown.text = str(ceili(game.cooldown))
-	if game.hint < 0 or not game.show_path():
+	# Give an approximate bearing on long journeys. Close up, the child
+	# still looks for the sign or uses the animal's ability.
+	var distant := false
+	if game.hint >= 0 and (not game.route.expert or game.trial):
+		distant = game.at.distance_to(game.goal_at(game.hint)) > 32.
+	if is_instance_valid(trial_pin) and trial_pin.visible:
 		return
-	var stage: Vector2 = game.goal_on_screen(game.hint)
-	var safe := Rect2(Vector2(85, 149), size - Vector2(170, 285))
+	if (game.hint < 0 or not (game.show_path() or distant)) and not game.tracking():
+		return
+	var stage: Vector2
+	var point: Vector2
+	if game.tracking():
+		point = game.tracking_point
+		stage = game.camera.unproject_position(game.marker.position)
+		if game.camera.is_position_behind(game.marker.position):
+			stage = size * .5 + (point - game.at).rotated(game.route.yaw).normalized() * 4096.
+	else:
+		stage = game.goal_on_screen(game.hint)
+		point = game.goal_at(game.hint)
+	var distance: float = game.at.distance_to(point)
+	arrow_distance.text = "%d m" % roundi(distance)
+	arrow_distance.visible = distance > 8. and (game.show_path() or game.tracking())
+	arrow_distance.size = Vector2(121, 28)
+	arrow_distance.position = Vector2(-26.5, 68.)
+	var top := (
+		239.
+		if (
+			navigation.visible
+			or site_notice.visible
+			or (game.route.step == "roam" and game.route.zone == Book.Island.FESTIVAL)
+		)
+		else 149.
+	)
+	var safe := Rect2(Vector2(85, top), size - Vector2(170, top + 136.))
 
 	var covered := (
 		stage.distance_to(stick_center) < 178
 		or stage.distance_to(star_center) < 114
+		or stage.distance_to(skill_center) < 117
 		or stage.distance_to(jump_center) < 130
 	)
-	if not safe.has_point(stage) or covered:
-		var direction := (stage - safe.get_center()).normalized()
+	if not safe.has_point(stage) or covered or distance > 22. or (game.trial and distance > 4. and not game.tracking()):
+		var direction: Vector2 = (stage - safe.get_center()).normalized()
+		if distance > 22.:
+			direction = (point - game.at).rotated(game.route.yaw).normalized()
 		var rad := (safe.size / 2) / (direction.abs() + Vector2.ONE * 0.0001)
 		var pos := safe.get_center() + direction * minf(rad.x, rad.y)
 		if pos.y > size.y - 338 and (pos.x < 339 or pos.x > size.x - 387):
 			pos.y = size.y - 338
 		arrow.position = pos - arrow.size / 2
-		arrow.rotation = direction.angle()
+		arrow.get_child(0).rotation = direction.angle()
 		arrow.show()
 
 
@@ -348,15 +505,26 @@ func _pointer(id: int, pos: Vector2, down: bool, canceled := false) -> bool:
 		if action_id == NONE:
 			action_id = id
 			game.action(true)
-	elif pos.distance_to(star_center) < 64:
+	elif pos.distance_to(star_center) < 54:
+		game.scan_path()
+	elif pos.distance_to(skill_center) < 71 or skill_label.get_global_rect().has_point(pos):
 		game.ability()
-	elif arrow.visible and pos.distance_to(arrow.position + arrow.size / 2) < 53 and game.hint >= 0:
-		if game.route.guided:
-			game.walk_to(game.goal_at(game.hint))
+	elif (
+		arrow.visible and pos.distance_to(arrow.position + arrow.size / 2) < 53 and (game.hint >= 0 or game.tracking())
+	):
+		if game.tracking():
+			game.walk_to(game.tracking_point)
+		elif game.route.guided or game.trial:
+			game.tap_goal(game.hint)
 		else:
 			game.last_call = ""
 			app.audio.say("scan")
-	elif pos.y < 120 or (game.route.step == "roam" and pos.y < 198):
+	elif (
+		pos.y < 120
+		or (game.route.step == "roam" and pos.y < 198)
+		or (navigation.visible and navigation.get_global_rect().has_point(pos))
+		or (site_notice.visible and site_notice.get_global_rect().has_point(pos))
+	):
 		return false
 	elif camera_finger == NONE:
 		gesture_origin = pos
@@ -385,6 +553,12 @@ func _input(event):
 			used = true
 		elif event.keycode == KEY_E and event.pressed:
 			game.ability()
+			used = true
+		elif event.keycode == KEY_M and event.pressed:
+			app.open_survey()
+			used = true
+		elif event.keycode == KEY_Q and event.pressed:
+			game.scan_path()
 			used = true
 		elif event.keycode == KEY_C and event.pressed:
 			game.recenter()
