@@ -169,6 +169,21 @@ Betik iki APK’yı `build/` dizinine yazar. `tools/verify-android.py` imzaları
 
 İmzalı sürüm için `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` ve `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` ortam değişkenlerini özel olarak ayarla ve `./tools/build-android.sh release` komutunu çalıştır. İmzalama anahtarlarını deponun dışında tut. Uygulama kimliği `com.iozcelik.dinodunyasi.kesif` olarak ayarlandı.
 
+### Tek dosyalı tarayıcı denemesi
+
+Android kurulumundan bağımsız olarak aynı beş adayı tarayıcıda deneyebilirsin. Godot 4.7.2 için Web dışa aktarma şablonu ve Python 3 gerekir.
+
+```bash
+mkdir -p build/web
+godot --headless --editor --import
+godot --headless --export-release Web build/web/index.html
+python3 tools/package-web.py
+```
+
+`build/portable/Dino-Kesif-web.zip` içindeki **Dino-Kesif.html** dosyasını çıkar. Tableti yatay çevirip dosyayı güncel bir tarayıcıda aç ve **Tam ekranda oyna** düğmesine dokun. Görseller, oyun motoru ve sesler HTML dosyasının içindedir. Tarayıcı ve Android uygulaması ayrı kayıtlar kullanır.
+
+WebGL 2 ve güvenli tarayıcı ortamı gerekir. Bazı Android dosya görüntüleyicileri yerel HTML dosyasının çalışmasına izin vermeyebilir. Geliştirme sırasında `python3 -m http.server 8000 --bind 127.0.0.1 --directory build/portable` ile aynı bilgisayarda `http://127.0.0.1:8000/Dino-Kesif.html` adresini kullanabilirsin.
+
 ### Dosyalar ve kaynaklar
 
 - `game/friend.gd`, `game/rex.gd` ve `game/skin.gd` hayvanların geometrisini ve hareketlerini üretir. `game/instinct.gd` ile `game/trial.gd` tür yeteneklerini ve rozet görevlerini yönetir.

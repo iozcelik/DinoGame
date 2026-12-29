@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c241f">
+<meta name="referrer" content="no-referrer">
+<title>Dino Dünyası · Doğanın İzinde</title>
+<link rel="icon" href="data:,">
+<style>
+/*FONT_NOTICES*/
+@font-face{font-family:Display;src:url(data:font/ttf;base64,<!--TITLE-->) format('truetype');font-weight:700}
+@font-face{font-family:Interface;src:url(data:font/ttf;base64,<!--UI-->) format('truetype');font-weight:800}
+*{box-sizing:border-box}html,body{background:#0c241f;color:#fff6de;margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;font-family:Interface,system-ui,sans-serif;font-weight:800}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:0}
+#status,#rotate{position:fixed;inset:0;display:flex;align-items:center;overflow:auto;padding:clamp(16px,6vw,96px);background:#142e26}
+#status{background-image:linear-gradient(90deg,#061a16 2%,#0c211ec9 29%,#122d2005 71%),url(data:image/webp;base64,<!--COVER-->);background-position:50% 50%;background-size:cover}
+.wrap{width:min(46vw,520px);margin:auto 0}
+strong{color:#f6c06a;letter-spacing:.19em;font-size:clamp(.8rem,2.3vh,1.25rem)}
+h1{font:700 clamp(2rem,min(11.7vw,17.65vh),9.5rem)/1.035 Display,system-ui,sans-serif;margin:.1em 0 .25em;letter-spacing:-.022em}
+p{margin:.6rem 0 .9rem;max-width:31ch;font-size:clamp(1rem,2.6vh,1.35rem);line-height:1.42}
+button{appearance:none;font:inherit;font-size:clamp(1rem,2.9vh,1.6rem);font-weight:800;background:#fac568;color:#12362e;padding:.76em 1.25em;min-height:52px;border:0;border-radius:.67em;cursor:pointer}
+button:focus-visible{outline:4px solid white;outline-offset:4px}
+progress{display:block;width:min(96%,328px);height:23px;accent-color:#fac568}
+#rotate{display:none;text-align:center;justify-content:center;flex-direction:column}
+#rotate svg{width:104px;margin-bottom:22px}
+#rotate p{font-size:1.28rem}
+[hidden]{display:none!important}
+@media(orientation:portrait){
+ #rotate{display:flex}
+ .wrap{width:auto}
+}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="Dino Dünyası"></canvas>
+<div id="status">
+  <div class="wrap">
+    <strong>DOĞANIN İZİNDE</strong>
+    <h1>DİNO<br>DÜNYASI</h1>
+    <button id="launch" hidden>Tam ekranda oyna</button>
+    <progress id="progress" hidden aria-label="Oyun hazırlanıyor"></progress>
+    <p id="message" role="status">Oyun hazırlanıyor…</p>
+    <noscript>Bu dosyayı güncel bir tarayıcıda aç.</noscript>
+  </div>
+</div>
+<div id="rotate">
+ <svg viewBox="0 0 100 100" stroke-width="5" fill="none" stroke="#fac568" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="33" width="82" height="52" rx="8"/><path d="M30 21Q51 0 74 21m-13 0h13V8"/><path d="M79 55v8"/></svg>
+ <p>Oynamak için cihazı yatay çevir.</p>
+</div>
+<!--PACK-->
+<script>
+'use strict';
+const readPack = (name) => {
+  const el = document.getElementById(name);
+  const encoded = el.textContent;
+  el.remove();
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(encoded);
+  // Older browsers can allocate millions of array entries for Uint8Array.from(string).
+  const binary = atob(encoded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+};
+const modules = new Map();
+function localWorklet(name) {
+  if (!modules.has(name)) modules.set(name, URL.createObjectURL(new Blob([readPack(name)], {type:'text/javascript'})));
+  return modules.get(name);
+}
+async function localResource(name) {
+  const mime = name.endsWith('.wasm')?'application/wasm':'application/octet-stream';
+  const stream = new Blob([readPack(name)]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream,{headers:{'Content-Type':mime}});
+}
+</script>
+<script>
+/*GODOT_ENGINE*/
+</script>
+<script>
+const config = /*GAME_CONFIG*/;
+const launch = document.getElementById('launch');
+const progress = document.getElementById('progress');
+const message = document.getElementById('message');
+function fail(text) {
+  launch.hidden = true;
+  message.textContent = text;
+  progress.hidden = true;
+}
+if (!window.isSecureContext) fail('Bu görüntüleyici oyunu başlatamıyor. Dosyayı güncel Chrome ile aç. Bazı cihazlarda HTTPS bağlantısı gerekir.');
+else if (!('DecompressionStream' in window) || Engine.getMissingFeatures({threads:false}).length) fail('Oyun için WebGL 2 destekleyen güncel bir tarayıcı gerekiyor.');
+else {
+  launch.hidden=false;
+  message.textContent='Tarayıcı ve Android uygulaması ayrı oyun kayıtları kullanır.';
+  launch.addEventListener('click', async () => {
+    message.textContent='Ada hazırlanıyor…';
+    launch.hidden=true;
+    progress.hidden=false;
+    try {
+      if (document.fullscreenEnabled && document.documentElement.requestFullscreen)
+        await document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+      const engine = new Engine(config);
+      await engine.startGame({onProgress:(n, total)=>{
+        if(total>0 && n){progress.max=total;progress.value=n}
+      }});
+      document.getElementById('status').remove();
+      document.getElementById('canvas').focus();
+    } catch(error) {
+      console.error(error);
+      fail('Oyun başlatılamadı. Dosyayı yeniden açıp dene.');
+    }
+  },{once:true});
+}
+</script>
+</body>
+</html>
