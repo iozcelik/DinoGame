@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Godot's standard Android templates handle APK alignment and signing.
+# Gradle merges the AndroidX providers and links launcher resources for each variant.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 godot_bin="${GODOT_BIN:-godot}"
@@ -18,17 +18,22 @@ esac
 
 mkdir -p build
 touch build/.gdignore
+sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+if [[ -d "$sdk/build-tools/36.1.0" ]]; then
+    export PATH="$sdk/build-tools/36.1.0:$PATH"
+fi
+for program in python3 aapt2 apksigner zipalign; do
+    command -v "$program" >/dev/null || { echo "Missing build tool: $program" >&2; exit 1; }
+done
 "$godot_bin" --headless --editor --import
 for preset in "Android ARM64" "Android"; do
     name="Dino-Kesif"
     if [[ "$preset" == "Android ARM64" ]]; then name+="-ARM64"; fi
     apk="build/$name$suffix.apk"
-    "$godot_bin" --headless "--export-$mode" "$preset" "$apk"
-    test -s "$apk"
-    if command -v apksigner >/dev/null; then
-        apksigner verify "$apk"
+    flags=()
+    if [[ ! -f android/build/gradlew ]]; then
+        flags+=(--install-android-build-template)
     fi
-    if command -v sha256sum >/dev/null; then
-        sha256sum "$apk"
-    fi
+    "$godot_bin" --headless "${flags[@]}" "--export-$mode" "$preset" "$apk"
 done
+python3 tools/verify-android.py "build/Dino-Kesif-ARM64$suffix.apk" "build/Dino-Kesif$suffix.apk"

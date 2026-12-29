@@ -1,5 +1,6 @@
 .godot/
 build/
+/android/.build_version
 *.apk
 *.aab
 *.jks

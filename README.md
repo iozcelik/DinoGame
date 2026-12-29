@@ -2,15 +2,19 @@
 
 5–10 yaş için Türkçe, çevrimdışı bir 3B keşif oyunu. **T. rex** ile kokuları takip et, Pteranodon ile dağlardan süzül ya da Plesiosaurus ile mercanların arasına dal. Her adanın bulmacasını çözüp kristalini kazan. İlk dört kristal Dino Festivali’ni açar.
 
-## Android için Dino Keşif 0.4.1
+## Android için Dino Keşif 0.4.2
 
-**[APK’yı indir · ARM64 · 37,7 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/57ce264a7dbf97e66fde1845bcbb8f769be02d24/Dino-Kesif-ARM64.apk)**
+**[Galaxy Tab A9+ için ZIP indir · 37,6 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/6d794baef20f0ceff3921478c1d7c7d8ded7d337/Dino-Kesif-0.4.2-ARM64.zip)**
 
-Çoğu güncel Android telefon ve tablet için bu dosya yeterli. Cihazın 32 bit ARM ya da x86_64 ise [genel APK’yı indir · 89,5 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/57ce264a7dbf97e66fde1845bcbb8f769be02d24/Dino-Kesif.apk).
+1. Bağlantıyı bir yetişkinin yardımıyla Chrome’da aç ve indirmenin bitmesini bekle.
+2. **Dosyalarım → İndirilenler** içinde `Dino-Kesif-0.4.2-ARM64.zip` dosyasını açıp **Ayıkla** veya **Çıkart** seçeneğine dokun.
+3. Çıkan klasörde **Dino-Kesif-0.4.2-ARM64.apk** dosyasını aç. Eski sürüm yüklüyse **Güncelle** seçeneğine dokun.
 
-Bağlantıyı bir yetişkinin yardımıyla tarayıcıda aç. **Dosyalar → İndirilenler** bölümünden tek bir APK kur. Android 7 veya üzeri ve OpenGL ES 3.0 gerekir. Oyun telefon ve tabletlerde yatay çalışır.
+[ARM64 APK’yı doğrudan indir · 37,6 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/6d794baef20f0ceff3921478c1d7c7d8ded7d337/Dino-Kesif-0.4.2-ARM64.apk) · [Genel APK’yı indir · 89,4 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/6d794baef20f0ceff3921478c1d7c7d8ded7d337/Dino-Kesif-0.4.2.apk)
 
-**Dino Keşif 0.3.0 veya 0.4.0 yüklüyse oyunu silmeden güncelle.** Kristallerin, rozetlerin, haritadaki keşiflerin ve yarım kalan görevlerin korunur. 0.3.0 kaydında adanın ilk görevini geçtiysen **Devam et** seni kaldığın aşamaya götürür. Yeni rotayı görmek için adayı bitirip **Tekrar oyna** seçeneğine dokun. İlk sürüm [Dino Dünyası 0.1.0](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test) ayrı bir uygulamadır ve kayıtları o uygulamada kalır.
+ZIP’in içinde doğrudan indirme bağlantısındaki imzalı ARM64 APK var. İkisini birden indirmen gerekmez. ARM64 APK tam olarak **37.636.260 bayt**. Arşiv açılamıyorsa veya APK eksikse o indirmeyi kullanma. Tarayıcıdan yeniden indir. Genel APK 32 bit ARM, ARM64 ve x86_64 cihazlar içindir. Android 7 veya üzeri ve OpenGL ES 3.0 gerekir.
+
+**Dino Keşif 0.3.0, 0.4.0 veya 0.4.1 yüklüyse oyunu silmeden güncelle.** Kristallerin, rozetlerin, haritadaki keşiflerin ve yarım kalan görevlerin korunur. 0.3.0 kaydında adanın ilk görevini geçtiysen **Devam et** seni kaldığın aşamaya götürür. Yeni rotayı görmek için adayı bitirip **Tekrar oyna** seçeneğine dokun. İlk sürüm [Dino Dünyası 0.1.0](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test) ayrı bir uygulamadır ve kayıtları o uygulamada kalır.
 
 ![Yeşil Vadi’de T. rex bir Stegosaurus ailesini gözlüyor](docs/oyun/suru.jpg)
 
@@ -147,13 +151,15 @@ ffmpeg -framerate 24 -i "build/video/%05d.jpg" -frames:v 360 -an -c:v libx264 -p
 
 ### Android derlemesi
 
-Godot’un aynı sürüme ait dışa aktarma şablonlarını kur. Editör ayarlarında Java ve Android SDK dizinlerini tanımla. Bu sürüm OpenJDK 21 ve Android SDK Build Tools 36.0.0 ile derlendi.
+Bu sürüm OpenJDK 21 (javac dahil), Android SDK Platform 36, Build Tools 36.1.0 ve Python 3 ile derlendi. Godot 4.7.2 için dışa aktarma şablonlarını `android_source.zip` ile birlikte kur. Godot editör ayarlarından JDK ve Android SDK dizinlerini tanımla. `ANDROID_HOME` değişkenini SDK dizinine ayarla. İlk derlemede betik Godot’un Android şablonunu kurar ve Gradle gerekli bağımlılıkları indirir.
 
 ```bash
 ./tools/build-android.sh debug
 ```
 
-İki APK `build/` dizinine yazılır. İmzalı sürüm için `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` ve `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` ortam değişkenlerini özel olarak ayarla ve `./tools/build-android.sh release` komutunu çalıştır. İmzalama anahtarlarını deponun dışında tut. Uygulama kimliği `com.iozcelik.dinodunyasi.kesif` olarak ayarlandı.
+Betik iki APK’yı `build/` dizinine yazar. `tools/verify-android.py` imzaları, ZIP hizalamasını, sürümü, işlemci mimarilerini ve sağlayıcı adreslerini denetler. Ardından ARM64 APK’yı tek dosyalık ZIP’e koyar ve tekrar çıkarıp karşılaştırır.
+
+İmzalı sürüm için `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` ve `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` ortam değişkenlerini özel olarak ayarla ve `./tools/build-android.sh release` komutunu çalıştır. İmzalama anahtarlarını deponun dışında tut. Uygulama kimliği `com.iozcelik.dinodunyasi.kesif` olarak ayarlandı.
 
 ### Dosyalar ve kaynaklar
 
@@ -163,4 +169,4 @@ Godot’un aynı sürüme ait dışa aktarma şablonlarını kur. Editör ayarla
 - `game/expedition.gd`, `game/route.gd` ve `game/hud.gd` hareketi, görevleri ve dokunmatik kontrolleri yönetir. `game/profile.gd` ilerlemeyi kaydeder.
 - Sesler projeye dahildir. `tools/foley.py` ortam ve hareket seslerini yeniden üretir. Bu araç için Python 3, NumPy, SciPy ve FFmpeg gerekir. Türkçe yönergeler sentezlenmiş seslerdir. Kapak, simge ve doku görselleri bu proje için üretildi.
 - [Godot ve bileşenlerinin lisansları](art/Godot-COPYRIGHT.txt), [Nunito](art/fonts/OFL.txt) ve [Barlow Condensed](art/fonts/OFL-BarlowCondensed.txt) yazı tipi lisansları APK’ya dahildir.
-- APK’lar [android-0.4.1](https://github.com/iozcelik/DinoGame/tree/android-0.4.1) dalında saklanır. Bu sayfadaki bağlantılar imzalı test paketlerinin doğrulanmış Git sürümüne gider.
+- İmzalı test paketleri [android-0.4.2](https://github.com/iozcelik/DinoGame/tree/android-0.4.2) dalında, SHA-256 değerleri [sürüm notlarında](https://github.com/iozcelik/DinoGame/releases/tag/v0.4.2-test) bulunur.
