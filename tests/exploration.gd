@@ -176,6 +176,34 @@ func _herd(ground):
 	return walkers
 
 
+# On the way between two shoal goals, the old path simplifier cut a
+# corner through two overlapping rocks. Check both the approach and a
+# restart from the edge of the smaller rock, without a second tap.
+func _reef_passage():
+	app.profile.friend = Kind.MINNOS
+	app.explore(Book.Island.REEF)
+	var world = app.world
+	world.set_process(false)
+	var target := Vector2(-47.47105, 40.29724)
+	for origin in [Vector2(19.05205, -19.41736), Vector2(13.90235, -7.746173)]:
+		for dt in [.05, .084, 1. / 60.]:
+			world.at = origin
+			world.velocity = Vector2.ZERO
+			world.walking = false
+			world.hop = 0.
+			world.lift = 0.
+			world.blocked = false
+			world.detour_time = 0.
+			world.walk_to(target)
+			for tick in ceili(27. / dt):
+				if world.at.distance_to(target) < 1.8:
+					break
+				world.action(world.blocked)
+				world._move(dt)
+			verify(world.at.distance_to(target) < 1.8, "reef passage from %s with time step %.3f" % [origin, dt])
+	app.go("map")
+
+
 func _run():
 	seed(260623)
 	_old_save()
@@ -186,6 +214,8 @@ func _run():
 	app.profile = Profile.new("")
 	app.profile.sound = false
 	root.add_child(app)
+	_reef_passage()
+	await process_frame
 	# The novice route remains age-appropriate. Explorers can use a skill
 	# without losing a hint or skipping an entire puzzle.
 	var labels := []

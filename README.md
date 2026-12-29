@@ -2,15 +2,15 @@
 
 5–10 yaş için Türkçe, çevrimdışı bir 3B keşif oyunu. **T. rex** ile kokuları takip et, Pteranodon ile dağlardan süzül ya da Plesiosaurus ile mercanların arasına dal. Her adanın bulmacasını çözüp kristalini kazan. İlk dört kristal Dino Festivali’ni açar.
 
-## Android için Dino Keşif 0.4.0
+## Android için Dino Keşif 0.4.1
 
-**[APK’yı indir · ARM64 · 37,7 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/25ad49932afeddfef7f5e9a90e6bc7d0a1768615/Dino-Kesif-ARM64.apk)**
+**[APK’yı indir · ARM64 · 37,7 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/57ce264a7dbf97e66fde1845bcbb8f769be02d24/Dino-Kesif-ARM64.apk)**
 
-Çoğu güncel Android telefon ve tablet için bu dosya yeterli. Cihazın 32 bit ARM ya da x86_64 ise [genel APK’yı indir · 89,5 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/25ad49932afeddfef7f5e9a90e6bc7d0a1768615/Dino-Kesif.apk).
+Çoğu güncel Android telefon ve tablet için bu dosya yeterli. Cihazın 32 bit ARM ya da x86_64 ise [genel APK’yı indir · 89,5 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/57ce264a7dbf97e66fde1845bcbb8f769be02d24/Dino-Kesif.apk).
 
 Bağlantıyı bir yetişkinin yardımıyla tarayıcıda aç. **Dosyalar → İndirilenler** bölümünden tek bir APK kur. Android 7 veya üzeri ve OpenGL ES 3.0 gerekir. Oyun telefon ve tabletlerde yatay çalışır.
 
-**Dino Keşif 0.3.0 yüklüyse oyunu silmeden güncelle.** Kristallerin, rozetlerin, haritadaki keşiflerin ve yarım kalan görevlerin korunur. Eski kaydında adanın ilk görevini çoktan bitirdiysen **Devam et** seni kaldığın aşamaya götürür. Yeni rotayı görmek için adayı bitirip **Tekrar oyna** seçeneğine dokun. İlk sürüm [Dino Dünyası 0.1.0](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test) ayrı bir uygulamadır ve kayıtları o uygulamada kalır.
+**Dino Keşif 0.3.0 veya 0.4.0 yüklüyse oyunu silmeden güncelle.** Kristallerin, rozetlerin, haritadaki keşiflerin ve yarım kalan görevlerin korunur. 0.3.0 kaydında adanın ilk görevini geçtiysen **Devam et** seni kaldığın aşamaya götürür. Yeni rotayı görmek için adayı bitirip **Tekrar oyna** seçeneğine dokun. İlk sürüm [Dino Dünyası 0.1.0](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test) ayrı bir uygulamadır ve kayıtları o uygulamada kalır.
 
 ![Yeşil Vadi’de T. rex bir Stegosaurus ailesini gözlüyor](docs/oyun/suru.jpg)
 
@@ -66,17 +66,19 @@ Altı türden birini seçerek oynayabilirsin. Stegosaurus, Parasaurolophus ve de
 
 ## Beş ada
 
-Her adanın gezilebilir alanı önceki sürümdekinin (0.3.0) yaklaşık **4,8 katı**. Kara ve hava aynı haritayı paylaşır. Su altında ayrı bir harita bulunur. Her haritada altı doğal durak ve dürbünle işaretli 16 gözlem alanı var. Beş adada toplam **220 yer** keşfedebilir, 30 tür rozeti toplayabilirsin.
+Her adanın gezilebilir alanı 0.3.0 sürümündeki alanın yaklaşık **4,8 katı**. Kara ve hava aynı haritayı paylaşır. Su altında ayrı bir harita bulunur. Her haritada altı doğal durak ve dürbünle işaretli 16 gözlem alanı var. Beş adada toplam **220 yer** keşfedebilir, 30 tür rozeti toplayabilirsin.
 
 Haritadan bir yer seçip **Yönü göster** düğmesiyle yolu kendin bulabilir veya **Yola çık** ile oraya ilerleyebilirsin. Daha önce gördüğün yerlere **Hemen dön** ile ulaşabilirsin.
 
-| Ada | Bulmaca |
-| --- | --- |
-| Yeşil Vadi | Kartlardaki fosil eşlerini bul ve adlarını dinle. |
-| Gökkuşağı Dağları | Renk ve şekil örüntüsünü tamamla. |
-| Mercan Krallığı | İncileri say, üst seviyelerde toplama ve çıkarma yap. |
-| Işıltılı Orman | Mantarların ışık ve ses sırasını hatırlayıp tekrarla. |
-| Dino Festivali | Kanalları döndürerek ağaca su ulaştır, ardından kendi melodini çal. |
+| Ada | Kaşif gezisi | Bulmaca |
+| --- | --- | --- |
+| Yeşil Vadi | 4 dk 57 sn | Kartlardaki fosil eşlerini bul ve adlarını dinle. |
+| Gökkuşağı Dağları | 4 dk 55 sn | Renk ve şekil örüntüsünü tamamla. |
+| Mercan Krallığı | 4 dk 54 sn | İncileri say, üst seviyelerde toplama ve çıkarma yap. |
+| Işıltılı Orman | 4 dk 53 sn | Mantarların ışık ve ses sırasını hatırlayıp tekrarla. |
+| Dino Festivali | 5 dk 00 sn | Kanalları döndürerek ağaca su ulaştır, ardından kendi melodini çal. |
+
+Gezi süreleri, 4:3 tablet düzeninde altı türle yapılan otomatik denemelerin yaklaşık ortalamalarıdır. Bulmaca süreleri hariçtir.
 
 | Yeşil Vadi | Gökkuşağı Dağları |
 | --- | --- |
@@ -120,7 +122,9 @@ Bash ve `godot` komutu olan bir ortamda testleri çalıştırabilirsin.
 | `tests/trials.gd` | Altı türün beş adada üç zorlukta oynanan özel görevleri |
 | `tests/playthrough.gd` | Altı tür, beş ada ve üç zorlukta dokunarak ilerleme, gezi süresi, bulmacalar ve kayıtlar |
 
-`tests/playthrough.gd` menülerde ve bulmacalarda geçen süreyi dışarıda bırakır. Hareket ve kısa gözlem anları oyun içinde ölçülür. 1024×768 çözünürlükte, varsayılan görev yerleşimiyle her zorlukta 30 rotanın ortalaması Minik’te 4 dakika 42 saniye, Kaşif’te 4 dakika 52 saniye, Usta’da 5 dakika 8 saniye oldu. Bunlar otomatik test sonuçlarıdır. Çocuklar kendi hızlarında oynayabilir.
+`tests/playthrough.gd` menülerde ve bulmacalarda geçen süreyi dışarıda bırakır. Hareket ve kısa gözlem anları oyun içinde ölçülür. 1024×768 çözünürlükte, varsayılan görev yerleşimiyle her zorlukta 30 rotanın ortalaması Minik’te 4 dakika 45 saniye, Kaşif’te 4 dakika 56 saniye, Usta’da 5 dakika 11 saniye oldu. Bunlar otomatik test sonuçlarıdır. Çocuklar kendi hızlarında oynayabilir.
+
+İsteğe bağlı `godot --headless --script tests/navigation.gd` testi her tür ve ada için başlangıçtan ve daha önce keşfedilmiş her noktadan haritadaki diğer noktalara gitmeyi dener. Bu test 14.520 rotayı kapsar.
 
 Grafik ekranı olan bir bilgisayarda oyun görüntüleri için aşağıdaki komutları kullanabilirsin.
 
@@ -148,4 +152,4 @@ Godot’un aynı sürüme ait dışa aktarma şablonlarını kur. Editör ayarla
 - `game/expedition.gd`, `game/route.gd` ve `game/hud.gd` hareketi, görevleri ve dokunmatik kontrolleri yönetir. `game/profile.gd` ilerlemeyi kaydeder.
 - Sesler projeye dahildir. `tools/foley.py` ortam ve hareket seslerini yeniden üretir. Bu araç için Python 3, NumPy, SciPy ve FFmpeg gerekir. Türkçe yönergeler sentezlenmiş seslerdir. Kapak, simge ve doku görselleri bu proje için üretildi.
 - [Godot ve bileşenlerinin lisansları](art/Godot-COPYRIGHT.txt), [Nunito](art/fonts/OFL.txt) ve [Barlow Condensed](art/fonts/OFL-BarlowCondensed.txt) yazı tipi lisansları APK’ya dahildir.
-- APK’lar [android-0.4.0](https://github.com/iozcelik/DinoGame/tree/android-0.4.0) dalında saklanır. Bu sayfadaki bağlantılar imzalı test paketlerinin doğrulanmış Git sürümüne gider.
+- APK’lar [android-0.4.1](https://github.com/iozcelik/DinoGame/tree/android-0.4.1) dalında saklanır. Bu sayfadaki bağlantılar imzalı test paketlerinin doğrulanmış Git sürümüne gider.

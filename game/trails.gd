@@ -84,19 +84,34 @@ func slide(p: Vector2, motion: Vector2) -> Vector2:
 	return Atlas.limit(p)
 
 
+# The nearest free grid point can be on the far side of a tree. Connect
+# both ends to a visible point, including after sliding against a rock.
 func _cell(p: Vector2) -> Vector2i:
 	var cell := Vector2i(p.round())
-	for i in range(0, 320):
-		var test := cell + Vector2i((Vector2.from_angle(i * 2.39996) * sqrt(float(i))).round())
-		if grid.is_in_boundsv(test) and not grid.is_point_solid(test):
-			return test
-	return Vector2i(Atlas.SPAWN)
+	var fallback := Vector2i(Atlas.SPAWN)
+	var have_fallback := false
+	for radius in 19:
+		for y in range(-radius, radius + 1):
+			for x in range(-radius, radius + 1):
+				if maxi(absi(x), absi(y)) != radius:
+					continue
+				var test := cell + Vector2i(x, y)
+				if not grid.is_in_boundsv(test) or grid.is_point_solid(test):
+					continue
+				if _straight(p, Vector2(test), .0):
+					return test
+				if not have_fallback:
+					fallback = test
+					have_fallback = true
+	return fallback
 
 
-func _straight(p: Vector2, q: Vector2) -> bool:
-	var steps := ceili(p.distance_to(q) * 2.)
+func _straight(p: Vector2, q: Vector2, margin := .216) -> bool:
+	if obstacles.is_empty():
+		return true
+	var steps := ceili(p.distance_to(q) * 2.5)
 	for i in range(1, steps):
-		if not clear(p.lerp(q, float(i) / steps), .104):
+		if not clear(p.lerp(q, float(i) / steps), margin):
 			return false
 	return true
 
@@ -109,19 +124,31 @@ func plan(start: Vector2, end: Vector2):
 	if not loaded:
 		_map()
 	var path := grid.get_point_path(_cell(start), _cell(end))
-	# Keep only turns. Never walk stepwise from grid square to grid square.
+	if path.is_empty():
+		return
+	# Test the end of each straight run, before turning. A shortcut is
+	# safe only as far as the last corner we could actually see.
 	var last := start
+	var visible := path[0]
 	for i in range(1, path.size()):
-		if (path[i] - path[i - 1]).is_equal_approx(path[i - 1] - path[i - 2]) and i > 1:
+		if i + 1 < path.size() and path[i + 1] - path[i] == path[i] - path[i - 1]:
 			continue
 		if not _straight(last, path[i]):
-			last = path[i - 1]
-			bends.append(last)
-	if not _straight(last, end) and not path.is_empty():
-		bends.append(path[-1])
+			bends.append(visible)
+			last = visible
+		visible = path[i]
+	if not _straight(last, end):
+		bends.append(visible)
 
 
 func next(at: Vector2, end: Vector2) -> Vector2:
-	while cursor < bends.size() and at.distance_squared_to(bends[cursor]) < .876:
+	while cursor < bends.size():
+		var distance := at.distance_squared_to(bends[cursor])
+		if distance >= .876:
+			break
+		# Turn early on open ground, but stay on the path through a narrow gap.
+		var onward := bends[cursor + 1] if cursor + 1 < bends.size() else end
+		if distance > .106 and not _straight(at, onward, .124):
+			break
 		cursor += 1
 	return bends[cursor] if cursor < bends.size() else end
