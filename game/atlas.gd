@@ -2,12 +2,15 @@ extends RefCounted
 
 # Coordinates are in the same world units as the player's stride. The camera,
 # minimap, paths and collection routes all use this one survey of the islands.
-const BOUNDS := Vector2(115, 90)
+const Wilds = preload("res://game/wilds.gd")
+const BOUNDS := Wilds.BOUNDS
 const SPAWN := Vector2(0, 30)
 const STAGE := Vector2(0, -54)
 const CROSSING := Vector2(-8, 1.5)
 const POOL := Vector2(4.7, 7.8)
 const DISCOVERY_RADIUS := 6.5
+const SIGHTS := 6
+const TOTAL := SIGHTS + Wilds.FAMILIES
 const SITES := [
 	[
 		[Vector2(0, -8), "falls", "Saklı Şelale"],
@@ -79,6 +82,9 @@ const NOTES := {
 
 
 static func site(zone: int, sea: bool, id: int) -> Array:
+	if id >= SIGHTS:
+		var kind := Wilds.species(zone, sea, id - SIGHTS)
+		return [Wilds.clearing(zone, id - SIGHTS), "animal%d" % kind, Wilds.NAMES[kind]]
 	var data: Array = SITES[zone][id]
 	if sea:
 		var sea_site: Array = REEFS[(id + zone) % REEFS.size()]
@@ -98,7 +104,7 @@ static func roads(zone: int) -> Array:
 	var p := []
 	for s in SITES[zone]:
 		p.append(s[0])
-	return [
+	var routes := [
 		[SPAWN, Vector2(-4, 20), Vector2(-1, 12), p[0]],
 		[SPAWN, Vector2(25, 33), Vector2(51, 25), p[2], Vector2(75, -8), p[1], Vector2(29, -46), STAGE, p[5]],
 		[p[1], Vector2(36, -29), Vector2(17, -18), p[0], Vector2(-23, -7), Vector2(-49, -23), p[5]],
@@ -106,6 +112,16 @@ static func roads(zone: int) -> Array:
 		[p[2], Vector2(57, 44), p[3], Vector2(-38, 55), p[4]],
 		[Vector2(-21, 36), Vector2(-17, 25), Vector2(-8, 10), Vector2(-8, -7), Vector2(-17, -28), STAGE]
 	]
+	routes.append_array(Wilds.roads(zone))
+	# Connect the old trails to the foothills at the nearest pass.
+	for site in [p[1], p[2], p[3], p[4], p[5], STAGE]:
+		var nearest := Vector2.INF
+		for i in range(1, Wilds.PLACES, 2):
+			var q := Wilds.point(zone, i)
+			if site.distance_squared_to(q) < site.distance_squared_to(nearest):
+				nearest = q
+		routes.append([site, nearest])
+	return routes
 
 
 # A path gets the same gentle bends in the atlas and in the 3D world.

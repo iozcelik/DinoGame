@@ -2,16 +2,17 @@ extends RefCounted
 
 const Book = preload("res://game/catalog.gd")
 const Atlas = preload("res://game/atlas.gd")
+const Wilds = preload("res://game/wilds.gd")
 const STEPS := [
-	["flowers", "pals", "fly", "fossils", "gem"],
-	["stones", "bridge", "rainbow", "gem"],
-	["shells", "shoal", "pearl", "gem"],
-	["lights", "shrooms", "listen", "gem"],
-	["party", "invite", "river", "tree"]
+	["flowers", "tracks", "watch", "escort", "pals", "fly", "fossils", "gem"],
+	["stones", "tracks", "watch", "escort", "bridge", "rainbow", "gem"],
+	["shells", "tracks", "watch", "escort", "shoal", "pearl", "gem"],
+	["lights", "tracks", "watch", "escort", "shrooms", "listen", "gem"],
+	["party", "tracks", "watch", "escort", "invite", "river", "tree"]
 ]
 const PUZZLES := ["rainbow", "pearl", "listen", "fossils", "river"]
 const FOLLOW := ["pals", "shoal", "invite"]
-const ORDERED := ["bridge", "fly", "lights", "trial"]
+const ORDERED := ["bridge", "fly", "lights", "trial", "tracks", "watch", "escort"]
 const TRIALS := ["Yapraklara uzan", "Rüzgârda süzül", "Dibe dal", "Kokuyla iz bul", "Kütükleri it", "Akıntıyı aş"]
 const PROMPTS := [
 	"Yüksek dal düğmesine dokun",
@@ -35,7 +36,10 @@ const TASKS := {
 	"party": ["Renkli tüyleri bul", "air"],
 	"invite": ["Herkesi davet et", "land"],
 	"tree": ["Altın kristali al", "gem"],
-	"roam": ["Serbest keşif", "star"]
+	"roam": ["Serbest keşif", "star"],
+	"tracks": ["İzleri takip et", "track"],
+	"watch": ["Canlıları gözle", "binoculars"],
+	"escort": ["Yavruya yol göster", "family"]
 }
 const TRAIL := [Vector2(67, 26), Vector2(79, 6), Vector2(59, -26), Vector2(35, -40), Vector2(12, -48)]
 const FIREFLIES := [
@@ -72,6 +76,8 @@ var sequence := []
 var signs := []
 var level: int
 var yaw := 0.0
+var itinerary := []
+var stations := []
 
 
 func _init(data, resume_campaign := true):
@@ -97,6 +103,8 @@ func _init(data, resume_campaign := true):
 	yaw = record.get("yaw", 0.0)
 	if not is_finite(yaw):
 		yaw = 0
+	if Wilds.valid(record.get("itinerary")):
+		itinerary = record.itinerary.duplicate()
 	if record.get("puzzle") is Dictionary:
 		puzzle = record.puzzle.duplicate(true)
 	_setup()
@@ -122,11 +130,75 @@ func _shuffle(items: Array, rng: RandomNumberGenerator):
 		items[i] = value
 
 
+# Measure the ordinary story legs once, using the actual seed, clues and
+# difficulty. A fast glider has room for more passes than a slow sauropod.
+# The resulting list, not play time, is saved. Stopping or taking a detour
+# never changes the route, and switching species keeps all completed stops.
+func _plan():
+	var sketch = get_script().new(profile, false)
+	sketch.expedition_seed = expedition_seed
+	var p := SPAWN
+	var rejoin := Vector2.INF
+	var core := 0.
+	for i in STEPS[zone].size():
+		var key: String = STEPS[zone][i]
+		if key in Wilds.CHAPTERS or key in PUZZLES:
+			continue
+		sketch.phase = i
+		sketch.found.clear()
+		sketch._setup()
+		for j in sketch.count:
+			var id: int = sketch.nearest(p)
+			var q: Vector2 = sketch.points[id]
+			if i > 0 and not rejoin.is_finite():
+				rejoin = q
+			else:
+				core += p.distance_to(q)
+			sketch.take(id)
+			p = q
+	# Leave room for small turns, height changes and animal observations.
+	# Timings are calibrated with movement simulations, never a countdown.
+	var distance: float = Book.TRAVEL_SPEED[profile.friend] * [273., 275., 281.][level]
+	var direction := 1 if (expedition_seed + zone) % 2 == 0 else -1
+	itinerary = Wilds.plan(zone, at, rejoin, distance - core, direction)
+
+
+func passed(key: String) -> bool:
+	var index: int = STEPS[zone].find(key)
+	return index >= 0 and phase > index
+
+
+func on_trail() -> bool:
+	return step in Wilds.CHAPTERS
+
+
+func meeting(id: int) -> bool:
+	return step == "watch" or (step == "escort" and id == count - 1)
+
+
+func family(id: int) -> int:
+	return stations[id] / 2
+
+
+func family_species(id: int) -> int:
+	return Wilds.species(zone, habitat == Book.Habitat.SEA, family(id))
+
+
 func _setup():
 	step = STEPS[zone][phase]
 	var rng := RandomNumberGenerator.new()
-	rng.seed = expedition_seed * 673 + zone * 31 + phase * 7
+	# Preserve the positions and order of pre-existing story objectives.
+	var old_index := phase - Wilds.CHAPTERS.size() if phase > Wilds.CHAPTERS.size() else phase
+	rng.seed = expedition_seed * 673 + zone * 31 + old_index * 7
+	stations = []
 	match step:
+		"tracks", "watch", "escort":
+			if itinerary.is_empty():
+				_plan()
+			stations = Wilds.segment(itinerary, step)
+			points = []
+			for id in stations:
+				points.append(Wilds.point(zone, id))
 		"flowers", "stones", "shells", "party", "shrooms":
 			var amount: int = {"flowers": 5, "stones": 4, "shells": 5, "party": 5, "shrooms": 4}[step]
 			var map: Array = Atlas.SITES[zone]
@@ -144,9 +216,9 @@ func _setup():
 			)
 		"pals", "shoal", "invite":
 			var map: Array = Atlas.SITES[zone]
-			points = [map[3][0] + Vector2(3, 3), Vector2(-48, 41), Vector2(19, -22), Vector2(53, 21)].slice(
+			points = ([map[3][0] + Vector2(3, 3), Vector2(-48, 41), Vector2(19, -22), Vector2(53, 21)].slice(
 				0, 4 if step == "invite" or expert else 3
-			)
+			))
 		"fly":
 			points = TRAIL.duplicate()
 		"lights":
@@ -162,7 +234,12 @@ func _setup():
 		if step in SEARCH and not guided:
 			var spread := 1.8 if expert else 1.12
 			p += Vector2(rng.randf_range(-spread, spread), rng.randf_range(-spread, spread))
-		if guided and step not in ["bridge", "gem", "tree"] and (i > 0 or step in FOLLOW or step == "fly"):
+		if (
+			guided
+			and not on_trail()
+			and step not in ["bridge", "gem", "tree"]
+			and (i > 0 or step in FOLLOW or step == "fly")
+		):
 			# Shorter walks for little explorers. Free exploration still spans the whole island.
 			p = SPAWN.lerp(p, .53)
 		points[i] = Atlas.limit(p)
@@ -172,6 +249,18 @@ func _setup():
 	_shuffle(signs, rng)
 	if searching():
 		_shuffle(sequence, rng)
+		if phase == 0 and expert:
+			# Avoid repeated full crossings in the same search. Keep the
+			# shuffled clues and the more demanding heights on this tier.
+			for attempt in 14:
+				var p := SPAWN
+				var length := 0.
+				for id in sequence:
+					length += p.distance_to(points[id])
+					p = points[id]
+				if length <= 476.:
+					break
+				_shuffle(sequence, rng)
 		# Put the first sample within sight for a child's first expedition.
 		if phase == 0 and not expert:
 			# Follow a circuit on the large islands instead of criss-crossing them.
@@ -225,7 +314,9 @@ func nearest(from: Vector2) -> int:
 # Clearance is measured from the terrain for runners, from glide level for
 # flyers and from the surface for swimmers. The signs are independent of tint.
 func elevated(id: int) -> bool:
-	if id < 0 or guided or step in ["gem", "tree", "roam", "trial"]:
+	if id < 0 or guided or meeting(id) or step in ["gem", "tree", "roam", "trial"]:
+		return false
+	if step == "tracks" and habitat == Book.Habitat.LAND:
 		return false
 	if step == "bridge":
 		return habitat == Book.Habitat.AIR and (id == 1 or id == 4)
@@ -240,7 +331,7 @@ func elevated(id: int) -> bool:
 
 
 func correct_height(id: int, lift: float) -> bool:
-	if guided:
+	if guided or meeting(id):
 		return true
 	if elevated(id):
 		match habitat:
@@ -296,6 +387,7 @@ func save():
 		"at": at,
 		"found": found.duplicate(),
 		"seed": expedition_seed,
+		"itinerary": itinerary.duplicate(),
 		"yaw": yaw,
 		"puzzle": puzzle.duplicate(true)
 	}
@@ -329,6 +421,7 @@ func roam():
 
 
 const AERIAL := {
+	"tracks": ["Tüyleri takip et", "air"],
 	"flowers": ["Tohumları bul", "leaf"],
 	"stones": ["Tüyleri topla", "air"],
 	"bridge": ["Rüzgârı izle", "air"],
@@ -336,6 +429,7 @@ const AERIAL := {
 	"shrooms": ["Güveleri bul", "twinkle"]
 }
 const MARINE := {
+	"tracks": ["Köpükleri takip et", "sea"],
 	"flowers": ["Mercanları bul", "sea"],
 	"fly": ["Vatozu izle", "sea"],
 	"lights": ["Denizanalarını izle", "twinkle"],

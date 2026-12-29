@@ -10,7 +10,7 @@ const Kind = Book.Friend
 const Biome = Book.Habitat
 const Atlas = preload("res://game/atlas.gd")
 const BOUNDS = Atlas.BOUNDS
-const TRAVEL_SPEED := [5.19, 10.48, 7.63, 7.34, 5.65, 8.53]
+const TRAVEL_SPEED := Book.TRAVEL_SPEED
 const CAMERA_ARM := Vector3(0, 2.377, 11.97)
 const GOAL_TINT := Color("ffdb3c")
 
@@ -68,6 +68,7 @@ var detour_time := 0.
 var scent := []
 var push_feedback := 0.
 var survey_time := 0.
+var journey := preload("res://game/journey.gd").new()
 
 
 func setup(controller, free_play := false, outing := false):
@@ -174,12 +175,14 @@ func show_path() -> bool:
 
 
 func orbit(delta: Vector2):
+	journey.looking = false
 	route.yaw = wrapf(route.yaw - delta.x * 0.0064, -PI, PI)
 	camera_pitch = clampf(camera_pitch - delta.y * 0.004, -0.097, 0.41)
 	_camera(true)
 
 
 func recenter():
+	journey.looking = false
 	route.yaw = 0.0
 	camera_pitch = 0
 	_camera(true)
@@ -208,20 +211,20 @@ func _restore():
 			previous._setup()
 			for i in previous.count:
 				_bloom(previous.points[i], i, false)
-		if route.phase > 1:
+		if route.passed("pals"):
 			for i in 4 if route.expert else 3:
 				_add_follower(i)
 	if route.zone == Book.Island.FESTIVAL:
 		if route.phase > 0:
 			for i in 5 + route.level:
 				_festival_feather(i)
-		if route.phase > 1:
+		if route.passed("invite"):
 			for i in 4:
 				_add_follower(i)
-	if route.zone == Book.Island.REEF and route.phase > 1:
+	if route.zone == Book.Island.REEF and route.passed("shoal"):
 		for i in 4 if route.expert else 3:
 			_add_follower(i)
-	if route.zone == Book.Island.MOUNTAINS and route.phase > 1:
+	if route.zone == Book.Island.MOUNTAINS and route.passed("bridge"):
 		for p in Route.BRIDGE:
 			_plank(p)
 	for id in route.found:
@@ -305,6 +308,7 @@ func spawn_goals():
 	wrong = 0
 	last_call = ""
 	cue = ""
+	journey.prepare(self)
 	if route.zone == Book.Island.VALLEY and route.step in ["gem", "roam"] and route.phase > 0 and not garden_open:
 		_garden()
 	if route.step == "roam" or route.step in Route.PUZZLES:
@@ -331,6 +335,8 @@ func _spawn_goal(id: int):
 	var airborne: bool = route.habitat == Biome.AIR
 	var underwater: bool = route.habitat == Biome.SEA
 	match route.step:
+		"tracks", "watch", "escort":
+			item = journey.marker(handle, self, id)
 		"trial":
 			item = trial.model(handle, self)
 			trial.animate(self, item, 0.)
@@ -406,12 +412,12 @@ func _spawn_goal(id: int):
 	if route.elevated(id) and route.habitat == Biome.LAND:
 		var ledge := Props.make(handle, "rock", Vector3.DOWN * 0.85, Color("92775c"), 1.37)
 		ledge.scale.y = 1.46
-	if not trial and (route.habitat == Biome.LAND or route.elevated(id)):
+	if not trial and not route.meeting(id) and (route.habitat == Biome.LAND or route.elevated(id)):
 		Props.make(handle, "shade", Vector3.UP * (0.063 - goal_height(id)), Color.WHITE, 1.1)
 	var hoop := Props.make(handle, "ring", Vector3.UP * 0.095, Color("fffcad"), 1.067)
 	hoop.name = "Circle"
-	hoop.visible = not trial and (route.guided or not route.searching())
-	hoop.scale = Vector3.ONE * 0.9
+	hoop.visible = not trial and not route.meeting(id) and (route.guided or not route.searching())
+	hoop.scale = Vector3.ONE * .9
 	goals[id] = handle
 
 
@@ -435,6 +441,7 @@ func _process(dt: float):
 	_move(dt)
 	_position_actor()
 	_discover(dt)
+	journey.motion(self, dt)
 	_camera(false, dt)
 	_follow(dt)
 	_particles(dt)
@@ -462,6 +469,7 @@ func _move(dt: float):
 	if keys != Vector2.ZERO:
 		dir = keys.normalized()
 	if dir.length() > 0.12:
+		journey.looking = false
 		dir = dir.rotated(-route.yaw)
 		walking = false
 	elif walking:
@@ -478,7 +486,7 @@ func _move(dt: float):
 		if route.zone == Book.Island.MOUNTAINS and Atlas.bridge_distance(at) < 1.:
 			var on_deck: bool = (
 				(
-					route.phase > 1
+					route.passed("bridge")
 					or (route.step == "bridge" and route.found.size() > 0 and at.y > 9.0 - route.found.size() * 3.0)
 				)
 				and absf(at.x + 8) < 1.6
@@ -588,19 +596,28 @@ func cancel_track():
 
 
 func track(id: int, walk := true):
-	if id < 0 or id >= 6:
+	if id < 0 or id >= Atlas.TOTAL:
 		cancel_track()
 		return
 	tracked = id
 	tracking_point = site(id)[0]
 	if walk:
-		walk_to(tracking_point)
+		walk_to_site()
+
+
+func walk_to_site():
+	var family := tracked >= Atlas.SIGHTS
+	var point := tracking_point
+	if family:
+		point += (at - point).normalized() * 7.38
+	journey.aim(tracking_point, family, family)
+	walk_to(point)
 
 
 func select_nearest():
 	var nearest := -1
 	var best := INF
-	for id in 6:
+	for id in Atlas.TOTAL:
 		var d := at.distance_squared_to(site(id)[0])
 		if d < best and not app.profile.seen(route.zone, id):
 			nearest = id
@@ -616,13 +633,24 @@ func travel_to(id: int) -> bool:
 		return false
 	rest()
 	cancel_track()
-	at = ground.trails.safe(Atlas.SPAWN if id == -1 else site(id)[0])
+	var arrival: Vector2 = Atlas.SPAWN if id == -1 else site(id)[0]
+	if id >= Atlas.SIGHTS:
+		arrival.y += 8.18
+	at = ground.trails.safe(arrival)
+	journey.shoulder = 0.
+	journey.overlook = 0.
 	lift = 0.
 	hop = 0.
 	route.at = at
 	survey_time = 0.
 	route.yaw = 0.
 	camera_pitch = 0.
+	journey.place_beside(self)
+	journey.notice = 0.
+	site_time = 0.
+	if id >= Atlas.SIGHTS:
+		journey.aim(site(id)[0], true, true)
+		journey.identify(self, ground.reserve.groups[id - Atlas.SIGHTS].kind, false)
 	actor.rotation.y = 1.24
 	_position_actor()
 	for follower in followers:
@@ -634,15 +662,24 @@ func travel_to(id: int) -> bool:
 
 
 func _discover(dt: float):
-	if tracking() and at.distance_to(tracking_point) < (Atlas.DISCOVERY_RADIUS if tracked >= 0 else 1.36):
+	var reach := 10. if tracked >= Atlas.SIGHTS else (Atlas.DISCOVERY_RADIUS if tracked >= 0 else 1.36)
+	if tracking() and at.distance_to(tracking_point) < reach:
 		cancel_track()
 	survey_time -= dt
 	if survey_time > 0.:
 		return
 	survey_time = .179
-	for id in 6:
+	for id in Atlas.TOTAL:
 		if app.profile.seen(route.zone, id):
 			continue
+		if id >= Atlas.SIGHTS:
+			if at.distance_squared_to(ground.reserve.groups[id - Atlas.SIGHTS].center) > 144.:
+				continue
+			if hint >= 0 and route.meeting(hint) and route.family(hint) == id - Atlas.SIGHTS:
+				continue
+			app.profile.discover(route.zone, id)
+			journey.identify(self, ground.reserve.groups[id - Atlas.SIGHTS].kind, route.step == "roam")
+			break
 		if at.distance_to(site(id)[0]) > Atlas.DISCOVERY_RADIUS:
 			continue
 		site_id = id
@@ -660,15 +697,17 @@ func _camera(immediate: bool, dt := 0.0):
 		y += .369
 	if route.habitat != Biome.LAND:
 		y += lift * 0.56
-	var offset := Vector3(0, 0, -2.417)
+	var offset := Vector3(2.31 * journey.shoulder, 0, -2.417)
 	var draw_back := 1.0
 	if get_viewport().get_visible_rect().size.aspect() < 1.45:
 		draw_back = 1.127
 	if dance_mode:
 		offset.z = -1.238
 		draw_back = 0.967
-	var focus := _v3(at, y) + offset.rotated(Vector3.UP, route.yaw)
-	var arm := CAMERA_ARM.rotated(Vector3.RIGHT, -camera_pitch).rotated(Vector3.UP, route.yaw)
+	var focus := _v3(at, y - journey.overlook * 2.33) + offset.rotated(Vector3.UP, route.yaw)
+	var pitch := camera_pitch + .513 * journey.overlook + .052 * journey.shoulder
+	var arm := CAMERA_ARM.rotated(Vector3.RIGHT, -pitch).rotated(Vector3.UP, route.yaw)
+	draw_back += journey.overlook * .618 - .074 * journey.shoulder
 	if not app.profile.reduced_motion:
 		draw_back += (.284 if actor.kind == Kind.KANAT else .071) * skill.strength()
 	var next := focus + arm * draw_back
@@ -699,7 +738,9 @@ func _animate_goals():
 	for i in goals:
 		var anchor: Node3D = goals[i]
 		var obj := anchor.get_node("Goal") as Node3D
-		anchor.position = _surface(goal_at(i)) if anchor.has_meta("seafloor") else _v3(goal_at(i), goal_height(i))
+		anchor.position = (_surface(goal_at(i)) if anchor.has_meta("seafloor") else _v3(goal_at(i), goal_height(i)))
+		if route.meeting(i) or (route.step == "tracks" and route.habitat == Biome.LAND):
+			continue
 		if trial:
 			trial.animate(self, obj, 0. if still else elapsed)
 			continue
@@ -720,7 +761,7 @@ func _animate_goals():
 func _update_guide():
 	hint = route.nearest(at)
 	var active := tracking() or (hint >= 0 and show_path())
-	marker.visible = active
+	marker.visible = active and (tracking() or not route.meeting(hint))
 	for light in guide:
 		light.hide()
 	for mote in scent:
@@ -773,7 +814,7 @@ func _cue():
 	elif at.distance_to(goal_at(hint)) < collection_radius() + 1.13 and not at_height():
 		cue = ["stepup", "soar", "dive"][route.habitat] if route.elevated(hint) else "relax"
 	elif observing() and at.distance_to(goal_at(hint)) <= collection_radius():
-		cue = "observe"
+		cue = "gather" if route.step == "escort" else "observe"
 	elif wrong > 0:
 		cue = "look"
 	if not cue.is_empty() and cue != last_call and cue_delay <= 0:
@@ -802,7 +843,10 @@ func tap(screen: Vector2):
 			distance = d
 	if best >= 0:
 		tap_goal(best)
+	elif journey.inspect_animal(self, screen):
+		return
 	else:
+		journey.looking = false
 		var from := camera.project_ray_origin(screen)
 		var dir := camera.project_ray_normal(screen)
 		# An upward tap on a ridge or the sky means 'go that way'. A horizontal
@@ -824,12 +868,17 @@ func tap_goal(id: int):
 	if not route.available(id):
 		wrong = 1.93
 		return
+	cancel_track()
 	var point := goal_at(id)
+	if route.on_trail():
+		journey.aim(point, route.meeting(id), route.step == "watch")
+	else:
+		journey.looking = false
 	if observing():
 		if at.distance_to(point) <= collection_radius():
 			walking = false
 			return
-		point += (at - point).normalized() * 1.88
+		point += (at - point).normalized() * (7.38 if route.meeting(id) else 1.88)
 	walk_to(point)
 
 
@@ -902,7 +951,7 @@ func scan_path():
 
 
 func observing() -> bool:
-	return not route.guided and route.step in Route.FOLLOW
+	return (hint >= 0 and route.meeting(hint)) or (not route.guided and route.step in Route.FOLLOW)
 
 
 func collection_radius() -> float:
@@ -912,8 +961,12 @@ func collection_radius() -> float:
 		if actor.kind == Kind.MAVIS:
 			return 3.8
 		return (2.22 if not route.expert else 1.719) + skill.range_bonus()
+	if hint >= 0 and route.meeting(hint):
+		return [12., 10.77, 9.3][route.level]
 	if observing():
 		return 3.68 if route.expert else 4.05
+	if route.on_trail():
+		return [3.17, 2.22, 1.57][route.level] + skill.range_bonus()
 	return (4.12 if route.guided and power > .446 else route.reach()) + skill.range_bonus()
 
 
@@ -940,8 +993,16 @@ func _check_pickup(dt: float):
 			return
 	if not route.take(hint):
 		return
+	if route.meeting(hint):
+		var kind: int = route.family_species(hint)
+		app.profile.discover(route.zone, Atlas.SIGHTS + route.family(hint))
+		if route.step == "escort" and route.habitat == Biome.AIR:
+			kind = Kind.KANAT
+		journey.identify(self, kind, not route.complete_step())
 	trust = 0.0
 	var id := hint
+	if not route.meeting(id):
+		journey.looking = false
 	scan = 0.0
 	wrong = 0.0
 	_burst(goals[id].position + Vector3.UP * 0.895, 14)
@@ -975,9 +1036,10 @@ func next_task():
 	if route.step in ["gem", "tree"]:
 		app.victory()
 		return
+	var reunited: bool = route.step == "escort"
 	route.advance()
 	spawn_goals()
-	app.task()
+	app.task(reunited)
 
 
 func _burst(point: Vector3, count: int):
@@ -1047,6 +1109,7 @@ func dance_note(index: int):
 
 
 func rest():
+	journey.looking = false
 	velocity = Vector2.ZERO
 	axis = Vector2.ZERO
 	rising = false

@@ -335,9 +335,17 @@ func _journal():
 func _visit():
 	cover(ISLANDS)
 	var dance: bool = tab == Book.Island.FESTIVAL and profile.gems[tab]
-	_dialog(Book.NAMES[tab], 598 if dance else 520)
+	_dialog(Book.NAMES[tab], 660 if dance else 582)
 	var again: bool = profile.checkpoints.has(tab)
 	var here := size / 2 + Vector2(0, -39 if dance else 0)
+	var chapter := "Hikâye   ·   Yaklaşık 5 dakika"
+	if again:
+		var steps = preload("res://game/route.gd").STEPS[tab]
+		var index: int = steps.find(profile.checkpoints[tab].get("step", ""))
+		chapter = (
+			"Hikâye   ·   Aşama %d / %d" % [index + 1, steps.size()] if index >= 0 else "Kaldığın yerden devam et"
+		)
+	label(chapter, here - Vector2(0, 162), 24, TEAL, 0, self, FontBold)
 	pill(
 		"Devam et" if again else ("Tekrar oyna" if profile.gems[tab] else "Göreve başla"),
 		"play",
@@ -360,7 +368,10 @@ func _visit():
 		pill(
 			"Dans et", "music", here + Vector2(0, 232), Vector2(466, 81), app.depart.bind(tab, "dance"), Color("c4dad9")
 		)
-	circle("close", here + Vector2(318, -219), app.back, PAPER, 69)
+	var help := here + Vector2(0, 328 if dance else 228)
+	glyph("binoculars", help - Vector2(236, 0), 38, TEAL)
+	label("Haritadaki dürbünler aileleri gösterir.", help + Vector2(27, 0), 23, TEAL, 0, self, FontBold)
+	circle("close", here + Vector2(311, -244), app.back, PAPER, 69)
 
 
 func _loading():

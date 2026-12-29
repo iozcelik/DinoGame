@@ -3,7 +3,8 @@ extends RefCounted
 # Walking routes and manual movement share obstacle circles. Logs are left
 # out of this grid deliberately – a player still has to jump or push them.
 const Atlas = preload("res://game/atlas.gd")
-const REGION := Rect2i(-115, -90, 231, 181)
+const EDGE := Vector2i(Atlas.BOUNDS)
+const REGION := Rect2i(-EDGE, 2 * EDGE + Vector2i.ONE)
 var grid := AStarGrid2D.new()
 var obstacles := {}
 var loaded := false
@@ -42,11 +43,12 @@ func _map():
 					if REGION.has_point(Vector2i(x, y)) and p.distance_squared_to(Vector2(x, y)) < d * d:
 						grid.set_point_solid(Vector2i(x, y))
 	# Fill only the parts of each row outside the playable ellipse.
-	for j in range(-90, 91):
-		var edge := floori(115. * sqrt(maxf(0., .98 * .98 - (j / 90.) * (j / 90.))))
-		if edge < 115:
-			grid.fill_solid_region(Rect2i(-115, j, 115 - edge, 1))
-			grid.fill_solid_region(Rect2i(edge + 1, j, 115 - edge, 1))
+	for j in range(-EDGE.y, EDGE.y + 1):
+		var y := j / Atlas.BOUNDS.y
+		var edge := floori(EDGE.x * sqrt(maxf(0., .98 * .98 - y * y)))
+		if edge < EDGE.x:
+			grid.fill_solid_region(Rect2i(-EDGE.x, j, EDGE.x - edge, 1))
+			grid.fill_solid_region(Rect2i(edge + 1, j, EDGE.x - edge, 1))
 	loaded = true
 
 

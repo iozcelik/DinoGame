@@ -1,6 +1,8 @@
 extends "res://game/ui.gd"
 
 const Route = preload("res://game/route.gd")
+const Atlas = preload("res://game/atlas.gd")
+const Wilds = preload("res://game/wilds.gd")
 const Book = preload("res://game/catalog.gd")
 const NONE := -99
 const MOUSE := -1
@@ -43,6 +45,11 @@ var sign_icon: Control
 var sign_height: Control
 var marks := {}
 var trial_pin: Panel
+var trail_pin: Panel
+var wildlife_card: Button
+var animal_name: Label
+var animal_fact: Label
+var last_seen := -1
 var hint_panel: Panel
 var hint_label: Label
 var charge: Panel
@@ -57,6 +64,7 @@ const INSTRUCTIONS := {
 	"relax": "Oku bırak",
 	"look": "Simgelere tekrar bak",
 	"observe": "Yakınında dur, sana alışsın",
+	"gather": "Ailesi burada! Yanlarında dur",
 	"trail": "Kütüğü aşmak için oka dokun"
 }
 
@@ -85,6 +93,8 @@ func display(controller):
 		counter = label("", Vector2(width - 58, 37), 27, Color.WHITE, 0, banner)
 		if route.searching():
 			_clue()
+		elif route.on_trail():
+			_trail(task)
 		elif game.trial:
 			var symbol: String = ["leaf", "air", "scallop", "track", "push", "sea"][game.actor.kind]
 			trial_pin = _pad(Vector2.ZERO, 66, INK)
@@ -98,7 +108,7 @@ func display(controller):
 	var map_button := button(Vector2(size.x - 308, 67), Vector2(147, 74), app.open_survey, GLASS)
 	map_button.name = "FieldMap"
 	glyph("map", Vector2(35, 37), 43, HONEY, map_button)
-	map_count = label("0/6", Vector2(98, 37), 25, PAPER, 0, map_button)
+	map_count = label("0/22", Vector2(98, 37), 25, PAPER, 0, map_button)
 	compass = circle("", Vector2(size.x - 171, 67), game.recenter, GLASS, 77)
 	needle = glyph("compass", Vector2.ONE * 38.5, 58, PAPER, compass)
 	stick_center = Vector2(156, size.y - 153)
@@ -132,8 +142,11 @@ func display(controller):
 	charge.hide()
 	guide_countdown = label("", star_center, 34, Color.WHITE, 5)
 	guide_countdown.hide()
-	tip = label(Book.NAMES[route.zone], Vector2(size.x * .5, size.y - 83), 43, PAPER, 4, self, Display)
-	tip.visible = route.phase == 0 and route.found.is_empty()
+	var heading: String = Book.NAMES[route.zone]
+	if route.on_trail():
+		heading = Wilds.THEMES[route.zone][Wilds.CHAPTERS.find(route.step)]
+	tip = label(heading, Vector2(size.x * .5, size.y - 83), 43, PAPER, 4, self, Display)
+	tip.visible = (route.phase == 0 or route.on_trail()) and route.found.is_empty()
 	hint_panel = panel(Vector2(size.x * 0.5, size.y - 55), Vector2(533, 54), Color("112f34df"), 27, 0)
 	hint_label = label("", Vector2.ZERO, 25, Color.WHITE, 0, hint_panel)
 	hint_label.size = hint_panel.size
@@ -151,7 +164,81 @@ func display(controller):
 	glyph("pin", Vector2(45, 37), 43, HONEY, site_notice)
 	site_text = label("", Vector2(285, 37), 25, PAPER, 0, site_notice)
 	site_notice.hide()
+	wildlife_card = button(Vector2(size.x * .5, 166), Vector2(664, 100), _hear_fact, GLASS)
+	wildlife_card.name = "Wildlife"
+	glyph("sound", Vector2(46, 50), 42, HONEY, wildlife_card)
+	animal_name = label("", Vector2.ZERO, 26, HONEY, 0, wildlife_card)
+	animal_name.size = Vector2(551, 36)
+	animal_name.position = Vector2(74, 7)
+	animal_fact = paragraph("", Vector2(350, 67), Vector2(558, 55), 20, wildlife_card)
+	animal_fact.add_theme_color_override("font_color", PAPER)
+	wildlife_card.hide()
 	_process(0.0)
+
+
+func _hear_fact():
+	game.journey.identify(game, last_seen)
+
+
+func _trail(task: Array):
+	var frame := panel(Vector2(763, 67), Vector2(262, 74), GLASS, 19, 3)
+	var chapter: int = Wilds.CHAPTERS.find(game.route.step)
+	panel(Vector2(131, 37), Vector2(169, 5), Color("829485"), 3, 0, frame)
+	for i in 3:
+		var current := i == chapter
+		var base := panel(
+			Vector2(48 + i * 83, 37),
+			Vector2.ONE * 56,
+			HONEY if current else (JADE if i < chapter else TEAL),
+			28,
+			0,
+			frame
+		)
+		var key: String = ["track", "binoculars", "family"][i]
+		glyph("check" if i < chapter else key, Vector2.ONE * 28, 38, INK if i <= chapter else PAPER, base)
+	trail_pin = _pad(Vector2.ZERO, 70, GLASS)
+	glyph(task[1], Vector2.ONE * 35, 43, HONEY, trail_pin)
+	glyph("down", Vector2(35, 84), 31, HONEY, trail_pin)
+	trail_pin.hide()
+
+
+func _project_trail():
+	trail_pin.hide()
+	marks.clear()
+	var id: int = game.hint
+	if id < 0 or not game.goals.has(id) or game.tracking() or game.trust > 0.:
+		return
+	var distance: float = game.at.distance_to(game.goal_at(id))
+	if distance > 26.:
+		return
+	var point: Vector3 = game.goal_center(id)
+	if game.camera.is_position_behind(point):
+		return
+	var anchor: Vector2 = game.camera.unproject_position(point)
+	var top := _top_limit()
+	var pos := anchor - Vector2(0, 78)
+	if pos.y < top and anchor.y > 59:
+		pos.y = top
+	if not Rect2(Vector2(75, top), size - Vector2(150, top + 98)).has_point(pos):
+		return
+	for center in [jump_center, star_center, skill_center, stick_center]:
+		if pos.distance_to(center) < (167. if center == stick_center else 124.):
+			return
+	trail_pin.position = pos - trail_pin.size * .5
+	trail_pin.show()
+	marks[id] = trail_pin
+
+
+func _top_limit() -> float:
+	if wildlife_card.visible:
+		return 263.
+	if (
+		navigation.visible
+		or site_notice.visible
+		or (game.route.step == "roam" and game.route.zone == Book.Island.FESTIVAL)
+	):
+		return 239.
+	return 149.
 
 
 func _clue():
@@ -186,7 +273,7 @@ func _project_trial():
 		return
 	var projected: Vector2 = game.camera.unproject_position(target)
 	var pos := projected - Vector2(0, 71)
-	var top := 239. if site_notice.visible else 149.
+	var top := _top_limit()
 	if pos.y < top and projected.y > top - 68.:
 		pos.y = top
 	if not Rect2(Vector2(79, top), size - Vector2(158, top + 127)).has_point(pos):
@@ -200,6 +287,9 @@ func _project_trial():
 
 
 func _project_marks():
+	if is_instance_valid(trail_pin):
+		_project_trail()
+		return
 	if is_instance_valid(trial_pin):
 		_project_trial()
 		return
@@ -263,8 +353,18 @@ func _project_marks():
 func _instruction():
 	var text: String = INSTRUCTIONS.get(game.cue, "")
 	if game.trial and text.is_empty() and game.skill.remaining <= 0.:
-		text = "Yeteneğin yenileniyor" if game.skill.recharge > 0. else Route.PROMPTS[game.actor.kind]
-	patience.visible = game.cue == "observe"
+		text = ("Yeteneğin yenileniyor" if game.skill.recharge > 0. else Route.PROMPTS[game.actor.kind])
+	if game.route.on_trail() and game.hint >= 0 and text.is_empty():
+		var d: float = game.at.distance_to(game.goal_at(game.hint))
+		if game.route.meeting(game.hint) and d < 29.:
+			text = ("Dürbüne yaklaş ve dur" if game.route.step == "watch" else "Ailesinin yanında dur")
+		elif game.idle > 3. and d > 26.:
+			text = "Yola çıkmak için sarı oka dokun"
+		elif game.route.elevated(game.hint) and d < 10.:
+			text = ["Sıçramak için oka dokun", "Yükselmek için oka basılı tut", "Dalmak için oka basılı tut"][
+				game.route.habitat
+			]
+	patience.visible = game.cue in ["observe", "gather"]
 	if patience.visible:
 		calm_bar.size.x = maxf(1, 274 * game.trust)
 	if game.push_feedback > 0.:
@@ -281,6 +381,13 @@ func _instruction():
 	elif text.is_empty() and not game.route.guided and game.route.step != "roam":
 		if game.scan > 0:
 			text = "İzleri takip et"
+		elif (
+			game.hint >= 0
+			and game.idle > 4.
+			and not game.route.expert
+			and game.at.distance_to(game.goal_at(game.hint)) > 32.
+		):
+			text = "Yaklaşmak için sarı oka dokun"
 		elif game.idle > 7.0 and game.cooldown <= 0.0:
 			text = "İpucu için yıldıza dokun"
 		elif game.tutorial and timer > 2.9 and timer < 7.0:
@@ -327,6 +434,8 @@ func progress():
 func _prompt():
 	if not game.cue.is_empty():
 		app.audio.say(game.cue)
+	elif game.route.on_trail():
+		app.audio.say(game.route.task_voice())
 	elif game.observing():
 		app.audio.say("meet")
 	elif game.route.searching():
@@ -339,12 +448,13 @@ func _prompt():
 
 func _stop_tracking():
 	game.cancel_track()
+	game.journey.looking = false
 	game.walking = false
 
 
 func _badges():
 	var state = game.skill
-	map_count.text = "%d/6" % app.profile.visited(game.route.zone)
+	map_count.text = "%d/%d" % [app.profile.visited(game.route.zone), Atlas.TOTAL]
 	skill_clock.visible = state.recharge > 0. and state.remaining <= 0.
 	skill_button.modulate = Color("697772") if skill_clock.visible else Color.WHITE
 	skill_icon.visible = not skill_clock.visible
@@ -359,12 +469,18 @@ func _badges():
 		skill_clock.text = str(ceili(state.recharge))
 		skill_clock.position = skill_center - skill_clock.size * .5
 	skill_button.scale = Vector2.ONE * (.926 if state.remaining > 0. else 1.)
-	site_notice.visible = game.site_time > 0.
+	var sight: int = game.journey.sighting
+	wildlife_card.visible = sight >= 0 and game.journey.notice > 0.
+	if wildlife_card.visible and sight != last_seen:
+		last_seen = sight
+		animal_name.text = Wilds.NAMES[sight]
+		animal_fact.text = Wilds.DETAILS[sight]
+	site_notice.visible = game.site_time > 0. and not wildlife_card.visible
 	if site_notice.visible:
 		site_text.text = "Yeni keşif  ·  " + game.site(game.site_id)[2]
 		site_text.size = Vector2(457, 68)
 		site_text.position = Vector2(67, 2)
-	navigation.visible = game.tracking() and not site_notice.visible
+	navigation.visible = game.tracking() and not site_notice.visible and not wildlife_card.visible
 	if navigation.visible:
 		var where: String = game.site(game.tracked)[2] if game.tracked >= 0 else "Başlangıç"
 		destination.text = "%s  ·  %d m" % [where, roundi(game.at.distance_to(game.tracking_point))]
@@ -394,8 +510,10 @@ func _process(dt):
 	# Give an approximate bearing on long journeys. Close up, the child
 	# still looks for the sign or uses the animal's ability.
 	var distant := false
-	if game.hint >= 0 and (not game.route.expert or game.trial):
-		distant = game.at.distance_to(game.goal_at(game.hint)) > 32.
+	if game.hint >= 0 and (not game.route.expert or game.trial or game.route.on_trail()):
+		distant = game.route.on_trail() or game.at.distance_to(game.goal_at(game.hint)) > 32.
+	if is_instance_valid(trail_pin) and (trail_pin.visible or game.trust > 0.):
+		return
 	if is_instance_valid(trial_pin) and trial_pin.visible:
 		return
 	if (game.hint < 0 or not (game.show_path() or distant)) and not game.tracking():
@@ -412,18 +530,10 @@ func _process(dt):
 		point = game.goal_at(game.hint)
 	var distance: float = game.at.distance_to(point)
 	arrow_distance.text = "%d m" % roundi(distance)
-	arrow_distance.visible = distance > 8. and (game.show_path() or game.tracking())
+	arrow_distance.visible = (distance > 8. and (game.show_path() or game.tracking() or game.route.on_trail()))
 	arrow_distance.size = Vector2(121, 28)
 	arrow_distance.position = Vector2(-26.5, 68.)
-	var top := (
-		239.
-		if (
-			navigation.visible
-			or site_notice.visible
-			or (game.route.step == "roam" and game.route.zone == Book.Island.FESTIVAL)
-		)
-		else 149.
-	)
+	var top := _top_limit()
 	var safe := Rect2(Vector2(85, top), size - Vector2(170, top + 136.))
 
 	var covered := (
@@ -432,7 +542,12 @@ func _process(dt):
 		or stage.distance_to(skill_center) < 117
 		or stage.distance_to(jump_center) < 130
 	)
-	if not safe.has_point(stage) or covered or distance > 22. or (game.trial and distance > 4. and not game.tracking()):
+	if (
+		not safe.has_point(stage)
+		or covered
+		or distance > 22.
+		or ((game.trial or game.route.on_trail()) and distance > 4. and not game.tracking())
+	):
 		var direction: Vector2 = (stage - safe.get_center()).normalized()
 		if distance > 22.:
 			direction = (point - game.at).rotated(game.route.yaw).normalized()
@@ -513,8 +628,8 @@ func _pointer(id: int, pos: Vector2, down: bool, canceled := false) -> bool:
 		arrow.visible and pos.distance_to(arrow.position + arrow.size / 2) < 53 and (game.hint >= 0 or game.tracking())
 	):
 		if game.tracking():
-			game.walk_to(game.tracking_point)
-		elif game.route.guided or game.trial:
+			game.walk_to_site()
+		elif game.route.guided or game.trial or game.route.on_trail:
 			game.tap_goal(game.hint)
 		else:
 			game.last_call = ""
@@ -524,6 +639,7 @@ func _pointer(id: int, pos: Vector2, down: bool, canceled := false) -> bool:
 		or (game.route.step == "roam" and pos.y < 198)
 		or (navigation.visible and navigation.get_global_rect().has_point(pos))
 		or (site_notice.visible and site_notice.get_global_rect().has_point(pos))
+		or (wildlife_card.visible and wildlife_card.get_global_rect().has_point(pos))
 	):
 		return false
 	elif camera_finger == NONE:

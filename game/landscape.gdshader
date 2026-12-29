@@ -45,8 +45,9 @@ void fragment(){
         float fade = smoothstep(far_clip*.815,far_clip,d);
         if(d < focus_distance*.975){
             vec2 mask = (SCREEN_UV - vec2(.5,.544))*vec2(1.27,1.);
-            float middle = 1.-smoothstep(.18,.52,length(mask));
-            fade = max(fade,(1.-smoothstep(.65,.977,d/focus_distance))*middle);
+            float middle = 1.-smoothstep(.32,.66,length(mask));
+            float close = 1. - smoothstep(.33,.68,d/focus_distance);
+            fade = max(fade,max(close,(1.-smoothstep(.69,.977,d/focus_distance))*middle));
         }
         if(fade > .0 && fade > fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(.06711,.005837))))) discard;
     }

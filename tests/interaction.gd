@@ -4,6 +4,8 @@ extends SceneTree
 const Scene = preload("res://main.tscn")
 const Profile = preload("res://game/profile.gd")
 const Route = preload("res://game/route.gd")
+const Atlas = preload("res://game/atlas.gd")
+const Wilds = preload("res://game/wilds.gd")
 const Menu = preload("res://game/menus.gd")
 
 var game
@@ -219,6 +221,9 @@ func _run():
 	game.go("map")
 	await process_frame
 	check(game.profile.checkpoints[0].found == [first], "progress kept")
+	await _animal_map()
+	if failed:
+		return
 	game.profile.set_difficulty(2)
 	game.profile.gems.fill(true)
 	for island in 5:
@@ -230,6 +235,51 @@ func _run():
 	await process_frame
 	print("PASS interaction ", assertions, " checks ", root.size)
 	quit(1 if failed else 0)
+
+
+func _animal_map():
+	var saved: Dictionary = game.profile.checkpoints[0].duplicate(true)
+	game.explore(0)
+	var w = game.world
+	w.set_process(false)
+	await process_frame
+	game.open_survey()
+	await process_frame
+	var id := Atlas.SIGHTS
+	check(game.screen.pins.size() == Atlas.TOTAL, "every family has a map pin")
+	for i in range(Atlas.SIGHTS, Atlas.TOTAL):
+		tap_button(game.screen.pins[i])
+		check(game.screen.current == i, "select family " + str(i))
+	tap_button(game.screen.pins[id])
+	await process_frame
+	check(not game.profile.seen(0, id) and not w.travel_to(id), "first meeting on foot")
+	tap_button(game.screen.panel_info.get_node("Yola çık"))
+	await process_frame
+	check(game.page == "play" and w.tracked == id and w.walking, "walk to family")
+	for tick in 1500:
+		if w.blocked:
+			w.action(true)
+		w._process(.05)
+		if not w.walking and game.profile.seen(0, id):
+			break
+	game.screen._process(.05)
+	check(game.profile.seen(0, id) and not w.tracking(), "family reached")
+	check(
+		game.screen.wildlife_card.visible and game.screen.animal_name.text == Wilds.NAMES[Wilds.STEGO],
+		"first family card"
+	)
+	tap_button(game.screen.wildlife_card)
+	check(game.audio.played == "animal6", "hear observation")
+	game.open_survey()
+	await process_frame
+	tap_button(game.screen.pins[id])
+	await process_frame
+	tap_button(game.screen.panel_info.get_node("Hemen dön"))
+	await process_frame
+	check(game.page == "play" and w.at.distance_to(w.site(id)[0]) <= 10., "return beside family")
+	check(game.profile.checkpoints[0] == saved, "free observation leaves the story alone")
+	game.go("map")
+	await process_frame
 
 
 func puzzle(zone: int):

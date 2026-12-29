@@ -48,6 +48,7 @@ var water: ShaderMaterial
 var calm := false
 var logs := []
 var wildlife := []
+var reserve
 var observer := Vector3.INF
 var grazers := []
 var cruiser
@@ -99,8 +100,9 @@ func build(id: int, habitat: int, reduced: bool):
 	Sites.new(self)
 	if mode == Biome.LAND:
 		_trunks()
-	plants.finish()
 	_wildlife()
+	reserve = preload("res://game/reserve.gd").new(self)
+	plants.finish()
 	set_calm(reduced)
 
 
@@ -125,9 +127,6 @@ func _surface():
 		daylight = Vector3(.71, .99, 1.071) if zone != Zone.FOREST else Vector3(.47, .694, .924)
 	haze = Vector3(horizon.r, horizon.g, horizon.b)
 	_light()
-	var surface := MeshInstance3D.new()
-	surface.mesh = survey.mesh
-	surface.position.y = floor_y
 	terrain = ShaderMaterial.new()
 	terrain.shader = preload("res://game/terrain.gdshader")
 	terrain.set_shader_parameter("atlas", preload("res://art/surfaces.png"))
@@ -136,13 +135,18 @@ func _surface():
 	terrain.set_shader_parameter("sand", SAND[zone])
 	terrain.set_shader_parameter("light_tint", daylight)
 	terrain.set_shader_parameter("fog", haze)
-	surface.material_override = terrain
-	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(surface)
+	for tile in survey.tiles:
+		var surface := MeshInstance3D.new()
+		surface.mesh = tile
+		surface.position.y = floor_y
+		surface.material_override = terrain
+		surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		surface.visibility_range_end = 122. if submerged else 207.
+		add_child(surface)
 	if not submerged:
 		var sheet := MeshInstance3D.new()
 		var plane := PlaneMesh.new()
-		plane.size = Vector2(609, 609)
+		plane.size = Vector2(1024, 1024)
 		sheet.mesh = plane
 		sheet.position.y = floor_y + Relief.WATER
 		water = ShaderMaterial.new()
@@ -265,14 +269,14 @@ func obstruction(p: Vector2, shove := false) -> Vector2:
 
 func _distant():
 	for band in 2:
-		for i in 27:
-			var a := (i + band * .437) * TAU / 27.
+		for i in 48:
+			var a := (i + band * .437) * TAU / 48.
 			var p := Vector2.from_angle(a) * (BOUNDS + Vector2.ONE * (34. + band * 23.))
 			var h := rolls.randf_range(4.21, 8.79) + band * 4.22
 			plants.place("ridge", p, 1., plants.stone, Vector3(8.161, h, 8.93), -2., a * 1.37)
 	if not submerged:
-		for i in 21:
-			var a := (i + .26) * TAU / 21.
+		for i in 37:
+			var a := (i + .26) * TAU / 37.
 			var p := Vector2.from_angle(a) * (BOUNDS * .914)
 			if i % 4 == 1:
 				continue
@@ -290,9 +294,11 @@ func _distant():
 				var p := Vector2.from_angle(i * 2.39) * (34. + (i % 3) * 18.)
 				mist(xyz(p) + Vector3.UP * 7.7, Vector2(26., 5.4), -PI / 2. - i * 2.39)
 	else:
-		for j in 7:
-			for i in 9:
-				var p := Vector2(-88. + 22. * i + rolls.randf_range(-4., 4.), -58. + j * 19.)
+		for j in 15:
+			for i in 19:
+				var p := Vector2(-225. + 25. * i + rolls.randf_range(-4., 4.), -175. + j * 25.)
+				if (p / BOUNDS).length() > .995:
+					continue
 				mist(xyz(p) + Vector3.UP * 6.6, Vector2(15.4, 17.), -.681 + .551 * (j % 3))
 		for i in 38:
 			var p := Atlas.SPAWN + Vector2(rolls.randf_range(-19., 19.), rolls.randf_range(-38., 4.))
@@ -447,15 +453,18 @@ func _process(dt):
 	elapsed += dt
 	_glide()
 	_graze(minf(dt, .084))
+	reserve.update(self, minf(dt, .084))
 	for entry in animated:
 		var item: Node3D = entry[0]
 		var pos: Vector3 = entry[2]
+		if observer.distance_squared_to(pos) > 71. * 71.:
+			continue
 		var t: float = entry[3] + elapsed
 		match entry[1]:
 			"light":
 				item.position = pos + Vector3(cos(t), sin(1.8 * t), sin(t)) * 0.481
 			"fish":
-				item.position = pos + Vector3(sin(t * 0.51) * 5.9, sin(t * 1.74) * 0.181, cos(t * 0.51) * 1.304)
+				item.position = (pos + Vector3(sin(t * 0.51) * 5.9, sin(t * 1.74) * 0.181, cos(t * 0.51) * 1.304))
 				item.rotation.y = atan2(sin(t * 0.51), cos(t * 0.51) * 3.1) + sin(t * 5) * 0.141
 			"spray":
 				item.position.y = pos.y + .3 + absf(sin(t * 2.06)) * .66

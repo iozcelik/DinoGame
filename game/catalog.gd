@@ -3,6 +3,7 @@ extends RefCounted
 enum Habitat { LAND, AIR, SEA }
 enum Friend { MINNOS, KANAT, KOPUK, BONCUK, POFUDUK, MAVIS }
 enum Island { VALLEY, MOUNTAINS, REEF, FOREST, FESTIVAL }
+const TRAVEL_SPEED := [5.19, 10.48, 7.63, 7.34, 5.65, 8.53]
 
 # The enum indexes saved games, voice clips and wardrobe items. Change display order here only.
 const ORDER := [Friend.BONCUK, Friend.KANAT, Friend.KOPUK, Friend.MINNOS, Friend.POFUDUK, Friend.MAVIS]

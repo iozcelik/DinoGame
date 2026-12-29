@@ -87,7 +87,7 @@ func go(key: String, option := -1):
 		world = null
 		audio.stage = -1
 	if is_instance_valid(world):
-		world.process_mode = Node.PROCESS_MODE_INHERIT if key in ["play", "dance"] else Node.PROCESS_MODE_DISABLED
+		world.process_mode = (Node.PROCESS_MODE_INHERIT if key in ["play", "dance"] else Node.PROCESS_MODE_DISABLED)
 	audio.quiet = key == "puzzle"
 	var changed := key != page
 	page = key
@@ -252,14 +252,18 @@ func start(island: int, free_play := false, outing := false):
 	world = Expedition.new()
 	add_child(world)
 	world.setup(self, free_play, outing)
-	world.tutorial = not free_play and island == 0 and world.route.phase == 0 and world.route.found.is_empty()
+	world.tutorial = (not free_play and island == 0 and world.route.phase == 0 and world.route.found.is_empty())
 	task()
 
 
-func task():
+func task(reunited := false):
 	var id: String = world.route.step
 	go("puzzle" if id in world.Route.PUZZLES else "play")
-	if world.observing():
+	if reunited:
+		audio.say("reunion", .12, "meet" if world.observing() else world.route.task_voice())
+	elif world.route.on_trail():
+		audio.say(world.route.task_voice(), .12)
+	elif world.observing():
 		audio.say("meet", 0.12)
 	elif world.route.searching():
 		audio.say(world.route.task_voice(), 0.16, "seek" if world.tutorial else "match")

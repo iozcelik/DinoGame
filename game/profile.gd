@@ -66,7 +66,7 @@ func _init(path := PATH):
 	for i in 30:
 		badges[i] = clampi(int(data.get_value("talents", str(i), 0)), 0, 3)
 	for i in 10:
-		sightings[i] = clampi(int(data.get_value("atlas", str(i), 0)), 0, 63)
+		sightings[i] = clampi(int(data.get_value("atlas", str(i), 0)), 0, (1 << Atlas.TOTAL) - 1)
 		var pos = data.get_value("camp", str(i), Atlas.SPAWN)
 		if pos is Vector2 and pos.is_finite():
 			camps[i] = Atlas.limit(pos)
@@ -154,11 +154,11 @@ func survey_id(zone: int) -> int:
 
 
 func seen(zone: int, id: int) -> bool:
-	return id >= 0 and id < 6 and (int(sightings.get(survey_id(zone), 0)) & (1 << id)) != 0
+	return id >= 0 and id < Atlas.TOTAL and (int(sightings.get(survey_id(zone), 0)) & (1 << id)) != 0
 
 
 func discover(zone: int, id: int):
-	if id < 0 or id >= 6 or seen(zone, id):
+	if id < 0 or id >= Atlas.TOTAL or seen(zone, id):
 		return
 	var key := survey_id(zone)
 	sightings[key] = int(sightings.get(key, 0)) | (1 << id)
@@ -167,7 +167,7 @@ func discover(zone: int, id: int):
 
 func visited(zone: int) -> int:
 	var count := 0
-	for i in 6:
+	for i in Atlas.TOTAL:
 		count += int(seen(zone, i))
 	return count
 

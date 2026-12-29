@@ -3,6 +3,9 @@ extends Node3D
 const Clay = preload("res://game/clay.gd")
 const Rex = preload("res://game/rex.gd")
 const Sculpt = preload("res://game/skin.gd")
+const Wilds = preload("res://game/wilds.gd")
+const Visitors = preload("res://game/visitors.gd")
+const Rig = preload("res://game/rig.gd")
 const Book = preload("res://game/catalog.gd")
 const Kind = Book.Friend
 const CREAM := Color("d2c5a0")
@@ -18,9 +21,9 @@ var mode: int
 var skin: Color
 var spot: Color
 var ivory: Color
-var torso := Node3D.new()
-var head := Node3D.new()
-var eyes := Node3D.new()
+var torso: Node3D
+var head: Node3D
+var eyes: Node3D
 var limbs: Array[Node3D] = []
 var legs := []
 var tips := []
@@ -50,22 +53,39 @@ var driven := false
 
 func _init(id: int, paint := 0, hat := -1):
 	kind = id
-	mode = Book.FRIENDS[id].mode
-	var colors := Book.palette(kind, paint)
+	var visitor := id >= Wilds.STEGO
+	if visitor:
+		mode = Book.Habitat.SEA if kind == Wilds.TURTLE else Book.Habitat.LAND
+	else:
+		mode = Book.FRIENDS[id].mode
+	var colors: Array = Visitors.PALETTES[id - Wilds.STEGO] if visitor else Book.palette(kind, paint)
 	skin = colors[0]
 	spot = colors[1]
 	ivory = (CREAM if mode != Book.Habitat.SEA else Color("b6cec0")).lerp(skin, 0.41)
-	add_child(torso)
-	torso.add_child(head)
-	head.add_child(eyes)
-	match kind:
-		Kind.KANAT:
-			_pterosaur()
-		Kind.KOPUK, Kind.MAVIS:
-			_swimmer()
-		_:
-			_walker()
-	_face()
+	if paint == 0 and Rig.cache.has(kind):
+		Rig.cache[kind].build(self)
+	else:
+		torso = Node3D.new()
+		head = Node3D.new()
+		eyes = Node3D.new()
+		add_child(torso)
+		torso.add_child(head)
+		head.add_child(eyes)
+		match kind:
+			Wilds.TURTLE:
+				Visitors.turtle(self)
+			Kind.KANAT:
+				_pterosaur()
+			Kind.KOPUK, Kind.MAVIS:
+				_swimmer()
+			_:
+				_walker()
+		if visitor:
+			Visitors.face(self)
+		else:
+			_face()
+		if paint == 0:
+			Rig.new(self)
 	wear(hat)
 	clock = kind * 0.69
 	_pose(0.0)
@@ -254,6 +274,8 @@ func _walker():
 	var body := Sculpt.new()
 	var outline: Array
 	match kind:
+		Wilds.STEGO, Wilds.PARA:
+			outline = Visitors.walker(self, body)
 		Kind.MINNOS:
 			base_y = 1.496
 			head.position = Vector3(0, 2.747, 2.116)
@@ -348,6 +370,9 @@ func _leg(end: float, side: float):
 	if rex:
 		hip = Vector3(side * .439, .011, -.324)
 		radius = .389
+	elif kind in [Wilds.STEGO, Wilds.PARA]:
+		hip = Vector3(side * .472, -.083 if fore else .181, .697 if fore else -.574)
+		radius = .214 if fore else .31
 	elif kind == Kind.POFUDUK:
 		hip = Vector3(side * 0.526, 0.018, 0.651 * end)
 		radius = 0.244 if fore else 0.291
@@ -465,6 +490,8 @@ func _tail(root: Vector3, length: float, r: float):
 		spot,
 		18
 	)
+	if kind == Wilds.STEGO:
+		Visitors.tail_plates(base)
 	tail = base.attach_skin(torso, root)
 	var tip := Sculpt.new()
 	var fluke := kind == Kind.MAVIS
@@ -497,6 +524,8 @@ func _tail(root: Vector3, length: float, r: float):
 			14,
 			2.37
 		)
+	if kind == Wilds.STEGO:
+		Visitors.tail_tip(tip)
 	end_tail = tip.attach_skin(tail, Vector3(0, fall, -length * 0.524))
 
 
@@ -807,7 +836,7 @@ func _pose(dt: float):
 			for i in limbs.size():
 				var s := 1.0 if i % 2 else -1.0
 				var swim := t * 3.17 + stride * 0.24 - (i / 2) * 1.83
-				if kind == Kind.KOPUK:
+				if kind in [Kind.KOPUK, Wilds.TURTLE]:
 					swim += .71 * cos(4.1 * t) * exertion
 				limbs[i].rotation.z = s * sin(swim) * 0.381
 				limbs[i].rotation.x = cos(swim) * 0.179
@@ -846,5 +875,5 @@ func _plant(leg: Dictionary, bounce: float):
 	var shin_angle := float(leg.bend) * acos(clampf((d * d - a * a - b * b) / (2.0 * a * b), -1.0, 1.0))
 	leg.thigh.rotation.x = thigh_angle
 	leg.shin.rotation.x = shin_angle
-	leg.paw.rotation.x = -thigh_angle - shin_angle + step_y * 0.61 - torso.rotation.x + atan2(n.z, n.y)
+	leg.paw.rotation.x = (-thigh_angle - shin_angle + step_y * 0.61 - torso.rotation.x + atan2(n.z, n.y))
 	leg.paw.rotation.z = -atan2(n.x, n.y)

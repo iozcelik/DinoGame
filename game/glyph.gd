@@ -98,6 +98,17 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 				tint
 			)
 			_stroke(c, [Vector2(-18, 14), Vector2(-7, 18), Vector2(7, 15), Vector2(18, 18)], 3.7, tint)
+		"binoculars":
+			# This mark is repeated sixteen times on the survey. A single
+			# textured quad per pin avoids hundreds of small line draws.
+			c.draw_texture_rect(preload("res://art/binoculars.svg"), Rect2(-24, -24, 48, 48), false, tint)
+		"family":
+			for k in 2:
+				var center_p := Vector2(-8, 2) if not k else Vector2(12, 13)
+				var r := 9. if not k else 6.2
+				c.draw_circle(center_p, r, tint)
+				for j in [-1, 0, 1]:
+					c.draw_circle(center_p + Vector2(j * 1.13, -1.77 + .448 * abs(j)) * r, .475 * r, tint)
 		"pin":
 			c.draw_arc(Vector2(0, -5), 13., .6, PI - .6 + TAU, 40, tint, 4., true)
 			_stroke(c, [Vector2(-11, 2), Vector2(0, 20), Vector2(11, 2)], 4., tint)

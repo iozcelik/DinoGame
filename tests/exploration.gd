@@ -5,6 +5,7 @@ const Profile = preload("res://game/profile.gd")
 const Route = preload("res://game/route.gd")
 const Book = preload("res://game/catalog.gd")
 const Instinct = preload("res://game/instinct.gd")
+const Wilds = preload("res://game/wilds.gd")
 const Atlas = preload("res://game/atlas.gd")
 const Kind = Book.Friend
 var app
@@ -62,6 +63,92 @@ func _old_save():
 	DirAccess.remove_absolute(path)
 
 
+func _outing_save():
+	var path := "user://safari_%d.cfg" % OS.get_process_id()
+	var profile := Profile.new(path)
+	profile.friend = Kind.BONCUK
+	profile.island = 0
+	# Real 0.3 step names take precedence over their old numeric indices.
+	profile.checkpoints[0] = {"layout": 3, "phase": 1, "step": "pals", "at": Vector2(38, 40), "found": [1], "seed": 853}
+	var legacy := Route.new(profile)
+	verify(legacy.step == "pals" and legacy.found == [1] and legacy.at == Vector2(38, 40), "0.3 resume")
+	profile.checkpoints.clear()
+	var story := Route.new(profile)
+	for key in ["flowers", "tracks", "watch", "escort"]:
+		verify(story.step == key, "new chapter order")
+		var first := story.target()
+		story.at = story.points[first]
+		story.take(first)
+		story.save()
+		profile.discover(0, Atlas.TOTAL - 1)
+		var reopened := Profile.new(path)
+		reopened.friend = Kind.KANAT
+		var switched := Route.new(reopened)
+		verify(reopened.seen(0, Atlas.TOTAL - 1), "last family saved for land and air")
+		verify(
+			switched.points == story.points and switched.found == [first] and switched.at == story.at,
+			"species switch retains " + key
+		)
+		reopened.friend = Kind.KOPUK
+		var sea := Route.new(reopened)
+		verify(
+			sea.points == story.points and sea.found == story.found and sea.itinerary == story.itinerary,
+			"underwater switch retains " + key
+		)
+		verify(not reopened.seen(0, Atlas.TOTAL - 1), "separate marine families")
+		while not story.complete_step():
+			story.at = story.points[story.target()]
+			story.take(story.target())
+		story.advance()
+	verify(story.step == "pals", "original story resumes after reunion")
+	verify(not Wilds.valid([0, 1, 2, 2, 4, 8, 9, 10]), "duplicate route rejected")
+	for n in range(6, 29):
+		verify(Wilds.valid(Wilds._itinerary(n)), "valid itinerary size " + str(n))
+	DirAccess.remove_absolute(path)
+
+
+func _families(ground):
+	var locations := {}
+	verify(ground.reserve.groups.size() == Wilds.FAMILIES, "family sites on every island")
+	for i in Wilds.FAMILIES:
+		var group: Dictionary = ground.reserve.groups[i]
+		var p: Vector2 = group.center
+		var record := Atlas.site(ground.zone, ground.submerged, i + Atlas.SIGHTS)
+		verify(not locations.has(p) and record[0] == p, "unique map location")
+		locations[p] = true
+		verify((p / Atlas.BOUNDS).length() < .96 and ground.trails.clear(p, 1.6), "reachable clearing")
+		verify(group.animals.size() >= 2, "family with offspring")
+		var adult = group.animals[0]
+		var young = group.animals[1]
+		verify(young.scale.x < adult.scale.x and adult.kind == young.kind, "smaller young")
+		verify(
+			young.head != adult.head and young.head.get_child(1).mesh == adult.head.get_child(1).mesh,
+			"independent joints with shared geometry"
+		)
+		verify(
+			record[2] == Wilds.NAMES[adult.kind] and ResourceLoader.exists("res://art/voice/" + record[1] + ".ogg"),
+			"species identity and narration"
+		)
+		for animal in group.animals:
+			var q := Vector2(animal.position.x, animal.position.z)
+			verify(ground.trails.clear(q, .63), "no solid in animal position")
+			if not ground.submerged:
+				verify(ground.rise(q) > .1 and absf(ground.floor_at(q) - animal.position.y) < .05, "feet grounded")
+	var group: Dictionary = ground.reserve.groups[0]
+	var animal = group.animals[0]
+	var observer: Vector3 = ground.xyz(group.center)
+	ground.visibility_from(observer, observer)
+	ground._process(.05)
+	verify(animal.visible and animal.attention > 0., "close family notices the player")
+	var at: Vector3 = animal.position
+	ground.set_calm(true)
+	ground._process(.05)
+	verify(animal.position == at, "reserve honours reduced motion")
+	ground.set_calm(false)
+	ground.visibility_from(Vector3.ZERO, Vector3.ZERO)
+	verify(not animal.visible and not animal.is_processing(), "distant actors culled")
+
+
 func _herd(ground):
 	# Visiting a herd should never trigger a chase. The animals slow,
 	# watch the visitor, and resume browsing after the visitor leaves.
@@ -92,7 +179,8 @@ func _herd(ground):
 func _run():
 	seed(260623)
 	_old_save()
-	verify(Atlas.BOUNDS.x * Atlas.BOUNDS.y == 25 * 23 * 18, "world area")
+	_outing_save()
+	verify(Atlas.BOUNDS.x * Atlas.BOUNDS.y >= 4 * 115 * 90, "world area")
 	verify(Book.ORDER[0] == Kind.BONCUK, "featured T. rex")
 	app = Scene.instantiate()
 	app.profile = Profile.new("")
@@ -181,6 +269,7 @@ func _run():
 			app.explore(island)
 			var w = app.world
 			w.set_process(false)
+			_families(w.ground)
 			if kind == Kind.BONCUK:
 				walkers += _herd(w.ground)
 			verify(w.route.step == "roam", "free discovery before winning")

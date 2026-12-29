@@ -1,11 +1,14 @@
 extends RefCounted
 
+const Wilds = preload("res://game/wilds.gd")
 const Atlas = preload("res://game/atlas.gd")
 const Zone = preload("res://game/catalog.gd").Island
-const STEP := 1.25
-const WIDTH := 201
-const DEPTH := 161
-const ORIGIN := Vector2(125, 100)
+const STEP := 1.5
+const TILE := Vector2i(60, 48)
+const TILES := 6
+const WIDTH := TILE.x * TILES + 1
+const DEPTH := TILE.y * TILES + 1
+const ORIGIN := Vector2(WIDTH - 1, DEPTH - 1) * STEP * .5
 const CELL_COUNT := WIDTH * DEPTH
 const WATER := .047
 
@@ -15,7 +18,7 @@ static var surveys := {}
 var heights := PackedFloat32Array()
 var trails := PackedFloat32Array()
 var growth := PackedFloat32Array()
-var mesh := ArrayMesh.new()
+var tiles: Array[ArrayMesh] = []
 var falls := Vector2.ZERO
 var zone: int
 
@@ -26,7 +29,7 @@ func prepare(id: int):
 		heights = previous.heights
 		growth = previous.growth
 		trails = previous.trails
-		mesh = previous.mesh
+		tiles = previous.tiles
 		return
 	zone = id
 	for site in Atlas.SITES[zone]:
@@ -48,7 +51,6 @@ func prepare(id: int):
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
 	var normals := PackedVector3Array()
-	var indices := PackedInt32Array()
 	points.resize(CELL_COUNT)
 	colors.resize(CELL_COUNT)
 	normals.resize(CELL_COUNT)
@@ -62,6 +64,9 @@ func prepare(id: int):
 			var river := _watercourse(p)
 			var edge := maxf(coast - 1., (1. - river) * .066)
 			var h := (.568 + .69 * ridge) * high + .274 * grove
+			# Open meadows in the lower valleys. More pronounced ridges
+			# break the horizon on the high route through the outer ring.
+			h *= 1. + smoothstep(.41, .68, coast) * (.37 + .32 * grove)
 			# The trailhead sits on a gentle rise with an open view of the first site.
 			h *= .57 + .43 * smoothstep(8., 38., p.distance_to(Atlas.SPAWN))
 			h *= smoothstep(.66, 2.56, river) * (1. - smoothstep(.764, 1.037, coast))
@@ -77,22 +82,65 @@ func prepare(id: int):
 			var worn := 1. - smoothstep(1.19, 2.52, trails[k] + grove * .5)
 			colors[k] = Color(worn, shore, turf, clampf(.42 + .63 * ridge, 0., 1.))
 			points[k] = Vector3(p.x, h, p.y)
-			if i > 0 and j > 0:
-				indices.append_array([k - WIDTH - 1, k - WIDTH, k - 1, k - 1, k - WIDTH, k])
+	_clearings(points, colors)
 	for j in DEPTH:
 		for i in WIDTH:
 			var k := j * WIDTH + i
 			var dx := heights[maxi(0, i - 1) + j * WIDTH] - heights[mini(i + 1, WIDTH - 1) + j * WIDTH]
 			var dz := heights[i + WIDTH * maxi(0, j - 1)] - heights[i + WIDTH * mini(j + 1, DEPTH - 1)]
 			normals[k] = Vector3(dx, STEP * 2., dz).normalized()
-	var data := []
-	data.resize(Mesh.ARRAY_MAX)
-	data[Mesh.ARRAY_VERTEX] = points
-	data[Mesh.ARRAY_NORMAL] = normals
-	data[Mesh.ARRAY_COLOR] = colors
-	data[Mesh.ARRAY_INDEX] = indices
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
-	surveys[id] = {"mesh": mesh, "heights": heights, "growth": growth, "trails": trails}
+	# Independent terrain patches let the renderer cull hills behind the
+	# camera. Adjacent patches share positions and normals at every seam.
+	var indices := PackedInt32Array()
+	var stride := TILE.x + 1
+	for j in TILE.y:
+		for i in TILE.x:
+			var a := j * stride + i
+			indices.append_array([a, a + stride, a + 1, a + 1, a + stride, a + stride + 1])
+	for z in TILES:
+		for x in TILES:
+			var xyz := PackedVector3Array()
+			var tints := PackedColorArray()
+			var slopes := PackedVector3Array()
+			for row in TILE.y + 1:
+				var k := (z * TILE.y + row) * WIDTH + x * TILE.x
+				xyz.append_array(points.slice(k, k + stride))
+				tints.append_array(colors.slice(k, k + stride))
+				slopes.append_array(normals.slice(k, k + stride))
+			var data := []
+			data.resize(Mesh.ARRAY_MAX)
+			data[Mesh.ARRAY_VERTEX] = xyz
+			data[Mesh.ARRAY_NORMAL] = slopes
+			data[Mesh.ARRAY_COLOR] = tints
+			data[Mesh.ARRAY_INDEX] = indices
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+			tiles.append(mesh)
+	# Bound the cache on tablets when moving through all five islands.
+	if surveys.size() >= 2:
+		surveys.erase(surveys.keys()[0])
+	surveys[id] = {"tiles": tiles, "heights": heights, "growth": growth, "trails": trails}
+
+
+# Give the herds a gently sloping, dry patch. Bake the change into both the
+# render mesh and the triangles sampled for the feet and collision paths.
+func _clearings(points: PackedVector3Array, colors: PackedColorArray):
+	for i in Wilds.FAMILIES:
+		var center := Wilds.clearing(zone, i)
+		var elevation := maxf(heights[index(center)], 1.36)
+		var cell := Vector2i((center + ORIGIN) / STEP)
+		for z in range(cell.y - 14, cell.y + 15):
+			for x in range(cell.x - 14, cell.x + 15):
+				var k := z * WIDTH + x
+				var delta := Vector2(x, z) * STEP - ORIGIN - center
+				var weight := 1. - smoothstep(9.5, 19., delta.length())
+				if weight < .001:
+					continue
+				var meadow := elevation + .163 * sin(.21 * delta.x + .134 * delta.y)
+				heights[k] = lerpf(heights[k], meadow, .934 * weight)
+				points[k].y = heights[k]
+				colors[k].g *= 1. - weight
+				colors[k].r *= 1. - .62 * weight
 
 
 func _watercourse(p: Vector2) -> float:

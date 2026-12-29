@@ -1,6 +1,7 @@
 extends "res://game/ui.gd"
 
 const Atlas = preload("res://game/atlas.gd")
+const Wilds = preload("res://game/wilds.gd")
 const Relief = preload("res://game/relief.gd")
 const Book = preload("res://game/catalog.gd")
 const WIDTH := 701.
@@ -35,27 +36,38 @@ func display(controller):
 	var tally := area.position + Vector2(628, 45)
 	panel(tally, Vector2(186, 59), DARK, 16)
 	glyph("pin", tally - Vector2(57, 0), 36, HONEY)
-	label("%d / 6" % app.profile.visited(zone), tally + Vector2(17, 0), 28, PAPER)
+	label("%d / %d" % [app.profile.visited(zone), Atlas.TOTAL], tally + Vector2(17, 0), 28, PAPER)
 	var nearest: float = INF
-	for i in 6:
+	for i in Atlas.TOTAL:
 		var place: Array = world.site(i)
 		var pos := project(place[0])
 		var visited: bool = app.profile.seen(zone, i)
-		var pin := circle("check" if visited else "", pos, select.bind(i), JADE if visited else PAPER, 59, INK)
+		var animal := i >= Atlas.SIGHTS
+		var icon := "binoculars" if animal else ("check" if visited else "")
+		var pin := circle(icon, pos, select.bind(i), JADE if visited else PAPER, 52 if animal else 59, INK)
 		pin.name = "Discovery%d" % i
-		if not visited:
+		if not visited and not animal:
 			label(str(i + 1), Vector2.ONE * 29.5, 30, INK, 0, pin)
 		pins.append(pin)
 		var d: float = world.at.distance_to(place[0])
 		if d < nearest:
 			nearest = d
 			current = i
+	if world.route.on_trail() and world.hint >= 0:
+		var key: int = world.route.stations[world.hint]
+		if key % 2 == 0:
+			current = Atlas.SIGHTS + key / 2
 	if world.tracked >= 0:
 		current = world.tracked
 	elif world.site_id >= 0 and world.site_time > 0.:
 		current = world.site_id
 	select(current)
-	_plot_goals()
+	if world.route.on_trail():
+		var theme: String = Wilds.THEMES[zone][Wilds.CHAPTERS.find(world.route.step)]
+		var road := pill(theme, "play", area.position + Vector2(155, 638), Vector2(276, 58), _continue_trail, HONEY, 22)
+		road.name = "FollowTrail"
+	else:
+		_plot_goals()
 	var you := project(world.at)
 	var marker := panel(you, Vector2.ONE * 32, HONEY, 16)
 	marker.add_theme_stylebox_override("panel", box(HONEY, 16, INK, 3))
@@ -85,7 +97,7 @@ func _plot_goals():
 			var center: Vector2 = pin.position + pin.size * .5
 			var offset := mark - center
 			if offset.length() < 43.:
-				mark = center + (offset.normalized() if offset.length() > .1 else Vector2.RIGHT) * 39.
+				mark = (center + (offset.normalized() if offset.length() > .1 else Vector2.RIGHT) * 39.)
 				break
 		if highlighted:
 			var badge := panel(mark, Vector2.ONE * 35, INK, 18)
@@ -98,6 +110,12 @@ func _plot_goals():
 		var dot := panel(key, Vector2.ONE * 19, DARK, 10)
 		dot.add_theme_stylebox_override("panel", box(DARK, 10, PAPER, 4))
 		label("Arama alanı", key + Vector2(0, 29), 19, PAPER, 2)
+
+
+func _continue_trail():
+	world.cancel_track()
+	app.back()
+	world.tap_goal(world.hint)
 
 
 func select(id: int):
@@ -118,17 +136,25 @@ func select(id: int):
 	var pos := area.position + Vector2(986, 337)
 	panel_info = panel(pos, Vector2(439, 633), PAPER, 28, 5)
 	var p := panel_info
-	label("KEŞİF NOKTASI   %02d" % (id + 1), Vector2(219, 51), 20, TEAL, 0, p, FontBold)
+	var animal := id >= Atlas.SIGHTS
+	var heading := "GÖZLEM ALANI   %02d" % (id + 1 - Atlas.SIGHTS) if animal else "KEŞİF NOKTASI   %02d" % (id + 1)
+	label(heading, Vector2(219, 51), 20, TEAL, 0, p, FontBold)
 	var title_size := mini(
 		44, floori(44. * 386. / Display.get_string_size(place[2], HORIZONTAL_ALIGNMENT_CENTER, -1, 44).x)
 	)
 	label(place[2], Vector2(219, 110), title_size, INK, 0, p, Display)
 	label("Keşfedildi" if found else "%d m uzakta" % distance, Vector2(219, 161), 24, TEAL, 0, p)
 	panel(Vector2(219, 198), Vector2(350, 2), Color("bdc9b8"), 1, 0, p)
-	var note: String = Atlas.NOTES[place[1]] if found else "Buraya yaklaştığında yeni bir bilgi öğreneceksin."
+	var note := "Buraya yaklaştığında yeni bir bilgi öğreneceksin."
+	if animal:
+		var kind := Wilds.species(zone, world.ground.submerged, id - Atlas.SIGHTS)
+		note = (Wilds.DETAILS[kind] if found else "Burada bir aile yaşıyor. Yaklaş, dur ve onları izle.")
+	elif found:
+		note = Atlas.NOTES[place[1]]
 	paragraph(note, Vector2(219, 276), Vector2(376, 139), 24, p)
 	if found:
-		circle("sound", Vector2(390, 49), app.audio.say.bind("site_" + place[1]), TEAL, 56, PAPER, p)
+		var clip: String = place[1] if animal else "site_" + place[1]
+		circle("sound", Vector2(390, 49), app.audio.say.bind(clip), TEAL, 56, PAPER, p)
 		pill("Hemen dön", "pin", Vector2(219, 397), Vector2(367, 77), app.return_to.bind(id), HONEY, 29, p)
 	else:
 		pill("Yola çık", "pin", Vector2(219, 397), Vector2(367, 77), app.course.bind(id), HONEY, 29, p)
@@ -199,7 +225,21 @@ func _draw():
 		draw_polyline(poly, Color("f7e5b695"), 2.28, true)
 	draw_circle(project(Atlas.SPAWN), 11, INK)
 	draw_circle(project(Atlas.SPAWN), 6, PAPER)
-	if current >= 0:
+	if world.route.on_trail() and world.hint >= 0:
+		var prev := project(world.at)
+		var stops: Array = world.route.points
+		for i in range(world.hint, stops.size()):
+			var target: Vector2 = project(stops[i])
+			var tint := HONEY if i == world.hint else Color("fcf9d69f")
+			if prev.distance_to(target) > 4.:
+				draw_dashed_line(prev, target, tint, 4.5, 8.)
+			if world.route.stations[i] % 2:
+				draw_circle(target, 10, DARK)
+				draw_circle(target, 7, tint)
+			if i == world.hint:
+				draw_arc(target, 34., 0, TAU, 48, HONEY, 5.5, true)
+			prev = target
+	if current >= 0 and (not world.route.on_trail() or world.tracked >= 0):
 		var here := project(world.at)
 		var there := project(world.site(current)[0])
 		if here.distance_to(there) > 4.:

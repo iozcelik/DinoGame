@@ -15,6 +15,7 @@ const CANOPY := [
 	Vector3(.672, .967, 1.02),
 	Vector3(1.176, .939, .78)
 ]
+var meadows := []
 var packets := {}
 var materials := {}
 var ground
@@ -27,6 +28,8 @@ var rng := RandomNumberGenerator.new()
 func _init(island):
 	ground = island
 	zone = ground.zone
+	for i in Atlas.Wilds.FAMILIES:
+		meadows.append(Atlas.Wilds.clearing(zone, i))
 	sea = ground.submerged
 	stone = ROCK[zone] if not sea else Color("567776")
 	rng.seed = 84639 + zone * 9271 + int(sea)
@@ -130,6 +133,9 @@ func near_roads(p: Vector2, margin: float) -> bool:
 		return true
 	if ground.survey.trails[ground.survey.index(p)] < margin:
 		return true
+	for center in meadows:
+		if p.distance_squared_to(center) < 172.:
+			return true
 	for site in Atlas.SITES[zone]:
 		if p.distance_squared_to(site[0]) < 91.0:
 			return true
@@ -139,11 +145,10 @@ func near_roads(p: Vector2, margin: float) -> bool:
 func grow():
 	var survey = ground.survey
 	var chance: float = [.341, .187, .237, .47, .326][zone]
-	for j in 53:
-		for i in 67:
-			var p := (
-				Vector2(i - 33, j - 26) * 3.35 + Vector2(rng.randf_range(-1.58, 1.58), rng.randf_range(-1.58, 1.58))
-			)
+	var span := Vector2i(Atlas.BOUNDS / 3.64)
+	for j in range(-span.y, span.y + 1):
+		for i in range(-span.x, span.x + 1):
+			var p := Vector2(i, j) * 3.64 + Vector2(rng.randf_range(-1.63, 1.63), rng.randf_range(-1.63, 1.63))
 			var edge := (p / Atlas.BOUNDS).length()
 			if edge > .992 or near_roads(p, 3.94):
 				continue
@@ -175,8 +180,8 @@ func grow():
 		if sea
 		else [Color("758348"), Color("a29259"), Color("829353"), Color("627a52"), Color("a5994f")][zone]
 	)
-	for i in 1460 if sea else 3617:
-		var p := Vector2(rng.randf_range(-112, 112), rng.randf_range(-88, 88))
+	for i in 4800 if sea else 11600:
+		var p := Vector2(rng.randf_range(-.99, .99), rng.randf_range(-.99, .99)) * Atlas.BOUNDS
 		if (p / Atlas.BOUNDS).length() > .99:
 			continue
 		var cell: int = survey.index(p)

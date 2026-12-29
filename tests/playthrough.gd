@@ -4,6 +4,7 @@ extends SceneTree
 const Game = preload("res://main.tscn")
 const Profile = preload("res://game/profile.gd")
 const Route = preload("res://game/route.gd")
+const Wilds = preload("res://game/wilds.gd")
 const River = preload("res://game/river.gd")
 var game
 var total := 0
@@ -12,6 +13,10 @@ var height_gates := 0
 var tasks := 0
 var failed := false
 var trace := ""
+var travel_seconds := 0.
+var travel_metres := 0.
+var timed_runs := [[], [], []]
+var trail_taps := 0
 
 
 func _initialize():
@@ -73,7 +78,7 @@ func _run():
 	var run_seed := OS.get_environment("DINO_SEED")
 	seed(run_seed.to_int() if run_seed.is_valid_int() else 513391)
 	var screen_size := OS.get_environment("DINO_SIZE").split("x")
-	root.size = Vector2i(int(screen_size[0]), int(screen_size[1])) if screen_size.size() == 2 else Vector2i(1280, 720)
+	root.size = (Vector2i(int(screen_size[0]), int(screen_size[1])) if screen_size.size() == 2 else Vector2i(1280, 720))
 	root.content_scale_size = Vector2i(1280, 720)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
@@ -104,6 +109,8 @@ func _run():
 			game.choose(id)
 			for zone in 5:
 				trace = "tier=%d,friend=%d,zone=%d" % [tier, id, zone]
+				travel_seconds = 0.
+				travel_metres = 0.
 				game.start(zone)
 				expect(game.page == "play", "entry")
 				var world = game.world
@@ -122,6 +129,12 @@ func _run():
 					if failed:
 						return
 					tasks += 1
+				# Only actual travel, including the few seconds spent observing
+				# the animals, contributes. Puzzles and menus never run the clock.
+				timed_runs[tier].append(travel_seconds)
+				print("PACE ", tier, " ", id, " ", zone, " ", roundi(travel_seconds), " ", roundi(travel_metres))
+				expect(travel_metres > 1130., "too little exploration")
+				expect(travel_seconds >= 235. and travel_seconds <= 372., "unexpected duration")
 				expect(game.page == "won" and data.gems[zone] and not data.checkpoints.has(zone), "finish + badge")
 				if zone == 4:
 					game.dance()
@@ -138,6 +151,22 @@ func _run():
 			expect(data.gems.count(true) == 5 and data.festival_open(), "campaign")
 			print("RUN ", tier, " / ", id, " complete ", total)
 	expect(total == 90 and height_gates > 200, "matrix")
+	for tier in 3:
+		var samples: Array = timed_runs[tier]
+		var mean: float = samples.reduce(func(a, b): return a + b) / samples.size()
+		expect(samples.size() == 30 and mean >= 266. and mean <= 334., "five-minute walks")
+		print(
+			"PASS pace ",
+			tier,
+			" / ",
+			roundi(samples.min()),
+			"–",
+			roundi(samples.max()),
+			" s, mean ",
+			roundi(mean),
+			" s"
+		)
+	print("PASS ", trail_taps, " trail waypoints via HUD")
 	game.queue_free()
 	await process_frame
 	await process_frame
@@ -224,11 +253,44 @@ func puzzle():
 	game.world.next_task()
 
 
+func _trail_tap(position: Vector2):
+	for down in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.index = 9
+		event.position = position
+		event.pressed = down
+		root.push_input(event, true)
+
+
+func _follow_trail(w, id: int):
+	var hud = game.screen
+	hud._process(.05)
+	expect(hud.arrow.visible or hud.trail_pin.visible, "a visible trail cue")
+	if failed:
+		return
+	var mark: Control = hud.trail_pin if hud.trail_pin.visible else hud.arrow
+	var point := mark.get_global_rect().get_center()
+	expect(root.get_visible_rect().has_point(point), "trail cue inside screen")
+	_trail_tap(point)
+	expect(w.walking and w.destination.distance_to(w.goal_at(id)) < 11., "touch follows trail")
+	trail_taps += 1
+
+
 func travel(w):
 	var r = w.route
 	var phase: int = r.phase
 	var step: String = r.step
 	var total_targets: int = r.count
+	if r.on_trail():
+		expect(Wilds.valid(r.itinerary), "non-repeating route")
+		expect(not w.followers.size(), "no premature story rewards")
+		if step == "escort":
+			expect(w.journey.youngster != null, "a young travelling companion")
+		if step == "watch":
+			for i in r.count:
+				var group: Dictionary = w.ground.reserve.groups[r.family(i)]
+				expect(group.center.distance_to(r.points[i]) < .01 and group.animals.size() >= 2, "family at goal")
+				expect(r.family_species(i) == group.animals[0].kind, "correct family")
 	if r.searching():
 		var other := (int(r.target()) + 1) % total_targets
 		var size: int = r.found.size()
@@ -261,7 +323,12 @@ func travel(w):
 		if r.elevated(id):
 			height_gates += 1
 			expect(not r.correct_height(id, 0.0), "height enforced")
-		w.tap_goal(id)
+		if r.on_trail():
+			_follow_trail(w, id)
+			if failed:
+				return
+		else:
+			w.tap_goal(id)
 		var ticks := 0
 		var limit := 1460  # Allows one full island crossing at walking speed, including detours.
 		while phase == r.phase and r.step == step and r.found.size() == index and ticks < limit:
@@ -271,9 +338,12 @@ func travel(w):
 					w.action(true)
 			else:
 				w.action(false)
-			if ticks % 9 == 0 and dist > w.collection_radius() and not w.blocked:
+			if not r.on_trail() and ticks % 9 == 0 and dist > w.collection_radius() and not w.blocked:
 				w.tap_goal(id)
+			var before: Vector2 = w.at
 			w._process(0.05)
+			travel_seconds += .05
+			travel_metres += w.at.distance_to(before)
 			ticks += 1
 		if ticks >= limit:
 			printerr(
