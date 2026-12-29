@@ -16,6 +16,14 @@ ZIP’in içinde doğrudan indirme bağlantısındaki imzalı ARM64 APK var. İk
 
 **Dino Keşif 0.3.0, 0.4.0 veya 0.4.1 yüklüyse oyunu silmeden güncelle.** Kristallerin, rozetlerin, haritadaki keşiflerin ve yarım kalan görevlerin korunur. 0.3.0 kaydında adanın ilk görevini geçtiysen **Devam et** seni kaldığın aşamaya götürür. Yeni rotayı görmek için adayı bitirip **Tekrar oyna** seçeneğine dokun. İlk sürüm [Dino Dünyası 0.1.0](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test) ayrı bir uygulamadır ve kayıtları o uygulamada kalır.
 
+### Android paketi ayrıştıramıyorsa
+
+1. [Dosya kontrol aracını indir · 9 KB](https://raw.githubusercontent.com/iozcelik/DinoGame/f8f2d129a68884510326817d8e3b7976b9ee0909/Dino-Kontrol.zip). Bu küçük ZIP’i çıkarıp içindeki `Dino-Kontrol.html` dosyasını Chrome veya Samsung Internet ile aç.
+2. **ZIP veya APK seç** düğmesine dokun. Oyunun indirdiğin ZIP veya APK dosyasını seç. Araç 0.4.1 ve 0.4.2 dosyalarının SHA-256 değerlerini cihazda karşılaştırır. Hiçbir dosyayı yüklemez veya paylaşmaz.
+3. **0.4.2 doğrulandıysa** yeni kopyayı `Dino.apk` adıyla kaydet. **Dosyalarım → Dahili depolama → Download** içinden bu kopyayı aç. Arşiv önizlemesinden açma. Eski sürüm veya eşleşmeyen içerik uyarısı çıkarsa 0.4.2 ZIP’ini yeniden indir.
+
+Dosya doğrulansa da tabletin kurulum izinleri ayrı bir konudur. Hata devam ederse oyunu silme ve güvenlik ayarlarını kapatma. Bir yetişkinle birlikte hangi ekranda hata çıktığını ve mesajın tam metnini kontrol et. Çocuk veya yönetilen profillerde cihazın yöneticisine danış.
+
 ![Yeşil Vadi’de T. rex bir Stegosaurus ailesini gözlüyor](docs/oyun/suru.jpg)
 
 ## Sürülerin izinde
