@@ -36,4 +36,7 @@ for preset in "Android ARM64" "Android"; do
     fi
     "$godot_bin" --headless "${flags[@]}" "--export-$mode" "$preset" "$apk"
 done
-python3 tools/verify-android.py "build/Dino-Kesif-ARM64$suffix.apk" "build/Dino-Kesif$suffix.apk"
+# Export the two phone presets first so Godot has installed its Gradle template.
+python3 tools/export-tablet.py "$godot_bin" "$mode" "build/Dino-Tablet$suffix.apk"
+python3 tools/verify-android.py "build/Dino-Kesif-ARM64$suffix.apk" \
+    "build/Dino-Kesif$suffix.apk" "build/Dino-Tablet$suffix.apk"

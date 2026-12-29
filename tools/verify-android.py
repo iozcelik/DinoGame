@@ -1,4 +1,4 @@
-"""Check both installable APKs and put the intact ARM64 APK in a single-file ZIP."""
+"""Check signed standalone Android APKs before distribution."""
 
 import configparser
 import hashlib
@@ -20,10 +20,9 @@ def digest(path):
         for chunk in iter(lambda: f.read(1024 * 1024), b""):
             result.update(chunk)
         print(f"{result.hexdigest()}  {path} ({path.stat().st_size} bytes)")
-        return result.hexdigest()
 
 
-def verify(apk, architectures, expected):
+def verify(apk, architectures, expected, tablet=False):
     subprocess.run(["zipalign", "-c", "-P", "16", "4", apk], check=True)
     signatures = subprocess.check_output(["apksigner", "verify", "--print-certs", apk], text=True)
     certificate = re.search(r"Signer #1 certificate SHA-256 digest: (\w+)", signatures)
@@ -43,21 +42,39 @@ def verify(apk, architectures, expected):
     check("no such path exists" not in result.stderr, result.stderr)
     check(re.search(r":appCategory\([^)]*\)=0\b", manifest), f"{apk} is not categorized as a game")
     check("android.permission.INTERNET" not in manifest, f"{apk} must run offline")
+    if tablet:
+        check(re.search(r":installLocation\([^)]*\)=1\b", manifest), "Expected internalOnly")
+        check(re.search(r":minSdkVersion\([^)]*\)=24\b", manifest), "Expected Android 7 minimum")
+        check(re.search(r":targetSdkVersion\([^)]*\)=36\b", manifest), "Expected Android 16 target")
+        # A receiver can require the sender to hold DUMP without requesting it.
+        check("E: uses-permission" not in manifest, "Unexpected tablet permission request")
+        if not apk.stem.endswith("-debug"):
+            # Verify each signature independently. API 23 checks the JAR
+            # signature even though the game's minimum Android API is 24.
+            for level, scheme in ((23, 1), (24, 2), (36, 3)):
+                report = subprocess.check_output([
+                    "apksigner", "verify", "--verbose", "--min-sdk-version", str(level),
+                    "--max-sdk-version", str(level), apk,
+                ], text=True)
+                check(re.search(rf"Verified using v{scheme} scheme .*: true", report),
+                      f"{apk} has no valid v{scheme} signature for API {level}")
     info = subprocess.check_output(["aapt2", "dump", "badging", apk], text=True)
     check(info.startswith(expected), f"{apk} has unexpected package or version: {info.splitlines()[0]}")
     with ZipFile(apk) as archive:
         check(archive.testzip() is None, f"{apk} contains damaged data")
-        available = {
-            p.split("/")[1] for p in archive.namelist()
-            if p.startswith("lib/") and p.endswith("/libgodot_android.so")
-        }
+        paths = set(archive.namelist())
+        check(len(paths) == len(archive.infolist()), f"{apk} contains duplicate paths")
+        available = {p.split("/")[1] for p in paths if p.startswith("lib/") and p.endswith(".so")}
         check(available == architectures, f"{apk} has unexpected native libraries: {available}")
-        check("assets/project.binary" in archive.namelist(), f"{apk} has no Godot project")
+        for abi in architectures:
+            for library in ("libgodot_android.so", "libc++_shared.so"):
+                check(f"lib/{abi}/{library}" in paths, f"{apk} is missing {library} for {abi}")
+        check("assets/project.binary" in paths, f"{apk} has no Godot project")
     digest(apk)
     return certificate.group(1)
 
 
-def main(arm, universal):
+def main(arm, universal, tablet=None):
     config = configparser.ConfigParser()
     config.read(Path(__file__).resolve().parents[1] / "export_presets.cfg", encoding="utf-8")
     opts = config["preset.0.options"]
@@ -68,20 +85,17 @@ def main(arm, universal):
     signer = verify(arm, {"arm64-v8a"}, expected)
     other = verify(universal, {"arm64-v8a", "armeabi-v7a", "x86_64"}, expected)
     check(signer == other, "The two APKs must use the same signing key")
-
-    # My Files can verify the outer ZIP's CRC before handing the APK to Android.
-    name = arm.name.replace("Dino-Kesif-", f"Dino-Kesif-{version}-")
-    bundle = arm.with_name(name).with_suffix(".zip")
-    with ZipFile(bundle, "w") as output:
-        output.write(arm, arcname=name)
-    with ZipFile(bundle) as output:
-        check(
-            output.namelist() == [name] and output.read(name) == arm.read_bytes(),
-            "The archived APK differs from the signed APK",
-        )
-    digest(bundle)
+    if tablet:
+        matching = verify(tablet, {"arm64-v8a", "armeabi-v7a"}, expected, tablet=True)
+        check(signer == matching, "The tablet APK must use the same signing key")
+        with ZipFile(tablet) as mobile, ZipFile(universal) as full:
+            assets = {path for path in full.namelist() if path.startswith("assets/")}
+            check(assets == {path for path in mobile.namelist() if path.startswith("assets/")},
+                  "The tablet APK has different game files")
+            for path in assets:
+                check(mobile.read(path) == full.read(path), f"Different game data in {path}")
 
 
 if __name__ == "__main__":
-    check(len(sys.argv) == 3, "Usage: verify-android.py ARM64.apk universal.apk")
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    check(len(sys.argv) in (3, 4), "Usage: verify-android.py ARM64.apk universal.apk [tablet.apk]")
+    main(*map(Path, sys.argv[1:]))
