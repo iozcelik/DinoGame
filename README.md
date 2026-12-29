@@ -16,6 +16,8 @@ Bağlantıyı bir yetişkinin yardımıyla tarayıcıda aç. **Dosyalar → İnd
 
 ## Sürülerin izinde
 
+[Oyun içi video · 15 saniye · sessiz · 7,4 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/v0.4.1-test/docs/oyun/kesif.mp4)
+
 **Oyna → T. rex → Ada seç → Yeşil Vadi → Göreve başla** yolunu izle. Çiçekleri açtıktan sonra vadiyi çevreleyen patikalarda üç yeni görev seni bekliyor. Diğer dört adada da ilk görevi bitirince bu yolculuğa çıkabilirsin.
 
 1. **İzleri takip et.** Karada ayak izlerini, uçarken tüyleri, yüzerken kabarcıkları ara. Sarı oka dokunursan hayvanın bir sonraki işarete doğru ilerler. Dilediğin an sol çubukla yönünü değiştir.
@@ -66,7 +68,7 @@ Altı türden birini seçerek oynayabilirsin. Stegosaurus, Parasaurolophus ve de
 
 ## Beş ada
 
-Her adanın gezilebilir alanı 0.3.0 sürümündeki alanın yaklaşık **4,8 katı**. Kara ve hava aynı haritayı paylaşır. Su altında ayrı bir harita bulunur. Her haritada altı doğal durak ve dürbünle işaretli 16 gözlem alanı var. Beş adada toplam **220 yer** keşfedebilir, 30 tür rozeti toplayabilirsin.
+Her adada 0.3.0 sürümünün yaklaşık **4,8 katı** büyüklüğünde bir alanı gezebilirsin. Kara ve hava aynı haritayı paylaşır. Su altında ayrı bir harita bulunur. Her haritada altı doğal durak ve dürbünle işaretli 16 gözlem alanı var. Beş adada toplam **220 yer** keşfedebilir, 30 tür rozeti toplayabilirsin.
 
 Haritadan bir yer seçip **Yönü göster** düğmesiyle yolu kendin bulabilir veya **Yola çık** ile oraya ilerleyebilirsin. Daha önce gördüğün yerlere **Hemen dön** ile ulaşabilirsin.
 
@@ -132,6 +134,15 @@ Grafik ekranı olan bir bilgisayarda oyun görüntüleri için aşağıdaki komu
 SHOTS="$PWD/build/oyun" godot --resolution 1280x800 --script tests/capture.gd
 SHOTS="$PWD/build/suru" DINO_JPEG=1 godot --resolution 1440x900 --fixed-fps 36 --script tests/herds.gd
 SHOTS="$PWD/build/bulmaca" godot --resolution 1280x800 --script tests/screens.gd
+```
+
+Kısa videodaki dört sahneyi kaydetmek için Godot ve FFmpeg kullanabilirsin. Her sahne geçici bir kayıttan başlar. Hareketleri oyunun kendi denetimleri ve animasyonları üretir.
+
+```bash
+SHOTS="$PWD/build/video" godot --resolution 1152x720 --fixed-fps 24 --disable-vsync --script tests/footage.gd
+ffmpeg -framerate 24 -i "build/video/%05d.jpg" -frames:v 360 -an -c:v libx264 -preset slow -crf 21 -maxrate 4400k -bufsize 6400k \
+  -vf "scale=1024:640:flags=lanczos:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p" \
+  -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart build/kesif.mp4
 ```
 
 ### Android derlemesi
