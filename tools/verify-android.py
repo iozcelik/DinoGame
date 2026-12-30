@@ -22,7 +22,26 @@ def digest(path):
         print(f"{result.hexdigest()}  {path} ({path.stat().st_size} bytes)")
 
 
-def verify(apk, architectures, expected, tablet=False):
+def compare_game_files(variant, universal, architectures, direct_launcher=False):
+    prefixes = ("assets/",) + tuple(f"lib/{abi}/" for abi in architectures)
+    # ART profiles depend on the Java launcher class, unlike game data.
+    profiles = {"assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm"} if direct_launcher else set()
+
+    def files(archive):
+        return {p for p in archive.namelist() if p.startswith(prefixes)} - profiles
+
+    with ZipFile(variant) as mobile, ZipFile(universal) as full:
+        names = files(full)
+        check(names == files(mobile), f"{variant} has different game files")
+        for name in names:
+            with mobile.open(name) as actual, full.open(name) as expected:
+                check(mobile.getinfo(name).file_size == full.getinfo(name).file_size,
+                      f"{variant} has an unexpected size for {name}")
+                for block in iter(lambda: expected.read(1024 * 1024), b""):
+                    check(block == actual.read(len(block)), f"{variant} has different data in {name}")
+
+
+def verify(apk, architectures, expected, tablet=False, direct_launcher=False):
     subprocess.run(["zipalign", "-c", "-P", "16", "4", apk], check=True)
     signatures = subprocess.check_output(["apksigner", "verify", "--print-certs", apk], text=True)
     certificate = re.search(r"Signer #1 certificate SHA-256 digest: (\w+)", signatures)
@@ -60,8 +79,16 @@ def verify(apk, architectures, expected, tablet=False):
                       f"{apk} has no valid v{scheme} signature for API {level}")
     info = subprocess.check_output(["aapt2", "dump", "badging", apk], text=True)
     check(info.startswith(expected), f"{apk} has unexpected package or version: {info.splitlines()[0]}")
+    if direct_launcher:
+        check("E: activity-alias" not in manifest, f"{apk} still uses an activity alias")
+        check("launchable-activity: name='com.godot.game.GodotAppLauncher'" in info,
+              f"{apk} does not expose the original launcher as a direct activity")
+        icon = re.search(r"^application: label='Dino Keşif' icon='(res/[^']+\.webp)'", info, re.M)
+        check(icon, f"{apk} has no direct name and bitmap icon")
     with ZipFile(apk) as archive:
         check(archive.testzip() is None, f"{apk} contains damaged data")
+        if direct_launcher:
+            check(archive.read(icon.group(1))[8:12] == b"WEBP", f"{apk} has an invalid launcher icon")
         paths = set(archive.namelist())
         check(len(paths) == len(archive.infolist()), f"{apk} contains duplicate paths")
         available = {p.split("/")[1] for p in paths if p.startswith("lib/") and p.endswith(".so")}
@@ -82,18 +109,14 @@ def main(arm, universal, tablet=None):
     code = opts["version/code"]
     version = opts["version/name"].strip('"')
     expected = f"package: name='{package}' versionCode='{code}' versionName='{version}'"
-    signer = verify(arm, {"arm64-v8a"}, expected)
+    signer = verify(arm, {"arm64-v8a"}, expected, tablet=True, direct_launcher=True)
     other = verify(universal, {"arm64-v8a", "armeabi-v7a", "x86_64"}, expected)
     check(signer == other, "The two APKs must use the same signing key")
+    compare_game_files(arm, universal, ("arm64-v8a",), direct_launcher=True)
     if tablet:
         matching = verify(tablet, {"arm64-v8a", "armeabi-v7a"}, expected, tablet=True)
         check(signer == matching, "The tablet APK must use the same signing key")
-        with ZipFile(tablet) as mobile, ZipFile(universal) as full:
-            assets = {path for path in full.namelist() if path.startswith("assets/")}
-            check(assets == {path for path in mobile.namelist() if path.startswith("assets/")},
-                  "The tablet APK has different game files")
-            for path in assets:
-                check(mobile.read(path) == full.read(path), f"Different game data in {path}")
+        compare_game_files(tablet, universal, ("arm64-v8a", "armeabi-v7a"))
 
 
 if __name__ == "__main__":

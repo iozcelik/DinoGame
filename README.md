@@ -2,21 +2,23 @@
 
 5–10 yaş için Türkçe, çevrimdışı bir 3B keşif oyunu. **T. rex** ile kokuları takip et, Pteranodon ile dağlardan süzül ya da Plesiosaurus ile mercanların arasına dal. Her adanın bulmacasını çözüp kristalini kazan. İlk dört kristal Dino Festivali’ni açar.
 
-## Android için Dino Keşif 0.4.3
+## Android için Dino Keşif 0.4.4
 
-**[Dino43.apk dosyasını indir · 63,6 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/b41b402cfcc9236f57ae881dd82f53c0fbfbafd7/Dino43.apk)**
+**[Dino44.apk dosyasını indir · ARM64 · 37,8 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/bf0077feeeb803370b698d7f8b7bb08de5875cea/Dino44.apk)**
 
-1. Bir yetişkinin yardımıyla bağlantıyı aç ve indirmenin bitmesini bekle. Dosya doğrudan kurulur. Arşiv çıkarmaya gerek yok.
-2. **Dosyalarım → Dahili depolama → Download** klasöründe `Dino43.apk` dosyasına dokun. Bazı cihazlarda klasörün adı **İndirilenler** olarak görünür.
+1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve indirmenin bitmesini bekle. Oyun tek bir APK dosyasıdır.
+2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino44.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
 3. **Dino Keşif** için **Yükle** veya önceki sürüm kuruluysa **Güncelle** seçeneğine dokun. Kurulum tamamlanınca **Aç** düğmesini seç.
 
-**Oyunu silmeden güncelle.** Uygulamayı kaldırırsan cihazdaki kayıtların silinebilir. 0.4.3, 0.4.2 ile aynı uygulama kimliğini, imza anahtarını ve kayıt biçimini kullanır.
+**Oyunu silmeden güncelle.** Uygulamayı kaldırırsan cihazdaki kayıtların silinebilir. 0.4.4, 0.4.3 ile aynı uygulama kimliğini, imza anahtarını ve kayıt biçimini kullanır.
 
 0.3.0 kaydında adanın ilk görevini geçtiysen **Devam et** seni kaldığın aşamaya götürür. Yeni rotayı görmek için adayı bitirip **Tekrar oyna** seçeneğine dokun. İlk sürüm [Dino Dünyası 0.1.0](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test) ayrı bir uygulamadır ve kayıtları o uygulamada kalır.
 
-**Ayrıştırma hatası alırsan** dosyaya basılı tutup **Ayrıntılar** bölümünden adını ve boyutunu kontrol et. İmzalı APK tam olarak **63.604.566 bayt** (60,7 MiB). Güvenlik ayarlarını kapatma. Sorunu bildirirken uyarının tam metnini ve yükleme düğmesine dokunmadan önce mi sonra mı çıktığını belirt.
+**Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dosyanın adını ve boyutunu kontrol et. İmzalı `Dino44.apk` tam olarak **37.754.608 bayt** (36,0 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. Hatayı bildirirken yükleyicinin **Dino Keşif** adını gösterip göstermediğini belirt.
 
-Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli 32 ve 64 bit ARM cihazlar içindir. Android 16’yı hedefler ve dahili depolamaya kurulur. Galaxy Tab A9+ üzerindeki kurulum sonucu henüz doğrulanmadı.
+Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Android 16’yı hedefler ve dahili depolamaya kurulur. Fiziksel Galaxy Tab A9+ üzerinde 0.4.4 kurulumu henüz doğrulanmadı.
+
+32 bit ARM cihazlar için [önceki 0.4.3 sürümü](https://github.com/iozcelik/DinoGame/releases/tag/v0.4.3-test) kullanılabilir. [Dino Kontrol](tools/android-check/README.md) yalnızca eski `Dino43.apk` dosyasını karşılaştıran isteğe bağlı bir araçtır. Oyun için gerekli değildir.
 
 ![Yeşil Vadi’de T. rex bir Stegosaurus ailesini gözlüyor](docs/oyun/suru.jpg)
 
@@ -159,7 +161,9 @@ Bu sürüm OpenJDK 21 (javac dahil), Android SDK Platform 36, Build Tools 36.1.0
 ./tools/build-android.sh debug
 ```
 
-Betik `build/` dizinine ARM64, genel ve tablet APK’larını yazar. Tablet paketini üretirken `tools/export-tablet.py` yalnızca bu derlemede kurulum konumunu dahili depolama olarak ayarlar. Şablonu geri yükler ve yayın sürümünü v1, v2 ve v3 imzalarıyla imzalar. `tools/verify-android.py` paketleri, imzaları, hizalamayı, işlemci mimarilerini ve sağlayıcı adreslerini denetler. Ayrıca genel paketle tablet paketinin oyun dosyalarını karşılaştırır.
+Betik `build/` dizinine genel, ARM64 ve iki ARM mimarisini de içeren tablet APK’larını yazar. `tools/export-tablet.py` iki ARM paketini dahili depolamaya kurulacak şekilde üretir. ARM64 sürümünde `tools/android-arm64/` içindeki geçici Gradle kaynaklarıyla doğrudan başlatılabilen bir Android etkinliği, uygulama adı ve tek bir WebP simgesi tanımlar. Önceki sürümün başlatıcı bileşeninin adı korunur. Derleme bitince betik Godot şablonunu geri yükler.
+
+Yayın paketleri v1, v2 ve v3 imzalarını taşır. `tools/verify-android.py` başlatıcıyı, imzaları, hizalamayı, işlemci mimarilerini ve sağlayıcı adreslerini denetler. Ayrıca oyun dosyalarını ve ARM64 kitaplıklarını genel paketle karşılaştırır.
 
 İmzalı sürüm için `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` ve `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` ortam değişkenlerini özel olarak ayarla ve `./tools/build-android.sh release` komutunu çalıştır. İmzalama anahtarlarını deponun dışında tut. Uygulama kimliği `com.iozcelik.dinodunyasi.kesif` olarak ayarlandı.
 
@@ -186,4 +190,4 @@ WebGL 2 ve güvenli tarayıcı ortamı gerekir. Bazı Android dosya görüntüle
 - `game/expedition.gd`, `game/route.gd` ve `game/hud.gd` hareketi, görevleri ve dokunmatik kontrolleri yönetir. `game/profile.gd` ilerlemeyi kaydeder.
 - Sesler projeye dahildir. `tools/foley.py` ortam ve hareket seslerini yeniden üretir. Bu araç için Python 3, NumPy, SciPy ve FFmpeg gerekir. Türkçe yönergeler sentezlenmiş seslerdir. Kapak, simge ve doku görselleri bu proje için üretildi.
 - [Godot ve bileşenlerinin lisansları](art/Godot-COPYRIGHT.txt), [Nunito](art/fonts/OFL.txt) ve [Barlow Condensed](art/fonts/OFL-BarlowCondensed.txt) yazı tipi lisansları APK’ya dahildir.
-- İmzalı `build/Dino-Tablet.apk` dosyası [android-0.4.3](https://github.com/iozcelik/DinoGame/tree/android-0.4.3) dalında `Dino43.apk` adıyla yayımlanır. SHA-256 değeri [sürüm notlarında](https://github.com/iozcelik/DinoGame/releases/tag/v0.4.3-test) bulunur.
+- İmzalı `build/Dino-Kesif-ARM64.apk` dosyası [android-0.4.4](https://github.com/iozcelik/DinoGame/tree/android-0.4.4) dalında `Dino44.apk` adıyla yayımlanır. SHA-256 değeri `7e0657822bcd9e3647ed202c927e4d1223124fd8be96bd80bb933b3348e3d2d6`.

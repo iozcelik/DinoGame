@@ -1,13 +1,41 @@
-"""Build a single ARM32 + ARM64 Android APK for the tablet release."""
+"""Export the ARM tablet packages with temporary, variant-specific Android settings."""
 
 import os
+import shutil
 import subprocess
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
-def export(godot, mode, output):
+@contextmanager
+def launcher(mode, arm64):
+    if not arm64:
+        yield "Android Tablet"
+        return
+
+    # Gradle merges standardRelease/standardDebug after Godot's generated
+    # manifest. Never replace a developer's own variant directory.
+    template = Path("android/build")
+    variant = template / "src" / f"standard{mode.title()}"
+    if variant.exists() or variant.is_symlink():
+        raise SystemExit(f"Refusing to overwrite existing Android variant: {variant}")
+    icon = template / "res/mipmap/icon.webp"
+    if not icon.is_file():
+        raise SystemExit("Export Android first to generate the launcher icon")
+    variant.mkdir()
+    try:
+        shutil.copytree(Path(__file__).with_name("android-arm64"), variant, dirs_exist_ok=True)
+        drawable = variant / "res/drawable-nodpi"
+        drawable.mkdir(parents=True)
+        shutil.copyfile(icon, drawable / "dino_launcher.webp")
+        yield "Android ARM64"
+    finally:
+        shutil.rmtree(variant)
+
+
+def export(godot, mode, output, arm64=False):
     if mode not in ("release", "debug"):
         raise SystemExit("Expected debug or release")
     # Godot 4.7.2 hardcodes 'auto' in the base Gradle template. Change it
@@ -24,14 +52,12 @@ def export(godot, mode, output):
     output.parent.mkdir(exist_ok=True, parents=True)
     with TemporaryDirectory(dir=output.parent) as scratch:
         apk = Path(scratch) / output.name
-        try:
-            manifest.write_bytes(scoped)
-            subprocess.run(
-                [godot, "--headless", f"--export-{mode}", "Android Tablet", apk],
-                check=True,
-            )
-        finally:
-            manifest.write_bytes(original)
+        with launcher(mode, arm64) as preset:
+            try:
+                manifest.write_bytes(scoped)
+                subprocess.run([godot, "--headless", f"--export-{mode}", preset, apk], check=True)
+            finally:
+                manifest.write_bytes(original)
 
         if mode == "release":
             # Explicitly request all three schemes using the same release key.
@@ -51,6 +77,6 @@ def export(godot, mode, output):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        raise SystemExit("Usage: export-tablet.py godot debug|release output.apk")
-    export(sys.argv[1], sys.argv[2], Path(sys.argv[3]))
+    if len(sys.argv) < 4 or sys.argv[4:] not in ([], ["--arm64"]):
+        raise SystemExit("Usage: export-tablet.py godot debug|release output.apk [--arm64]")
+    export(sys.argv[1], sys.argv[2], Path(sys.argv[3]), arm64=len(sys.argv) == 5)

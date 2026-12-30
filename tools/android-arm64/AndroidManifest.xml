@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:icon="@drawable/dino_launcher"
+        android:label="Dino Keşif"
+        tools:replace="android:icon,android:label">
+        <!-- Standard Godot template has a private activity and an exported alias. -->
+        <activity-alias android:name=".GodotAppLauncher"
+            android:targetActivity=".GodotApp" tools:node="remove" />
+        <activity android:name=".GodotApp" tools:node="remove" />
+        <activity
+            android:name=".GodotAppLauncher"
+            android:theme="@style/GodotAppSplashTheme"
+            android:launchMode="singleTask"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="layoutDirection|locale|orientation|keyboardHidden|screenSize|smallestScreenSize|density|keyboard|navigation|screenLayout|uiMode"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

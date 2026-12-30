@@ -26,17 +26,13 @@ for program in python3 aapt2 apksigner zipalign; do
     command -v "$program" >/dev/null || { echo "Missing build tool: $program" >&2; exit 1; }
 done
 "$godot_bin" --headless --editor --import
-for preset in "Android ARM64" "Android"; do
-    name="Dino-Kesif"
-    if [[ "$preset" == "Android ARM64" ]]; then name+="-ARM64"; fi
-    apk="build/$name$suffix.apk"
-    flags=()
-    if [[ ! -f android/build/gradlew ]]; then
-        flags+=(--install-android-build-template)
-    fi
-    "$godot_bin" --headless "${flags[@]}" "--export-$mode" "$preset" "$apk"
-done
-# Export the two phone presets first so Godot has installed its Gradle template.
+# Generate the Android template and icon before either scoped export.
+flags=()
+if [[ ! -f android/build/gradlew ]]; then
+    flags+=(--install-android-build-template)
+fi
+"$godot_bin" --headless "${flags[@]}" "--export-$mode" "Android" "build/Dino-Kesif$suffix.apk"
+python3 tools/export-tablet.py "$godot_bin" "$mode" "build/Dino-Kesif-ARM64$suffix.apk" --arm64
 python3 tools/export-tablet.py "$godot_bin" "$mode" "build/Dino-Tablet$suffix.apk"
 python3 tools/verify-android.py "build/Dino-Kesif-ARM64$suffix.apk" \
     "build/Dino-Kesif$suffix.apk" "build/Dino-Tablet$suffix.apk"
