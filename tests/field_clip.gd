@@ -76,6 +76,13 @@ func _run():
 		choice.pressed.emit()
 		while duel.phase == Duel.Phase.EXCHANGE:
 			await _frames(1)
-	await _frames(66)
+	# Let the full four-second victory line play before fading out. Keep
+	# the result on screen while Movie Maker drains the last audio buffers.
+	await _frames(106)
+	for i in range(1, 9):
+		AudioServer.set_bus_volume_db(0, linear_to_db(1. - float(i) / 9.))
+		await _frames(1)
+	game.profile.sound = false
+	await _frames(7)
 	print("FRAMES ", frame, " score ", duel.score)
 	quit()

@@ -6,6 +6,8 @@
 
 **[Dino50.apk dosyasını indir · ARM64 · 38,0 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/c5ac69e91908c6c287f63e2edc1d2b419613f2f0/Dino50.apk)**
 
+[28 saniyelik oyun kaydını izle · 7 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/duello.mp4) · [Sürüm notları](https://github.com/iozcelik/DinoGame/releases/tag/v0.5.0-test)
+
 1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve indirmenin bitmesini bekle. Oyun tek bir APK dosyasıdır.
 2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino50.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
 3. **Dino Keşif** için **Yükle** veya önceki sürüm kuruluysa **Güncelle** seçeneğine dokun. Kurulum tamamlanınca **Aç** düğmesini seç.
@@ -16,7 +18,7 @@
 
 **Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino50.apk` tam olarak **38.032.813 bayt** (36,3 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
 
-Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Fiziksel Galaxy Tab A9+ üzerinde 0.5.0 kurulumu henüz doğrulanmadı.
+Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Android 16 emülatöründe ADB ile 0.4.5’ten 0.5.0’a güncelleme tamamlandı. İlk kurulum tarihi ve uygulamanın veri klasörleri korundu. Cihazdan geri alınan APK, GitHub’dan indirilen dosyayla birebir eşleşti. Fiziksel Galaxy Tab A9+ üzerinde 0.5.0 kurulumu henüz doğrulanmadı.
 
 32 bit ARM cihazlar için [önceki 0.4.3 sürümü](https://github.com/iozcelik/DinoGame/releases/tag/v0.4.3-test) kullanılabilir. [Dino Kontrol](tools/android-check/README.md) yalnızca eski `Dino43.apk` dosyasını karşılaştıran isteğe bağlı bir araçtır. Oyun için gerekli değildir.
 
@@ -170,7 +172,7 @@ Bash ve `godot` komutu olan bir ortamda testleri çalıştırabilirsin.
 
 `tests/playthrough.gd` menülerde ve bulmacalarda geçen süreyi dışarıda bırakır. Hareket ve kısa gözlem anları oyun içinde ölçülür. 1920×1200 çözünürlükte, `DINO_SEED=528921` ile her zorlukta 30 rotanın ortalaması Minik’te 4 dakika 46 saniye, Kaşif’te 4 dakika 56 saniye, Usta’da 5 dakika 11 saniye oldu. Bunlar otomatik test sonuçlarıdır. Çocuklar kendi hızlarında oynayabilir.
 
-İsteğe bağlı `godot --headless --script tests/navigation.gd` testi her tür ve ada için başlangıçtan ve daha önce keşfedilmiş her noktadan haritadaki diğer noktalara gitmeyi dener. Bu test 14.520 rotayı kapsar.
+Yeni kontrollerin testi 832×520, 1024×768, 1280×720, 1920×1200 ve 2400×1080 ekran ölçülerinde çalıştırıldı. Her ölçüde 708 kontrol tamamlandı. İsteğe bağlı `godot --headless --script tests/navigation.gd` testi her tür ve ada için başlangıçtan ve daha önce keşfedilmiş her noktadan haritadaki diğer noktalara gitmeyi dener. 14.520 rotanın tamamı bu testi geçti.
 
 Grafik ekranı olan bir bilgisayarda oyun görüntüleri için aşağıdaki komutları kullanabilirsin.
 
@@ -180,11 +182,14 @@ SHOTS="$PWD/build/suru" DINO_JPEG=1 godot --resolution 1440x900 --fixed-fps 36 -
 SHOTS="$PWD/build/bulmaca" godot --resolution 1280x800 --script tests/screens.gd
 ```
 
-Yıldız Düellosu videosunu geçici bir profille kaydetmek için Godot’un film kipini kullanabilirsin.
+Yıldız Düellosu videosu oyunun masaüstü sürümünde, Godot’un film kipiyle kaydedildi. Geçici bir profille aynı sahneleri çekmek ve telefon için sıkıştırmak istersen Godot ve FFmpeg kullanabilirsin.
 
 ```bash
 mkdir -p build
 godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/duello.avi --script tests/field_clip.gd
+ffmpeg -i build/duello.avi -map 0:v -map 0:a -c:v libx264 -preset slow -crf 21 -maxrate 1820k -bufsize 2900k -g 48 \
+  -vf "scale=1024:-2:flags=lanczos:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p" \
+  -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 112k -ar 48000 -movflags +faststart build/duello.mp4
 ```
 
 Keşif videosundaki dört sahneyi kaydetmek için Godot ve FFmpeg kullanabilirsin. Her sahne geçici bir kayıttan başlar. Hareketleri oyunun kendi denetimleri ve animasyonları üretir.
