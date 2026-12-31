@@ -131,23 +131,27 @@ func _habitat(world, center: Vector2, index: int, kind: int):
 func _place(world, group: Dictionary, dt: float):
 	var center: Vector2 = group.center
 	var visitor := Vector2(world.observer.x, world.observer.z)
-	var still := visitor.distance_squared_to(center) < 13. * 13.
+	var watching := visitor.distance_squared_to(center) < 13. * 13.
 	group.age += dt
-	var moving: bool = world.submerged or sin(group.age * .438) > -.22
-	var desired := 1.62 if world.submerged else .996
-	if still or not moving:
-		desired = .163 if world.submerged else 0.
+	var desired := (1.86 if world.submerged else 1.52) + .21 * sin(group.age * .578)
+	if watching:
+		desired *= .86
 	group.speed = move_toward(group.speed, desired, dt * 1.63)
-	var advance: float = dt * group.speed
-	group.angle += advance / 4.03
+	group.angle += dt * group.speed / 4.03
 	for i in group.animals.size():
 		var animal = group.animals[i]
+		# Youngsters lag and catch up without losing their place in the
+		# family. Follow the tangent and animate the distance actually walked.
 		var theta: float = group.angle - [0., 1.67, 3.381][i]
-		var radial := Vector2.from_angle(theta)
+		theta += .215 * sin(2. * theta + i)
 		var radius: float = [3.227, 4.417, 4.971][i]
-		var p := center + radial * radius
+		var axes := Vector2(radius, radius * .86)
+		var p := center + Vector2.from_angle(theta) * axes
+		var direction := Vector2(-sin(theta), cos(theta)) * axes
+		var previous := Vector2(animal.position.x, animal.position.z)
+		var advance := previous.distance_to(p) if dt > 0. else 0.
 		animal.position = world.xyz(p)
-		animal.rotation.y = -theta
+		animal.rotation.y = atan2(direction.x, direction.y)
 		if world.submerged:
 			animal.position.y += 1.84 + .613 * sin(group.age * .521 + i * 2.3)
 			animal.speed = .153 + .231 * group.speed
@@ -155,12 +159,11 @@ func _place(world, group: Dictionary, dt: float):
 			animal.tilt = -.139 * cos(group.age * .521 + i * 2.3)
 		else:
 			var slope: Vector3 = world.slope_at(p)
-			var tangent := Vector3(-radial.y, 0., radial.x)
-			animal.tilt = slope.dot(tangent) * .695
-			animal.speed = group.speed * .427
-			animal.tread(advance * radius / (4.03 * animal.scale.x), slope)
-		animal.attention = move_toward(animal.attention, 1. if still else 0., dt * 1.31)
-		if still:
+			animal.tilt = slope.dot(Vector3(direction.x, 0., direction.y).normalized()) * .695
+			animal.speed = minf(1., .427 * advance / dt) if dt > 0. else 0.
+			animal.tread(advance / animal.scale.x, slope)
+		animal.attention = move_toward(animal.attention, 1. if watching else 0., dt * 1.31)
+		if watching:
 			var offset := visitor - p
 			var angle := angle_difference(animal.rotation.y, atan2(offset.x, offset.y))
 			animal.watch = move_toward(animal.watch, clampf(angle, -.56, .56), dt * .974)

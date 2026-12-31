@@ -131,9 +131,23 @@ func _families(ground):
 		)
 		for animal in group.animals:
 			var q := Vector2(animal.position.x, animal.position.z)
-			verify(ground.trails.clear(q, .63), "no solid in animal position")
+			verify(ground.ground_trails.clear(q, .63), "no solid in animal position")
 			if not ground.submerged:
 				verify(ground.rise(q) > .1 and absf(ground.floor_at(q) - animal.position.y) < .05, "feet grounded")
+		# Stand inside the old 13 m stop zone. Require horizontal travel from
+		# each adult and youngster, not just bobbing or turning in place.
+		var view: Vector3 = ground.xyz(p + Vector2(0, 9))
+		ground.visibility_from(view, view)
+		var starts := {}
+		for member in group.animals:
+			starts[member] = Vector2(member.position.x, member.position.z)
+		for tick in 100:
+			ground._process(.05)
+		for member in group.animals:
+			var end := Vector2(member.position.x, member.position.z)
+			verify(member.visible and member.is_processing(), "active near visitor")
+			verify(starts[member].distance_to(end) > 1.5, "family keeps travelling during observation")
+			verify(end.distance_to(p) < 6. and member.attention > .99, "family stays by its observation site")
 	var group: Dictionary = ground.reserve.groups[0]
 	var animal = group.animals[0]
 	var observer: Vector3 = ground.xyz(group.center)
@@ -150,30 +164,58 @@ func _families(ground):
 
 
 func _herd(ground):
-	# Visiting a herd should never trigger a chase. The animals slow,
-	# watch the visitor, and resume browsing after the visitor leaves.
+	# Visit every grazer, including ones near trees, logs and riverbanks.
+	# The player need not leave for a grazer to finish its greeting.
 	var walkers := 0
 	for patch in ground.grazers:
 		var animal = patch.agent
 		var initial: Vector3 = animal.position
-		animal.visible = true
+		verify(not is_zero_approx(patch.radius), "every grazer has a route")
+		for j in 96:
+			var p: Vector2 = patch.center + Vector2.from_angle(j * TAU / 96.) * patch.radius
+			verify(ground.ground_trails.clear(p, .63) and ground.rise(p) > .1, "dry, unobstructed loop")
+			verify(ground.slope_at(p).y > .8 and ground.obstruction(p).is_zero_approx(), "walkable slope and logs")
 		animal.clock = 3.
-		ground.observer = initial + Vector3(40, 0, 43)
+		ground.visibility_from(initial, initial + Vector3(40, 0, 43))
 		for i in 30:
 			ground._process(.05)
-		if initial.distance_to(animal.position) > .25:
-			walkers += 1
+		verify(initial.distance_to(animal.position) > .25, "walk before approach")
 		ground.observer = animal.position + Vector3(2, 0, 2)
 		for i in 30:
 			ground._process(.05)
 		verify(is_zero_approx(animal.speed) and animal.attention > .99, "herbivore calms near visitor")
 		var resting: Vector3 = animal.position
+		var stride: float = animal.stride
+		for tick in 80:
+			ground._process(.05)
+			animal._process(.05)
+		if resting.distance_to(animal.position) > 1.5 and animal.motion > .1 and animal.stride != stride:
+			walkers += 1
+		var walking: Vector3 = animal.position
 		ground.set_calm(true)
 		ground._process(.05)
-		verify(animal.position == resting, "no wildlife motion in calm mode")
+		verify(animal.position == walking and not animal.is_processing(), "freeze mid-stride in calm mode")
 		ground.set_calm(false)
+		ground._process(.05)
+		verify(animal.position != walking and animal.is_processing(), "resume after calm mode")
+	verify(walkers == ground.grazers.size() and walkers > 0, "all grazers walk while the visitor stays")
 	print("RUN herbivores ", walkers, " strolling, ", ground.grazers.size(), " present")
-	return walkers
+
+
+func _companions(w):
+	var player_start: Vector2 = w.at
+	verify(not w.followers.is_empty(), "friends restored in free exploration")
+	for tick in 100:
+		w._process(.05)
+	var starts := {}
+	for pal in w.followers:
+		starts[pal] = Vector2(pal.position.x, pal.position.z)
+	for tick in 60:
+		w._process(.05)
+	verify(w.at.distance_to(player_start) < .01, "stationary player %s to %s" % [player_start, w.at])
+	for pal in w.followers:
+		var p := Vector2(pal.position.x, pal.position.z)
+		verify(starts[pal].distance_to(p) > .9 and p.distance_to(w.at) < 6., "friends explore nearby")
 
 
 # On the way between two shoal goals, the old path simplifier cut a
@@ -283,7 +325,6 @@ func _run():
 		quit(1)
 		return
 	var sites := 0
-	var walkers := 0
 	for kind in [Kind.BONCUK, Kind.KANAT, Kind.KOPUK]:
 		app.profile = Profile.new("")
 		app.profile.sound = false
@@ -300,8 +341,10 @@ func _run():
 			var w = app.world
 			w.set_process(false)
 			_families(w.ground)
-			if kind == Kind.BONCUK:
-				walkers += _herd(w.ground)
+			if not w.ground.submerged:
+				_herd(w.ground)
+			if island == Book.Island.VALLEY:
+				_companions(w)
 			verify(w.route.step == "roam", "free discovery before winning")
 			verify(not w.travel_to(1), "unknown site requires exploration")
 			for i in 6:
@@ -335,7 +378,6 @@ func _run():
 			if failed:
 				quit(1)
 				return
-	verify(walkers >= 3, "moving herds across the five islands")
 	app.queue_free()
 	await process_frame
 	print("PASS exploration ", sites, " journeys and ", checks, " checks")

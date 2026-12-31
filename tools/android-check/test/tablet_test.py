@@ -11,7 +11,7 @@ SCRIPT = (Path(__file__).resolve().parents[1] / "tablet.sh").read_text()
 FIXTURE = b"sample"
 
 
-def diagnose(log="", data=None, abi="arm64-v8a"):
+def diagnose(log="", data=None, abi="arm64-v8a", name="Dino45.apk"):
     """Exercise the Android shell code with local command stubs and fake files."""
     stubs = """
 logcat() { printf '%s\\n' "$TEST_LOG"; }
@@ -21,10 +21,10 @@ date() { echo 1700000000; }
 """
     with tempfile.TemporaryDirectory() as directory:
         if data is not None:
-            (Path(directory) / "Dino44.apk").write_bytes(data)
-        target = next(line for line in SCRIPT.splitlines() if line.startswith("check_file Dino44.apk "))
+            (Path(directory) / name).write_bytes(data)
+        target = next(line for line in SCRIPT.splitlines() if line.startswith(f"check_file {name} "))
         script = SCRIPT.replace("/sdcard/Download/", "./").replace(
-            target, f"check_file Dino44.apk {len(FIXTURE)} {hashlib.sha256(FIXTURE).hexdigest()}"
+            target, f"check_file {name} {len(FIXTURE)} {hashlib.sha256(FIXTURE).hexdigest()}"
         )
         result = subprocess.run(
             ["sh"], input=stubs + script, text=True, capture_output=True, check=True,
@@ -62,9 +62,11 @@ class TabletTest(unittest.TestCase):
         self.assertNotIn("private", result)
 
     def test_local_file(self):
-        self.assertIn("dosyayla aynı", diagnose(data=FIXTURE))
-        self.assertIn("içeriği farklı", diagnose(data=b"samplX"))
-        self.assertIn("boyutu farklı", diagnose(data=b""))
+        for name in ("Dino45.apk", "Dino44.apk", "Dino43.apk", "DinoKontrol.apk"):
+            with self.subTest(name=name):
+                self.assertIn("dosyayla aynı", diagnose(data=FIXTURE, name=name))
+                self.assertIn("içeriği farklı", diagnose(data=b"samplX", name=name))
+                self.assertIn("boyutu farklı", diagnose(data=b"", name=name))
         self.assertIn("bilinen adlarla bir Dino APK bulunamadı", diagnose())
 
     def test_device(self):

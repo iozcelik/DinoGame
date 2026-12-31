@@ -329,6 +329,7 @@ func travel(w):
 				return
 		else:
 			w.tap_goal(id)
+		var start: Vector2 = w.goal_at(id)
 		var ticks := 0
 		var limit := 1460  # Allows one full island crossing at walking speed, including detours.
 		while phase == r.phase and r.step == step and r.found.size() == index and ticks < limit:
@@ -338,7 +339,14 @@ func travel(w):
 					w.action(true)
 			else:
 				w.action(false)
-			if not r.on_trail() and ticks % 9 == 0 and dist > w.collection_radius() and not w.blocked:
+			if step in Route.FOLLOW:
+				# A single tap must reach the clearing while its occupant moves.
+				if ticks == 40:
+					var pos: Vector2 = w.goal_at(id)
+					var moved := pos.distance_to(start)
+					expect(moved < .01 if game.profile.reduced_motion else moved > 1., "waiting friend motion")
+					expect(w.goals[id].position.distance_to(w._v3(pos, w.goal_height(id))) < .01, "moving target")
+			elif not r.on_trail() and ticks % 9 == 0 and dist > w.collection_radius() and not w.blocked:
 				w.tap_goal(id)
 			var before: Vector2 = w.at
 			w._process(0.05)

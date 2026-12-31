@@ -277,9 +277,44 @@ func _animal_map():
 	tap_button(game.screen.panel_info.get_node("Hemen dön"))
 	await process_frame
 	check(game.page == "play" and w.at.distance_to(w.site(id)[0]) <= 10., "return beside family")
+	await _watch_family(w)
 	check(game.profile.checkpoints[0] == saved, "free observation leaves the story alone")
 	game.go("map")
 	await process_frame
+
+
+func _watch_family(w):
+	# Run real scene-tree frames so a disabled island or frozen skeleton is
+	# caught even if direct calls to the movement functions still pass.
+	var family: Array = w.ground.reserve.groups[0].animals
+	var adult = family[0]
+	var young = family[1]
+	var player: Vector2 = w.at
+	var start: Vector3 = adult.position
+	var calf: Vector3 = young.position
+	w.set_process(true)
+	for tick in 12:
+		await process_frame
+	check(adult.position == start and not adult.is_processing(), "reduced motion holds the family")
+	game.pause()
+	game.profile.reduced_motion = false
+	game.resume()
+	var leg: Node3D = adult.legs[0].thigh
+	var angle := leg.rotation.x
+	var swing := 0.
+	for tick in 144:
+		await process_frame
+		swing = maxf(swing, absf(leg.rotation.x - angle))
+	check(player.distance_to(w.at) < .01, "no player input while watching")
+	check(adult.position.distance_to(start) > 1. and young.position.distance_to(calf) > 1., "both walk nearby")
+	check(adult.visible and adult.is_processing() and swing > .05, "leg swings in a live frame")
+	game.pause()
+	var stop: Vector3 = adult.position
+	for tick in 12:
+		await process_frame
+	check(adult.position == stop, "pause holds the family")
+	game.profile.reduced_motion = true
+	game.resume()
 
 
 func puzzle(zone: int):

@@ -8,6 +8,7 @@ const Atlas = preload("res://game/atlas.gd")
 const Relief = preload("res://game/relief.gd")
 const Vegetation = preload("res://game/vegetation.gd")
 const Sites = preload("res://game/sites.gd")
+const Trails = preload("res://game/trails.gd")
 const Biome = Catalog.Habitat
 const Zone = Catalog.Island
 const BOUNDS = Atlas.BOUNDS
@@ -59,7 +60,8 @@ var sky_material: ShaderMaterial
 var falls_material: ShaderMaterial
 var daylight: Vector3
 var haze: Vector3
-var trails := preload("res://game/trails.gd").new()
+var trails := Trails.new()
+var ground_trails := trails
 var rolls := RandomNumberGenerator.new()
 
 
@@ -92,6 +94,9 @@ func build(id: int, habitat: int, reduced: bool):
 	rolls.seed = 8739 + 53 * zone + mode
 	floor_y = -10.8 if mode == Biome.AIR else 0.
 	submerged = mode == Biome.SEA
+	# Flying players pass over trees, but the animals below still need to
+	# walk around their trunks.
+	ground_trails = Trails.new() if mode == Biome.AIR else trails
 	survey.prepare(zone)
 	_surface()
 	plants = Vegetation.new(self)
@@ -210,8 +215,7 @@ func visibility_from(eye: Vector3, focus: Vector3):
 
 
 func register_solid(p: Vector2, r: float):
-	if mode != Biome.AIR:
-		trails.add(p, r)
+	ground_trails.add(p, r)
 
 
 func _trunks():
@@ -376,37 +380,53 @@ func _wildlife():
 	_glide()
 
 
-# Give each herbivore a small, clear pasture. Reject circles intersecting
-# trunks, shorelines or adjacent animals. Narrow spaces remain feeding spots.
+# Prefer a loop through the original spot. Near a river or in a grove it
+# may only fit a few metres away. Find it once, before the island is shown.
 func _pasture(animal) -> Dictionary:
 	var origin := Vector2(animal.position.x, animal.position.z)
-	var yaw: float = animal.rotation.y
-	var patch := {"agent": animal, "center": origin, "radius": 0.0, "speed": 0.0}
-	for r in [4.37, -4.37, 3.22, -3.22, 2.38, -2.38]:
-		var center: Vector2 = origin + Vector2(cos(yaw), -sin(yaw)) * r
-		var valid := true
-		for other in grazers:
-			if center.distance_to(other.center) < absf(r) + absf(other.radius) + 2.39:
-				valid = false
-				break
-		if not valid:
-			continue
-		for k in 24:
-			var p: Vector2 = center + Vector2.from_angle(k * TAU / 24.) * r
-			if rise(p) < .145 or (p / Atlas.BOUNDS).length() > .96 or not trails.clear(p, .79):
-				valid = false
-				break
-			for item in logs:
-				if Geometry2D.get_closest_point_to_segment(p, item[0], item[1]).distance_to(p) < 1.275:
-					valid = false
-					break
-			if not valid:
-				break
-		if valid:
+	var right := Vector2.from_angle(-animal.rotation.y)
+	var patch := {"agent": animal, "center": origin, "radius": 0., "speed": 0., "greeted": false, "pause": 0.}
+	for i in 160:
+		var normal := right.rotated(i * TAU / 12. if i < 12 else i * 2.39996)
+		for r in [4.37, 3.22, 2.38]:
+			var distance: float = r if i < 12 else 1.34 * sqrt(float(i - 11))
+			var center := origin + normal * distance
+			if not _clear_loop(center, r):
+				continue
+			var side := 1. if right.dot(normal) >= 0. else -1.
 			patch.center = center
-			patch.radius = r
-			break
+			patch.radius = r * side
+			animal.position = xyz(center - normal * r)
+			animal.rotation.y = -(normal * side).angle()
+			return patch
+	push_warning("No safe grazing loop near %s on island %d" % [origin, zone])
 	return patch
+
+
+func _clear_loop(center: Vector2, radius: float) -> bool:
+	for other in grazers:
+		if center.distance_to(other.center) < radius + absf(other.radius) + 2.39:
+			return false
+	for k in 48:
+		var p := center + Vector2.from_angle(k * TAU / 48.) * radius
+		if not ground_trails.clear(p, .79) or (p / Atlas.BOUNDS).length() > .96:
+			return false
+		if rise(p) < .18 or slope_at(p).y < .85:
+			return false
+		for item in logs:
+			if Geometry2D.get_closest_point_to_segment(p, item[0], item[1]).distance_to(p) < 1.275:
+				return false
+	return true
+
+
+func meeting_spot(origin: Vector2, radius: float) -> Vector2:
+	# Leave the centre accessible to the player and the rim to the friend.
+	if mode == Biome.LAND:
+		for i in 128:
+			var center := origin + Vector2.from_angle(i * 2.39996) * sqrt(float(i))
+			if trails.clear(center, .48) and obstruction(center).is_zero_approx() and _clear_loop(center, radius):
+				return center
+	return trails.safe(origin, radius + .48)
 
 
 func _graze(dt: float):
@@ -420,10 +440,25 @@ func _graze(dt: float):
 		if close:
 			var angle := angle_difference(animal.rotation.y, atan2(delta.x, delta.z))
 			animal.watch = move_toward(animal.watch, clampf(angle, -.51, .51), dt * 1.12)
+			# A short greeting, even if the child stays to watch. Only a new
+			# approach from outside the attention range triggers another stop.
+			if not patch.greeted and delta.length_squared() < 3.6 * 3.6:
+				patch.greeted = true
+				patch.pause = 1.7
+		else:
+			patch.greeted = false
+			patch.pause = 0.
 		var p := Vector2(animal.position.x, animal.position.z)
 		var radius: float = patch.radius
-		var walk: bool = not is_zero_approx(radius) and not close and sin(animal.clock * .427) > -.095
-		patch.speed = move_toward(patch.speed, 1.03 if walk else .0, dt * .92)
+		var pace := 1.45 + .18 * sin(animal.clock * .673)
+		if close:
+			pace *= .84
+		elif animal.grazing:
+			pace = lerpf(pace, .46, smoothstep(.72, .99, sin(animal.clock * .914)))
+		if patch.pause > 0. or is_zero_approx(radius):
+			patch.pause = maxf(0., patch.pause - dt)
+			pace = 0.
+		patch.speed = move_toward(patch.speed, pace, dt * 1.48)
 		var advance: float = dt * patch.speed
 		if advance > 0.:
 			var yaw := animal.rotation.y + advance / radius

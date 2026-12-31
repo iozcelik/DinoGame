@@ -13,6 +13,7 @@ const BOUNDS = Atlas.BOUNDS
 const TRAVEL_SPEED := Book.TRAVEL_SPEED
 const CAMERA_ARM := Vector3(0, 2.377, 11.97)
 const GOAL_TINT := Color("ffdb3c")
+const PAL_RADIUS := 1.16
 
 var app
 var route
@@ -142,18 +143,19 @@ func _surface(pos: Vector2) -> Vector3:
 
 func goal_at(id: int) -> Vector2:
 	var origin: Vector2 = safe_points.get(id, route.points[id])
-	if app.profile.reduced_motion or route.guided:
+	if app.profile.reduced_motion:
 		return origin
-	var active: bool = (
-		route.step in ["fly", "lights"] or (route.expert and route.step in ["shoal", "invite", "pals", "party"])
-	)
-	if not active:
+	if route.step in Route.FOLLOW:
+		return origin + Vector2.from_angle(_pal_angle(id)) * PAL_RADIUS
+	if route.guided or not (route.step in ["fly", "lights"] or (route.expert and route.step == "party")):
 		return origin
 	var t := elapsed * (1.06 if route.expert else 0.67) + id * 2.41
 	var distance := 1.62 if route.expert else 0.85
-	if route.step in Route.FOLLOW:
-		distance = 1.16
 	return _limit(origin + Vector2(cos(t), 0.6 * sin(1.65 * t)) * distance)
+
+
+func _pal_angle(id: int) -> float:
+	return elapsed * (.72 + .067 * id) + id * 2.41
 
 
 func goal_height(id: int) -> float:
@@ -327,10 +329,16 @@ func spawn_goals():
 func _spawn_goal(id: int):
 	var handle := Node3D.new()
 	add_child(handle)
-	var point: Vector2 = trial.point(self, id) if trial else ground.trails.safe(route.points[id], .48)
+	var point: Vector2
+	if trial:
+		point = trial.point(self, id)
+	elif route.step in Route.FOLLOW:
+		point = ground.meeting_spot(route.points[id], PAL_RADIUS)
+	else:
+		point = ground.trails.safe(route.points[id], .48)
 	safe_points[id] = point
 	var tint: Color = Props.PETALS[id % 5]
-	handle.position = _v3(point, goal_height(id))
+	handle.position = _v3(goal_at(id), goal_height(id))
 	var item: Node3D
 	var airborne: bool = route.habitat == Biome.AIR
 	var underwater: bool = route.habitat == Biome.SEA
@@ -369,6 +377,8 @@ func _spawn_goal(id: int):
 			item.reparent(handle, false)
 			if route.habitat == Biome.SEA:
 				item.position.y = 0.84
+			elif item.mode == Biome.AIR and not airborne:
+				item.position.y = 1.76
 		"fly", "lights":
 			if underwater:
 				item = Props.make(
@@ -445,7 +455,7 @@ func _process(dt: float):
 	_camera(false, dt)
 	_follow(dt)
 	_particles(dt)
-	_animate_goals()
+	_animate_goals(dt)
 	_update_guide()
 	_check_pickup(dt)
 	if tutorial and route.guided and idle > 5.5:
@@ -719,26 +729,61 @@ func _camera(immediate: bool, dt := 0.0):
 
 
 func _follow(dt: float):
+	var rest := 0. if app.profile.reduced_motion else smoothstep(.8, 3.2, idle)
+	var weight := 1. - exp(-dt * 3.661)
 	for i in followers.size():
 		var follower: Node3D = followers[i]
-		var offset := Vector2((1.0 if i % 2 else -1.0) * (1.63 + 0.755 * (i / 2)), 1.214 + (i / 2) * 1.449)
-		var next := _v3(at + offset.rotated(-route.yaw), _base_height() + lift * 0.55)
-		if route.habitat == Biome.SEA:
-			next.y += 0.819 + 0.142 * sin(elapsed * 3 + i)
-		follower.position = follower.position.lerp(next, 1.0 - exp(-dt * 3.661))
-		if follower is Friend:
-			follower.speed = actor.speed
-			follower.rotation.y = lerp_angle(follower.rotation.y, actor.rotation.y, dt * 3.81)
+		var side := 1. if i % 2 else -1.
+		var row := i / 2
+		var offset := Vector2(side * (1.63 + .755 * row), 1.214 + row * 1.449)
+		if rest > 0.:
+			# Explore beside a stationary player without crossing their path.
+			var phase := elapsed * (.73 + .049 * i) + i * 2.4
+			var nearby := Vector2(side * (3.25 + cos(phase)), 3.23 * row - 1.38 + sin(phase))
+			offset = offset.lerp(nearby, rest)
+		var target := at + offset.rotated(-route.yaw)
+		var previous := follower.position
+		if follower is Friend and follower.mode == Biome.LAND:
+			var origin := Vector2(previous.x, previous.z)
+			var step := (target - origin) * weight
+			var p := ground.trails.slide(origin + step, step)
+			follower.position = _v3(p + ground.obstruction(p), lift * .55)
 		else:
-			follower.rotation.y = actor.rotation.y - PI / 2
+			var next := _v3(target, _base_height() + lift * .55)
+			if route.habitat == Biome.SEA:
+				next.y += .819 + .142 * sin(elapsed * 3 + i)
+			elif route.habitat == Biome.LAND:
+				next.y += 1.76
+			follower.position = previous.lerp(next, weight)
+		var delta := follower.position - previous
+		var heading: float = actor.rotation.y if delta.length() < .002 else atan2(delta.x, delta.z)
+		if follower is Friend:
+			follower.rotation.y = lerp_angle(follower.rotation.y, heading, 1. - exp(-dt * 6.))
+			_pal_stride(follower, follower.position, delta, dt)
+		else:
+			follower.rotation.y = heading - PI / 2
 
 
-func _animate_goals():
+func _pal_stride(pal: Node3D, pos: Vector3, delta: Vector3, dt: float):
+	var advance := Vector2(delta.x, delta.z).length()
+	pal.speed = minf(1.28, advance * .46 / maxf(dt, .001))
+	if pal.mode == Biome.LAND:
+		pal.tread(advance / pal.scale.x, ground.slope_at(Vector2(pos.x, pos.z)))
+
+
+func _animate_goals(dt := 0.):
 	var still: bool = app.profile.reduced_motion
 	for i in goals:
 		var anchor: Node3D = goals[i]
 		var obj := anchor.get_node("Goal") as Node3D
+		var previous := anchor.position
 		anchor.position = (_surface(goal_at(i)) if anchor.has_meta("seafloor") else _v3(goal_at(i), goal_height(i)))
+		if route.step in Route.FOLLOW:
+			if not still:
+				obj.rotation.y = -_pal_angle(i) - (PI / 2. if route.habitat == Biome.SEA else 0.)
+			if obj is Friend:
+				_pal_stride(obj, anchor.position, Vector3.ZERO if still else anchor.position - previous, dt)
+			continue
 		if route.meeting(i) or (route.step == "tracks" and route.habitat == Biome.LAND):
 			continue
 		if trial:
@@ -746,7 +791,7 @@ func _animate_goals():
 			continue
 		var t := elapsed * 2.713 + float(i)
 		if not still:
-			if route.step in ["pals", "invite", "shoal", "flowers", "shrooms"] or anchor.has_meta("seafloor"):
+			if route.step in ["flowers", "shrooms"] or anchor.has_meta("seafloor"):
 				obj.rotation.y = 0.368 * sin(t * 0.56)
 			elif route.habitat == Biome.AIR and route.step == "bridge":
 				obj.rotation.y = 0.0
@@ -869,7 +914,8 @@ func tap_goal(id: int):
 		wrong = 1.93
 		return
 	cancel_track()
-	var point := goal_at(id)
+	# Aim for the clearing so even a single tap can meet a moving friend.
+	var point: Vector2 = safe_points[id] if route.step in Route.FOLLOW else goal_at(id)
 	if route.on_trail():
 		journey.aim(point, route.meeting(id), route.step == "watch")
 	else:

@@ -2,21 +2,21 @@
 
 5–10 yaş için Türkçe, çevrimdışı bir 3B keşif oyunu. **T. rex** ile kokuları takip et, Pteranodon ile dağlardan süzül ya da Plesiosaurus ile mercanların arasına dal. Her adanın bulmacasını çözüp kristalini kazan. İlk dört kristal Dino Festivali’ni açar.
 
-## Android için Dino Keşif 0.4.4
+## Android için Dino Keşif 0.4.5
 
-**[Dino44.apk dosyasını indir · ARM64 · 37,8 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/bf0077feeeb803370b698d7f8b7bb08de5875cea/Dino44.apk)**
+**[Dino45.apk dosyasını indir · ARM64 · 37,8 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/ba9a89b8108302d478bcec6f9ae4e5ab4d63e236/Dino45.apk)**
 
 1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve indirmenin bitmesini bekle. Oyun tek bir APK dosyasıdır.
-2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino44.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
+2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino45.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
 3. **Dino Keşif** için **Yükle** veya önceki sürüm kuruluysa **Güncelle** seçeneğine dokun. Kurulum tamamlanınca **Aç** düğmesini seç.
 
-**Oyunu silmeden güncelle.** Uygulamayı kaldırırsan cihazdaki kayıtların silinebilir. 0.4.4, 0.4.3 ile aynı uygulama kimliğini, imza anahtarını ve kayıt biçimini kullanır.
+**Oyunu silmeden güncelle.** Uygulamayı kaldırırsan cihazdaki kayıtların silinebilir. 0.4.5, 0.4.4 ve 0.4.3 ile aynı uygulama kimliğini, imza anahtarını ve kayıt biçimini kullanır.
 
 0.3.0 kaydında adanın ilk görevini geçtiysen **Devam et** seni kaldığın aşamaya götürür. Yeni rotayı görmek için adayı bitirip **Tekrar oyna** seçeneğine dokun. İlk sürüm [Dino Dünyası 0.1.0](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test) ayrı bir uygulamadır ve kayıtları o uygulamada kalır.
 
-**Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino44.apk` tam olarak **37.754.608 bayt** (36,0 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
+**Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino45.apk` tam olarak **37.758.704 bayt** (36,0 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
 
-Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Android 16 emülatöründe ARM64 çevirisiyle Dosyalar uygulamasından 0.4.3 üzerine güncelleme tamamlandı. Fiziksel Galaxy Tab A9+ üzerinde 0.4.4 kurulumu henüz doğrulanmadı.
+Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Fiziksel Galaxy Tab A9+ üzerinde 0.4.5 kurulumu henüz doğrulanmadı.
 
 32 bit ARM cihazlar için [önceki 0.4.3 sürümü](https://github.com/iozcelik/DinoGame/releases/tag/v0.4.3-test) kullanılabilir. [Dino Kontrol](tools/android-check/README.md) yalnızca eski `Dino43.apk` dosyasını karşılaştıran isteğe bağlı bir araçtır. Oyun için gerekli değildir.
 
@@ -24,7 +24,9 @@ Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** c
 
 ## Sürülerin izinde
 
-[Oyun içi video · 15 saniye · sessiz · 7,4 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/v0.4.1-test/docs/oyun/kesif.mp4)
+**Serbest gez** ile Yeşil Vadi’ye gir ve şelalenin önündeki patikada dur. Otlayan dinozorlar çok yaklaştığında kısa süreliğine sana bakar, ardından yürümeye devam eder. Haritada dürbünle işaretli alanlara gidersen yetişkinlerle yavruların birlikte dolaştığını görebilirsin. Yanına katılan arkadaşların da durduğunda yakınlarını keşfeder.
+
+[Sürülerin yürüyüşünü izle · 17 saniye · sessiz · 3,9 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/v0.4.5-test/docs/oyun/hareket.mp4)
 
 **Oyna → T. rex → Ada seç → Yeşil Vadi → Göreve başla** yolunu izle. Çiçekleri açtıktan sonra vadiyi çevreleyen patikalarda üç yeni görev seni bekliyor. Diğer dört adada da ilk görevi bitirince bu yolculuğa çıkabilirsin.
 
@@ -111,7 +113,7 @@ Gezi süreleri, 4:3 tablet düzeninde altı türle yapılan otomatik denemelerin
 - Savaş, korkutma, can kaybı veya süre cezası yoktur. Bulmacalar tekrar denenebilir.
 - Oyun internet izni istemez. Reklam, hesap, satın alma veya analiz hizmeti içermez.
 - Her zorluğun ayrı hikâye kaydı vardır. Rozetler, keşifler ve aksesuarlar ortaktır. Kayıtlar cihazda saklanır. Uygulamayı silersen yerel kayıtlar da silinebilir.
-- Ayarlar menüsünde sesler, Türkçe anlatım ve **Daha az hareket** seçeneği bulunur.
+- **Ayarlar → Daha az hareket** açıkken çevredeki sürüler durur. Onları yürürken ve yüzerken görmek için bu ayarı kapatıp oyuna dön. Sesleri ve Türkçe anlatımı da buradan ayarlayabilirsin.
 
 ## Kaynaktan çalıştırma
 
@@ -127,12 +129,12 @@ Bash ve `godot` komutu olan bir ortamda testleri çalıştırabilirsin.
 
 | Test | Kapsam |
 | --- | --- |
-| `tests/interaction.gd` | Tür seçimi, özellikler, çoklu dokunma, yetenek, harita ve bulmaca geçişleri |
-| `tests/exploration.gd` | Eski kayıtlar, haritalar, yavrular, hayvan tepkileri ve kara, hava, su rotaları |
+| `tests/interaction.gd` | Tür seçimi, çoklu dokunma, harita, bulmacalar, sahnede yürüyen yavru ve yetişkin, bacak hareketleri ve duraklatma |
+| `tests/exploration.gd` | Eski kayıtlar, haritalar, tüm sürülerin yakından gözlenmesi, engellerden uzak yürüyüş yolları, yol arkadaşları ve üç yaşam alanı |
 | `tests/trials.gd` | Altı türün beş adada üç zorlukta oynanan özel görevleri |
 | `tests/playthrough.gd` | Altı tür, beş ada ve üç zorlukta dokunarak ilerleme, gezi süresi, bulmacalar ve kayıtlar |
 
-`tests/playthrough.gd` menülerde ve bulmacalarda geçen süreyi dışarıda bırakır. Hareket ve kısa gözlem anları oyun içinde ölçülür. 1024×768 çözünürlükte, varsayılan görev yerleşimiyle her zorlukta 30 rotanın ortalaması Minik’te 4 dakika 45 saniye, Kaşif’te 4 dakika 56 saniye, Usta’da 5 dakika 11 saniye oldu. Bunlar otomatik test sonuçlarıdır. Çocuklar kendi hızlarında oynayabilir.
+`tests/playthrough.gd` menülerde ve bulmacalarda geçen süreyi dışarıda bırakır. Hareket ve kısa gözlem anları oyun içinde ölçülür. 1920×1200 çözünürlükte, `DINO_SEED=528921` ile her zorlukta 30 rotanın ortalaması Minik’te 4 dakika 46 saniye, Kaşif’te 4 dakika 56 saniye, Usta’da 5 dakika 11 saniye oldu. Bunlar otomatik test sonuçlarıdır. Çocuklar kendi hızlarında oynayabilir.
 
 İsteğe bağlı `godot --headless --script tests/navigation.gd` testi her tür ve ada için başlangıçtan ve daha önce keşfedilmiş her noktadan haritadaki diğer noktalara gitmeyi dener. Bu test 14.520 rotayı kapsar.
 
@@ -190,4 +192,4 @@ WebGL 2 ve güvenli tarayıcı ortamı gerekir. Bazı Android dosya görüntüle
 - `game/expedition.gd`, `game/route.gd` ve `game/hud.gd` hareketi, görevleri ve dokunmatik kontrolleri yönetir. `game/profile.gd` ilerlemeyi kaydeder.
 - Sesler projeye dahildir. `tools/foley.py` ortam ve hareket seslerini yeniden üretir. Bu araç için Python 3, NumPy, SciPy ve FFmpeg gerekir. Türkçe yönergeler sentezlenmiş seslerdir. Kapak, simge ve doku görselleri bu proje için üretildi.
 - [Godot ve bileşenlerinin lisansları](art/Godot-COPYRIGHT.txt), [Nunito](art/fonts/OFL.txt) ve [Barlow Condensed](art/fonts/OFL-BarlowCondensed.txt) yazı tipi lisansları APK’ya dahildir.
-- İmzalı `build/Dino-Kesif-ARM64.apk` dosyası [android-0.4.4](https://github.com/iozcelik/DinoGame/tree/android-0.4.4) dalında `Dino44.apk` adıyla yayımlanır. SHA-256 değeri `7e0657822bcd9e3647ed202c927e4d1223124fd8be96bd80bb933b3348e3d2d6`.
+- İmzalı `build/Dino-Kesif-ARM64.apk` dosyası [android-0.4.5](https://github.com/iozcelik/DinoGame/tree/android-0.4.5) dalında `Dino45.apk` adıyla yayımlanır. SHA-256 değeri `61d894a15200f245ceca58a53651e339111082765539076eafdd08d5a40a59c4`.
