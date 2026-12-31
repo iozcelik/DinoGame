@@ -6,7 +6,7 @@
 
 **[Dino60.apk dosyasını indir · ARM64 · 41,5 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/f3d10c00d0191c5cf08d7b2787d1a8a4e9071fc0/Dino60.apk)**
 
-[10 etkinliğin rehberi](#keşif-çantası) · [Android kurulum yardımı](tools/android-check/README.md)
+[Keşif çantasını izle · 1 dakika](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/canta.mp4) · [10 etkinliğin rehberi](#keşif-çantası) · [Android kurulum yardımı](tools/android-check/README.md)
 
 1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve **Dino60.apk** dosyasının inmesini bekle. Tek dosya yeterli.
 2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino60.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
@@ -27,6 +27,8 @@ Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** c
 **Oyna → T. rex → Ada seç → Yeşil Vadi → Serbest gez** yolunu izle. Sol üstteki **Keşif çantası** düğmesine dokunup resimlerden birini seç. Örneğin **Yuvam → Başla** ile yavruya bir yuva hazırlayabilirsin. Açtığın her adada altı karakterin de çantası var.
 
 ![Keşif çantasındaki on resimli etkinlik, albüm ve müze](docs/oyun/canta.jpg)
+
+[Oynanış videosunda](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/canta.mp4) 00:19’da fotoğraf çekimini, 00:25’te fosil kazısını, 00:32’de yumurtadan çıkan yavruyu ve 00:47’de iki kişilik düelloyu görebilirsin.
 
 | Etkinlik | Nasıl oynanır? |
 | --- | --- |
@@ -55,7 +57,7 @@ Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** c
 
 **Minik** seviyesinde sırayla saldırıp korunursun. **Kaşif** ve **Usta** seviyelerinde ilk iki turdan sonra işaretler karışır. Tek başına oynarken rakibin seninle aynı ortamda yaşayan bir hayvandır. **Keşfe dön** ile gezine devam edebilirsin.
 
-İki kişi oynamak için **Serbest gez → Keşif çantası → İki kişi → Başla** yolunu izleyin. Biriniz soldaki düğmeleri, diğeriniz sağdakileri kullansın. Aynı turda ikiniz de üç yıldıza ulaşırsanız maç berabere biter.
+İki kişi oynamak için **Serbest gez → Keşif çantası → İki kişi → Başla** yolunu izleyin. Biriniz soldaki düğmeleri, diğeriniz sağdakileri kullansın. Aynı turda ikiniz de üç yıldıza ulaşırsanız birlikte kazanırsınız.
 
 [Yıldız Düellosu ve geziyi izle · 28 saniye](https://raw.githubusercontent.com/iozcelik/DinoGame/55d353fb70f47598384551a72c7d1d29ddc36898/docs/oyun/duello.mp4)
 
@@ -223,7 +225,7 @@ Bash ve `godot` komutu olan bir ortamda testleri çalıştırabilirsin.
 
 `tests/playthrough.gd` menülerde ve bulmacalarda geçen süreyi dışarıda bırakır. Hareket ve kısa gözlem anları oyun içinde ölçülür. 1920×1200 çözünürlükte, `DINO_SEED=528921` ile her zorlukta 30 rotanın ortalaması Minik’te 4 dakika 46 saniye, Kaşif’te 4 dakika 56 saniye, Usta’da 5 dakika 11 saniye oldu. Bunlar otomatik test sonuçlarıdır. Çocuklar kendi hızlarında oynayabilir.
 
-Yemek, su, uyku ve hareket kontrollerinin testi 832×520, 1024×768, 1280×720, 1920×1200 ve 2400×1080 ekran ölçülerinde çalıştırıldı. Her ölçüde 763 kontrol tamamlandı. İsteğe bağlı `godot --headless --script tests/navigation.gd` testi her tür ve ada için başlangıçtan ve daha önce keşfedilmiş her noktadan haritadaki diğer noktalara gitmeyi dener. 14.520 rotanın tamamı bu testi geçti.
+Yemek, su, uyku ve hareket kontrollerinin testi 832×520, 1024×768, 1280×720, 1920×1200 ve 2400×1080 ekran ölçülerinde çalıştırıldı. Her ölçüde 763 kontrol tamamlandı. Aynı beş ölçüde Keşif çantasının 815 kontrolü ve iki kişilik düellonun 63 kontrolü de geçti. İsteğe bağlı `godot --headless --script tests/navigation.gd` testi her tür ve ada için başlangıçtan ve daha önce keşfedilmiş her noktadan haritadaki diğer noktalara gitmeyi dener. 14.520 rotanın tamamı bu testi geçti.
 
 Grafik ekranı olan bir bilgisayarda `tests/photos.gd` gerçek oyun görüntüsünün albüme yazılmasını, dosyaları yeniden açmayı ve aynı türe ait fotoğrafın yenilenmesini sınar. `tests/kit_screens.gd` etkinliklerin ekran görüntülerini oluşturur.
 
@@ -235,13 +237,13 @@ SHOTS="$PWD/build/suru" DINO_JPEG=1 godot --resolution 1440x900 --fixed-fps 36 -
 SHOTS="$PWD/build/bulmaca" godot --resolution 1280x800 --script tests/screens.gd
 ```
 
-T. rex’in yakın planı ve Yıldız Düellosu videosu oyunun masaüstü sürümünde, Godot’un film kipiyle kaydedildi. Yakın planda kamera başı izler ve düğmeler gizlenir. Geçici bir profille aynı sahneleri çekmek ve telefon için sıkıştırmak istersen Godot ve FFmpeg kullanabilirsin.
+Keşif çantası, T. rex’in yakın planı ve Yıldız Düellosu videoları oyunun masaüstü sürümünde Godot’un film kipiyle kaydedildi. Yakın planda kamera başı izler ve düğmeler gizlenir. Geçici bir profille aynı sahneleri çekmek ve telefon için sıkıştırmak istersen Godot ve FFmpeg kullanabilirsin.
 
 ```bash
 mkdir -p build
 godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/cene.avi --script tests/jaw_clip.gd
 godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/duello.avi --script tests/field_clip.gd
-godot --resolution 1152x720 --fixed-fps 24 --disable-vsync --write-movie build/canta.avi --script tests/kit_clip.gd
+godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/canta.avi --script tests/kit_clip.gd
 for ad in cene duello canta; do
   ses=0dB
   if [ "$ad" = cene ]; then ses=10dB; fi
