@@ -14,6 +14,7 @@ var follow_up := ""
 var delay := 0.0
 var played := ""
 var effects: Array[AudioStreamPlayer] = []
+var actions := {}
 var breath := AudioStreamPlayer.new()
 var ambience := AudioStreamPlayer.new()
 var habitat := -1
@@ -29,6 +30,11 @@ func _ready():
 	breath.stream = preload("res://art/field/sniff.ogg")
 	breath.volume_db = -13.
 	add_child(breath)
+	for key in ["munch", "sip", "swoosh", "call", "crunch"]:
+		var player := AudioStreamPlayer.new()
+		player.stream = load("res://art/field/%s.ogg" % key)
+		add_child(player)
+		actions[key] = player
 	for kind in ["foot", "wing", "fin"]:
 		var effect := AudioStreamPlayer.new()
 		effect.stream = load("res://art/field/%s.ogg" % kind)
@@ -89,6 +95,9 @@ func _process(dt):
 		stop_voice()
 		ambience.stop()
 		breath.stop()
+		for player in actions.values():
+			if player.playing:
+				player.stop()
 		for effect in effects:
 			if effect.playing:
 				effect.stop()
@@ -126,6 +135,15 @@ func _process(dt):
 func sniff():
 	if profile.sound:
 		breath.play()
+
+
+func effect(key: String, kind := 0):
+	if not profile.sound or quiet or not actions.has(key):
+		return
+	var player: AudioStreamPlayer = actions[key]
+	player.volume_db = -19. if voice.playing else -12.
+	player.pitch_scale = .94 + .052 * (kind % 5)
+	player.play()
 
 
 func movement(habitat: int, step_id: int):

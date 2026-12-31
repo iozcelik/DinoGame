@@ -87,7 +87,36 @@ def habitats():
         export(name, signal[:-RATE])
 
 
+def play_effects():
+    """One-shot field sounds. Isolated seed keeps past ambience stable."""
+    global RNG
+    RNG = np.random.default_rng(460017)
+    time = seconds(.61)
+    # A low, airy call with a soft onset and a short descending tail.
+    air = np.sin(np.pi*time/.61)**1.65
+    call = band(time, 100, 415)*.29
+    for overtone, gain in [(1, .61), (2, .49), (3, .28), (5, .17)]:
+        call += gain*sweep(time, 207*overtone, -157*overtone)
+    export("call", air*call)
+    export("swoosh", air*(band(time, 164, 703) + .34*band(time, 975, 2440)))
+    export("crunch", np.exp(-14*time)*band(time, 130, 927)
+           + .29*np.exp(-7*time)*band(time, 1407, 3658)
+           + .22*sweep(time, 1790, -660)*np.exp(-8*time))
+    for key in ("munch", "sip"):
+        sound = np.zeros(len(seconds(1.76)))
+        for i in range(3):
+            part = seconds(.302)
+            offset = int(RATE*(.277 + .426*i))
+            if key == "sip":
+                signal = sweep(part, 324+64*i, 981) + .54*band(part, 339, 1321)
+            else:
+                signal = band(part, 242, 667)+.5*band(part, 1275, 2781)
+            sound[offset:offset+len(part)] = signal*np.exp(-13*part)*np.minimum(1., part*63)
+        export(key, sound)
+
+
 if __name__ == "__main__":
     short_effects()
     habitats()
     sniff()
+    play_effects()

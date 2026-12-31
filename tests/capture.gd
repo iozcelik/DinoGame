@@ -34,6 +34,31 @@ func snap(tag, frames = 5):
 	)
 
 
+func _field_photos():
+	const Book = preload("res://game/catalog.gd")
+	game.profile.friend = Book.Friend.BONCUK
+	game.explore(Book.Island.VALLEY)
+	await snap("kontroller", 3)
+	game.challenge()
+	await snap("duello", 3)
+	game.leave_duel()
+	# Same lens and lighting for the resting jaw and the peak of a call.
+	var world = game.world
+	var rex = world.actor
+	world.set_process(false)
+	world.practice.hide()
+	rex.set_process(false)
+	rex.rotation.y = 1.28
+	game.screen.hide()
+	world.camera.fov = 30.
+	for calling in [false, true]:
+		rex.gesture.attack(.29 if calling else 0.)
+		rex._pose(.04)
+		var focus: Vector3 = rex.head.global_position + Vector3(.385, -.066 if calling else 0., 0.)
+		world.camera.look_at_from_position(focus + Vector3(0., .17, 3.275), focus)
+		await snap("kukreme" if calling else "nefes", 3)
+
+
 func _run():
 	seed(514001)
 	DirAccess.make_dir_recursive_absolute(output)
@@ -73,6 +98,7 @@ func _run():
 		await snap(i)
 		game.go("home")
 		await process_frame
+	await _field_photos()
 	game.queue_free()
 	await process_frame
 	quit()

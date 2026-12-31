@@ -1,0 +1,273 @@
+extends Node3D
+
+# A short, optional reaction game. The encounter uses independent actors
+# at the island clearing. Neither the family AI nor the story is rewound.
+const Book = preload("res://game/catalog.gd")
+const Wilds = preload("res://game/wilds.gd")
+const Atlas = preload("res://game/atlas.gd")
+const Friend = preload("res://game/friend.gd")
+const Props = preload("res://game/props.gd")
+const Kind = Book.Friend
+const Habitat = Book.Habitat
+const GOAL := 3
+const ATTACK := 0
+const GUARD := 1
+const WINDOW := [3.36, 1.96, 1.16]
+const ROSTER := [
+	[Kind.POFUDUK, Kind.BONCUK, Wilds.STEGO, Kind.MINNOS, Wilds.PARA],
+	[Kind.KANAT],
+	[Kind.MAVIS, Kind.KOPUK, Wilds.TURTLE],
+]
+enum Phase { READY, PREPARE, SIGNAL, EXCHANGE, FINISHED }
+
+var app
+var world
+var view := Camera3D.new()
+var actors: Array[Node3D] = []
+var hidden: Array[Node3D] = []
+var rivals := []
+var opponent := 0
+var score := [0, 0]
+var phase := Phase.READY
+var cue := ATTACK
+var timer := 0.
+var duration := 0.
+var success := false
+var awarded := false
+var last_move := -1
+var time := 0.
+var wave: MeshInstance3D
+var shield: MeshInstance3D
+var star: MeshInstance3D
+var rng := RandomNumberGenerator.new()
+
+
+func setup(controller, guest: int):
+	app = controller
+	world = app.world
+	for node in world.get_children():
+		if node is Node3D and node.visible and node != self and node != world.ground and node != world.camera:
+			node.hide()
+			hidden.append(node)
+	rivals = ROSTER[world.route.habitat].duplicate()
+	if rivals.size() > 1 and guest != world.actor.kind:
+		rivals.erase(world.actor.kind)
+	opponent = rivals.find(guest) if guest in rivals else world.route.zone % rivals.size()
+	view.fov = 43.8
+	view.far = 245.
+	add_child(view)
+	view.make_current()
+	var hero := Friend.new(world.actor.kind, app.profile.paints[world.actor.kind], app.profile.hats[world.actor.kind])
+	add_child(hero)
+	actors.append(hero)
+	_rival()
+	for i in 2:
+		if world.route.habitat != Habitat.AIR:
+			var p := _spot(i)
+			var shade := Props.make(self, "shade", world._surface(p) + Vector3.UP * .062, Color.WHITE)
+			shade.basis = Basis(Quaternion(Vector3.UP, world.ground.slope_at(p)))
+			shade.scale = Vector3(2.19, 1., 1.04)
+	wave = Props.make(self, "wave", Vector3.ZERO, Color("ffbe5f"))
+	shield = Props.make(self, "shield", Vector3.ZERO, Color("78e4ec"))
+	star = Props.make(self, "star", Vector3.ZERO, Color("ffcb4f"))
+	for item in [wave, shield, star]:
+		item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		item.hide()
+	_frame()
+	_position(0.)
+
+
+func _spot(i: int) -> Vector2:
+	return Atlas.SPAWN + Vector2(-4.11 if i == 0 else 4.11, -.77)
+
+
+func _rival():
+	if actors.size() > 1:
+		var old: Node3D = actors.pop_back()
+		old.hide()
+		old.queue_free()
+	var id: int = rivals[opponent]
+	var paint := 0
+	if id == world.actor.kind:
+		paint = 4 if app.profile.paints[id] != 4 else 1
+	var guest := Friend.new(id, paint)
+	guest.clock += 1.417
+	add_child(guest)
+	actors.append(guest)
+
+
+func change():
+	if phase != Phase.READY:
+		return
+	opponent = (opponent + 1) % rivals.size()
+	_rival()
+	_frame()
+	_position(0.)
+	app.audio.note(3, -14)
+
+
+func _frame():
+	var tall: bool = actors[0].kind == Kind.MINNOS or actors[1].kind == Kind.MINNOS
+	var y: float = [2.23 if tall else 1.29, 1.28, 2.43][world.route.habitat]
+	var focus: Vector3 = world._v3(Atlas.SPAWN, y)
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var distance := maxf(13.77 if tall else 11.72, 23.23 / aspect)
+	# A high shoulder above the path can otherwise push the tall head
+	# underneath the scoreboard on the mountain island.
+	if tall:
+		for i in 2:
+			if actors[i].kind == Kind.MINNOS:
+				focus.y = maxf(focus.y, world.ground.rise(_spot(i)) + 2.17)
+	var tilt := 3.04 if world.route.habitat != Habitat.AIR else 5.77
+	view.look_at_from_position(focus + Vector3(0, tilt, distance), focus)
+	world.ground.visibility_from(view.position, focus)
+
+
+func begin():
+	if phase not in [Phase.READY, Phase.FINISHED]:
+		return
+	score = [0, 0]
+	last_move = -1
+	app.audio.stop_voice()
+	_prepare()
+
+
+func _prepare():
+	phase = Phase.PREPARE
+	timer = 0.
+	duration = 1.26 if score[0] + score[1] == 0 else rng.randf_range(.76, 1.47)
+	awarded = false
+	for a in actors:
+		a.gesture.attack(0.)
+		a.gesture.guard = 0.
+	star.hide()
+	shield.hide()
+	wave.hide()
+
+
+func _signal():
+	phase = Phase.SIGNAL
+	timer = 0.
+	duration = WINDOW[world.route.level]
+	var turn: int = score[0] + score[1]
+	# Teach both signs before mixing them. Advanced players also have
+	# to watch for repeats instead of memorising a fixed sequence.
+	var previous := cue
+	if turn < 2 or world.route.guided:
+		cue = turn % 2
+	else:
+		cue = 1 - cue if last_move == cue else rng.randi_range(0, 1)
+	last_move = previous if turn > 0 else -1
+	app.audio.say("attack" if cue == ATTACK else "defense")
+	app.audio.note(4 if cue == ATTACK else 1, -11)
+
+
+func answer(move: int):
+	if phase != Phase.SIGNAL:
+		return
+	phase = Phase.EXCHANGE
+	success = move == cue
+	timer = 0.
+	duration = 1.58
+	var source: int = 0 if success and cue == ATTACK else 1
+	var kind: int = actors[source].kind
+	app.audio.effect("call" if kind == Kind.BONCUK else "swoosh", kind)
+	_exchange()
+
+
+func _exchange():
+	var block := success and cue == GUARD
+	var source: int = 0 if success and not block else 1
+	var target := 1 - source
+	var a = actors[source]
+	var b = actors[target]
+	a.gesture.attack(timer)
+	b.gesture.guard = smoothstep(0., .254, timer) * (1. - smoothstep(.71, 1.05, timer)) if block else 0.
+	var sign_x := 1. if source == 0 else -1.
+	var midpoint: Vector3 = (a.torso.global_position + b.torso.global_position) * .5 + Vector3(0, .298, .547)
+	var finish := midpoint + Vector3(sign_x * 1.268, 0, 0)
+	var calm: bool = app.profile.reduced_motion
+	shield.visible = block and timer > .14 and timer < .91
+	if shield.visible:
+		shield.position = finish
+		shield.rotation.y = .647
+	wave.visible = timer > .177 and timer < .664 and not calm
+	if wave.visible:
+		var ratio := smoothstep(.177, .664, timer)
+		wave.position = a.head.global_position.lerp(finish, ratio)
+		wave.rotation = Vector3(0, sign_x * .846, ratio * 1.6)
+		wave.scale = Vector3.ONE * (.611 + ratio * .891)
+	if not awarded and timer >= .664:
+		awarded = true
+		var who := 0 if success else 1
+		score[who] += 1
+		app.audio.note(4 + score[who] if success else 2, -9)
+		if not calm:
+			actors[who].celebrate()
+			world._burst(finish, 13)
+	star.visible = awarded and not calm
+	if star.visible:
+		var recipient = actors[0 if success else 1]
+		var u := smoothstep(.669, 1.398, timer)
+		var above: Vector3 = recipient.torso.global_position + Vector3(0, 1.84, .67)
+		star.position = finish.lerp(above, u) + Vector3.UP * sin(u * PI) * 1.35
+		star.rotation.y = .71 * sin(u * TAU)
+		star.scale = Vector3.ONE * (.724 + .371 * sin(u * PI))
+
+
+func _position(dt: float):
+	for i in 2:
+		var p := _spot(i)
+		var a = actors[i]
+		var advance: float = .0 if app.profile.reduced_motion else .392 * a.gesture.strike - .19 * a.gesture.draw
+		p.x += advance * (1. if i == 0 else -1.)
+		var previous: Vector3 = a.position
+		a.rotation.y = 1.326 if i == 0 else -1.326
+		a.position = world._v3(p, world._base_height())
+		if world.route.habitat == Habitat.LAND:
+			var distance: float = previous.distance_to(a.position) if dt > 0. else 0.
+			var normal: Vector3 = world.ground.slope_at(p)
+			a.tread(distance, normal)
+			a.tilt = normal.dot(Vector3(sin(a.rotation.y), 0, cos(a.rotation.y))) * .68
+			a.speed = minf(.73, distance / maxf(.01, dt * 5.4))
+		elif not app.profile.reduced_motion:
+			a.position.y += .197 * sin(time * 2.07 + i * 1.61)
+			a.speed = .373
+
+
+func _process(dt: float):
+	if app.page != "duel":
+		return
+	dt = minf(dt, .084)
+	time += dt
+	timer += dt
+	match phase:
+		Phase.PREPARE:
+			if timer >= duration:
+				_signal()
+		Phase.SIGNAL:
+			if timer >= duration:
+				answer(-1)
+		Phase.EXCHANGE:
+			_exchange()
+			if timer >= duration:
+				if GOAL in score:
+					phase = Phase.FINISHED
+					star.hide()
+					for a in actors:
+						a.celebrate()
+					app.audio.say("win_duel" if score[0] == GOAL else "again_duel")
+				else:
+					_prepare()
+	_position(dt)
+	world._particles(dt)
+
+
+func close():
+	for node in hidden:
+		if is_instance_valid(node):
+			node.show()
+	world.camera.make_current()
+	world._camera(true)
+	hide()
+	queue_free()

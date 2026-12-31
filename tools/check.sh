@@ -20,6 +20,7 @@ check_godot() {
 
 check_godot "" --editor --import
 check_godot "PASS interaction" --fixed-fps 60 --script tests/interaction.gd
+check_godot "PASS actions" --fixed-fps 60 --script tests/actions.gd
 check_godot "PASS exploration" --script tests/exploration.gd
 check_godot "PASS trials" --script tests/trials.gd
 check_godot "PASS 90 islands" --script tests/playthrough.gd

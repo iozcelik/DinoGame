@@ -5,6 +5,9 @@ const Menus = preload("res://game/menus.gd")
 const Book = preload("res://game/catalog.gd")
 const Friend = preload("res://game/friend.gd")
 const HUD = preload("res://game/hud.gd")
+const Nap = preload("res://game/nap.gd")
+const Duel = preload("res://game/duel.gd")
+const DuelHUD = preload("res://game/duel_hud.gd")
 const FieldMap = preload("res://game/field_map.gd")
 const Activity = preload("res://game/activity.gd")
 const Expedition = preload("res://game/expedition.gd")
@@ -13,6 +16,7 @@ var audio := Sound.new()
 var layer := CanvasLayer.new()
 var screen: Control
 var world
+var match_game
 var page := "home"
 var tab := 0
 var journal_from := "home"
@@ -36,7 +40,7 @@ func _notification(what):
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		back()
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if page in ["play", "puzzle", "survey"]:
+		if page in ["play", "puzzle", "survey", "nap", "duel"]:
 			pause()
 		profile.save()
 
@@ -58,6 +62,10 @@ func _redraw():
 		screen.hide()
 		screen.queue_free()
 	match page:
+		"duel":
+			screen = DuelHUD.new()
+		"nap":
+			screen = Nap.new()
 		"play":
 			screen = HUD.new()
 		"survey":
@@ -83,11 +91,14 @@ func go(key: String, option := -1):
 	if key == "journal" and page != "journal":
 		journal_from = page
 	if is_instance_valid(world) and key in ["home", "map", "choose"]:
+		match_game = null
 		world.queue_free()
 		world = null
 		audio.stage = -1
 	if is_instance_valid(world):
-		world.process_mode = (Node.PROCESS_MODE_INHERIT if key in ["play", "dance"] else Node.PROCESS_MODE_DISABLED)
+		world.process_mode = (
+			Node.PROCESS_MODE_INHERIT if key in ["play", "dance", "nap", "duel"] else Node.PROCESS_MODE_DISABLED
+		)
 	audio.quiet = key == "puzzle"
 	var changed := key != page
 	page = key
@@ -103,6 +114,8 @@ func go(key: String, option := -1):
 
 func back():
 	match page:
+		"nap":
+			wake_up()
 		"home":
 			get_tree().quit()
 		"choose":
@@ -123,7 +136,7 @@ func back():
 			go("visit", tab)
 		"survey":
 			go("play")
-		"play", "puzzle":
+		"play", "puzzle", "duel":
 			pause()
 		"dance":
 			go("map")
@@ -232,6 +245,29 @@ func depart(island: int, activity: String):
 		explore(island, true)
 	else:
 		start(island, activity != "story", activity == "trial")
+		if activity == "duel":
+			challenge()
+
+
+func challenge(guest := -1):
+	if page != "play" or is_instance_valid(match_game):
+		return
+	world.stop_moving()
+	world.practice.reset(world)
+	world.care.finish(world)
+	match_game = Duel.new()
+	world.add_child(match_game)
+	match_game.setup(self, guest)
+	go("duel")
+	audio.say("duel", .14)
+
+
+func leave_duel():
+	if not is_instance_valid(match_game):
+		return
+	match_game.close()
+	match_game = null
+	go("play")
 
 
 func explore(island: int, festival := false):
@@ -284,7 +320,19 @@ func pause():
 
 func resume():
 	world.ground.set_calm(profile.reduced_motion)
+	if is_instance_valid(match_game):
+		go("duel")
+		return
+	if world.care.sleeping():
+		go("nap")
+		return
 	task()
+
+
+func wake_up():
+	if page == "nap":
+		world.care.wake(world)
+		go("play")
 
 
 func earned():
@@ -310,6 +358,7 @@ func victory():
 
 func roam():
 	world.dance_mode = false
+	world.practice.show()
 	world.actor.dancing = false
 	for buddy in world.followers:
 		if buddy is Friend:

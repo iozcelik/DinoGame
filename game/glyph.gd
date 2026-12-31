@@ -18,6 +18,97 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 	c.draw_set_transform(center, 0, Vector2.ONE * d / 48.0)
 	var v := Vector2.ZERO
 	match key:
+		"target":
+			c.draw_arc(v, 19, 0, TAU, 44, tint, 3.5, true)
+			c.draw_arc(v, 11, 0, TAU, 32, tint, 3.5, true)
+			c.draw_circle(v, 4.5, tint, true, -1, true)
+		"attack":
+			# Three swept claw shapes, the same on the control and the cue.
+			for dx in [-10., 0., 10.]:
+				var o := Vector2(dx, absf(dx) * .378)
+				c.draw_colored_polygon(
+					[
+						o + Vector2(-13, 16),
+						o + Vector2(-7, 0),
+						o + Vector2(3, -16),
+						o + Vector2(12, -21),
+						o + Vector2(5, -10),
+						o + Vector2(-2, 3)
+					],
+					tint
+				)
+		"shield":
+			_stroke(
+				c,
+				[
+					Vector2(0, -20),
+					Vector2(17, -13),
+					Vector2(15, 4),
+					Vector2(10, 13),
+					Vector2(0, 20),
+					Vector2(-10, 13),
+					Vector2(-15, 4),
+					Vector2(-17, -13),
+					Vector2(0, -20)
+				],
+				4.,
+				tint
+			)
+			_stroke(c, [Vector2(-7, 0), Vector2(-2, 5), Vector2(8, -6)], 3.5, tint)
+		"duel":
+			for s in [-1., 1.]:
+				var a := Vector2(s * 14., 0)
+				c.draw_circle(a + Vector2(0, -8), 5., tint, true, -1, true)
+				_stroke(
+					c,
+					[
+						a + Vector2(-s * 4., 11),
+						a + Vector2(-s * 4., 6),
+						a + Vector2(0, 3),
+						a + Vector2(s * 4., 6),
+						a + Vector2(s * 4., 11)
+					],
+					5.,
+					tint
+				)
+			c.draw_colored_polygon(
+				[
+					Vector2(1, -20),
+					Vector2(7, -20),
+					Vector2(1, -3),
+					Vector2(6, -3),
+					Vector2(-5, 18),
+					Vector2(-1, 1),
+					Vector2(-6, 1)
+				],
+				tint
+			)
+		"rush":
+			for x in [-12., 2.]:
+				_stroke(c, [Vector2(x, -14), Vector2(x + 13, 0), Vector2(x, 14)], 6., tint)
+		"meal":
+			_stroke(c, [Vector2(-16, 16), Vector2(1, -1)], 5., tint)
+			for p in [Vector2(-18, 12), Vector2(-12, 18)]:
+				c.draw_circle(p, 4., tint, true, -1, true)
+			c.draw_circle(Vector2(7, -7), 12., tint, true, -1, true)
+			_stroke(c, [Vector2(-4, 4), Vector2(4, -4)], 15., tint)
+		"drop":
+			c.draw_colored_polygon([Vector2(-13, 0), Vector2(0, -22), Vector2(13, 0)], tint)
+			c.draw_circle(Vector2(0, 6), 14.4, tint, true, -1, true)
+			c.draw_arc(Vector2(0, 6), 8.7, PI * .588, PI * .983, 12, Color("edfaff"), 3., true)
+		"moon":
+			var pts := PackedVector2Array()
+			# Outline a crescent with two meeting arcs.
+			for i in 32:
+				pts.append(Vector2(-1, 0) + Vector2.from_angle(lerpf(.29, 4.55, i / 31.)) * 19.)
+			for i in 32:
+				pts.append(Vector2(7., -7.) + Vector2.from_angle(lerpf(3.941, .902, i / 31.)) * 16.)
+			c.draw_colored_polygon(pts, tint)
+			for i in 2:
+				var center_star: Vector2 = [Vector2(10., -10.), Vector2(19., -17.)][i]
+				var r := 5. if i == 0 else 2.5
+				for axis in [Vector2.UP, Vector2.RIGHT]:
+					_stroke(c, [center_star + axis * r, center_star - axis * r], 2.6, tint)
 		"scent":
 			_stroke(
 				c,

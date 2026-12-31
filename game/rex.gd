@@ -1,6 +1,6 @@
 extends "res://game/skin.gd"
 
-# Coronal slices through the closed jaw. Ordered from nape to snout.
+# Coronal slices through the snout. Ordered from nape to snout.
 # z, chin, corner of the mouth, crown, jowl radius, temple radius.
 const SKULL := [
 	[-0.47, -0.14, -0.05, 0.21, 0.172, 0.184],
@@ -20,7 +20,7 @@ const SKULL := [
 const EYE := Vector3(0.342, 0.209, 0.163)
 
 
-func skull(base: Color, throat: Color, back: Color):
+func skull(base: Color, throat: Color, back: Color, lower_jaw):
 	var high := base.lightened(0.101)
 	var low := base.lerp(back, 0.63)
 	var rows := []
@@ -92,25 +92,33 @@ func skull(base: Color, throat: Color, back: Color):
 				back
 			]
 		)
+	for i in range(1, rows.size()):
+		var edge: Vector3 = rows[i][6]
+		lower_jaw.line_mouth(self, rows[i - 1][6], edge)
+		if edge.z > .183 and edge.x > .073 and i % 2 == 1:
+			lower_jaw.teeth(self, edge, .104)
 	for s in [-1.0, 1.0]:
 		var reflection := Vector3(s, 1, 1)
-		var count: int = rows[0].size()
-		for i in rows.size():
-			for j in count:
-				var ahead: Vector3 = rows[mini(i + 1, rows.size() - 1)][j]
-				var behind: Vector3 = rows[maxi(0, i - 1)][j]
-				var top: Vector3 = rows[i][mini(j + 1, count - 1)]
-				var bottom: Vector3 = rows[i][maxi(0, j - 1)]
-				if j == 0:
-					bottom = top * Vector3(-1, 1, 1)
-				elif j == count - 1:
-					top = bottom * Vector3(-1, 1, 1)
-				var idx := vertices.size()
-				vertices.append(rows[i][j] * reflection)
-				normals.append((top - bottom).cross(ahead - behind).normalized() * reflection)
-				colors.append(shades[i][j])
-				if j > 0 and i > 0:
-					indices.append_array([idx - count - 1, idx - count, idx, idx - count - 1, idx, idx - 1])
+		for part in [lower_jaw, self]:
+			var begin := 0 if part == lower_jaw else 6
+			var finish: int = 7 if part == lower_jaw else rows[0].size()
+			var count := finish - begin
+			for i in rows.size():
+				for j in range(begin, finish):
+					var ahead: Vector3 = rows[mini(i + 1, rows.size() - 1)][j]
+					var behind: Vector3 = rows[maxi(0, i - 1)][j]
+					var top: Vector3 = rows[i][mini(j + 1, finish - 1)]
+					var bottom: Vector3 = rows[i][maxi(0, j - 1)]
+					if j == 0:
+						bottom = top * Vector3(-1, 1, 1)
+					elif j == rows[0].size() - 1:
+						top = bottom * Vector3(-1, 1, 1)
+					var idx: int = part.vertices.size()
+					part.vertices.append(rows[i][j] * reflection)
+					part.normals.append((top - bottom).cross(ahead - behind).normalized() * reflection)
+					part.colors.append(shades[i][j])
+					if j > begin and i > 0:
+						part.indices.append_array([idx - count - 1, idx - count, idx, idx - count - 1, idx, idx - 1])
 		# Postorbital bosses, cheek and nasal ridges follow the skull, with small
 		# keratin scales. Leave space for the lids on their own blink pivot.
 		tube(

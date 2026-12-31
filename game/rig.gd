@@ -25,7 +25,7 @@ func _init(model):
 	_own(root, root)
 	base_y = model.base_y
 	eye_y = model.eye_y
-	for key in ["head", "eyes", "tail", "end_tail"]:
+	for key in ["head", "eyes", "jaw", "tail", "end_tail"]:
 		if model.get(key):
 			joints[key] = root.get_path_to(model.get(key))
 	for leg in model.legs:

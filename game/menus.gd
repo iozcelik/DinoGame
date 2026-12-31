@@ -363,7 +363,10 @@ func _visit():
 	special.name = "SpeciesTrial"
 	if profile.trial_progress(tab) == 3:
 		glyph("check", Vector2(436, 42), 32, HONEY, special)
-	pill("Serbest gez", "map", here + Vector2(0, 132), Vector2(466, 83), app.depart.bind(tab, "roam"), MINT, 31)
+	pill("Serbest gez", "map", here + Vector2(-111, 132), Vector2(244, 83), app.depart.bind(tab, "roam"), MINT, 26)
+	pill(
+		"Düello", "duel", here + Vector2(132, 132), Vector2(202, 83), app.depart.bind(tab, "duel"), Color("f4ae6e"), 28
+	)
 	if dance:
 		pill(
 			"Dans et", "music", here + Vector2(0, 232), Vector2(466, 81), app.depart.bind(tab, "dance"), Color("c4dad9")
@@ -509,12 +512,15 @@ func _closed():
 func _pause():
 	_dialog("Biraz mola", 612)
 	var mode: int = profile.mode()
-	var info: String = ["Zıpla ve uzan", "Basılı tut ve yüksel", "Basılı tut ve dal"][mode]
-	var helper := button(size / 2 - Vector2(0, 161), Vector2(562, 67), app.help, Color("dfefe1"), false)
-	glyph(["jump", "up", "down"][mode], Vector2(44, 33), 42, TEAL, helper)
-	label(info, Vector2(184, 33), 23, TEAL, 0, helper)
-	glyph("star", Vector2(343, 33), 39, Color("ee9125"), helper)
-	label("İpucu", Vector2(446, 33), 23, TEAL, 0, helper)
+	if is_instance_valid(app.match_game):
+		pill("Keşfe dön", "map", size / 2 - Vector2(0, 161), Vector2(401, 80), app.leave_duel, MINT)
+	else:
+		var info: String = ["Engeli aş", "Basılı tut ve yüksel", "Basılı tut ve dal"][mode]
+		var helper := button(size / 2 - Vector2(0, 161), Vector2(562, 67), app.help, Color("dfefe1"), false)
+		glyph(["jump", "up", "down"][mode], Vector2(44, 33), 42, TEAL, helper)
+		label(info, Vector2(184, 33), 23, TEAL, 0, helper)
+		glyph("star", Vector2(343, 33), 39, Color("ee9125"), helper)
+		label("İpucu", Vector2(446, 33), 23, TEAL, 0, helper)
 	pill("Devam et", "play", size / 2 + Vector2(0, -61), Vector2(401, 80), app.resume)
 	pill("Ada haritası", "map", size / 2 + Vector2(0, 37), Vector2(401, 80), _to.bind("map"), MINT)
 	pill(

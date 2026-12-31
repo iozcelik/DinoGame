@@ -1,6 +1,7 @@
 extends Node3D
 
 const Clay = preload("res://game/clay.gd")
+const Mandible = preload("res://game/mandible.gd")
 const Rex = preload("res://game/rex.gd")
 const Sculpt = preload("res://game/skin.gd")
 const Wilds = preload("res://game/wilds.gd")
@@ -24,6 +25,7 @@ var ivory: Color
 var torso: Node3D
 var head: Node3D
 var eyes: Node3D
+var jaw: Node3D
 var limbs: Array[Node3D] = []
 var legs := []
 var tips := []
@@ -49,6 +51,7 @@ var exertion := 0.0
 var skill_time := 0.0
 var ground_normal := Vector3.UP
 var driven := false
+var gesture := preload("res://game/gesture.gd").new()
 
 
 func _init(id: int, paint := 0, hat := -1):
@@ -93,11 +96,12 @@ func _init(id: int, paint := 0, hat := -1):
 
 func _face():
 	var face := Rex.new() if kind == Kind.BONCUK else Sculpt.new()
+	var lower := Mandible.new()
 	var detail := Clay.new()
 	var eye := Vector3(0.284, 0.081, 0.126)
 	var eye_radius := 0.054
 	var nose := Vector3(0.159, 0.068, 0.602)
-	var jaw := [
+	var profile := [
 		Vector4(-0.32, 0, 0.06, 0.055),
 		Vector4(-0.17, 0.038, 0.264, 0.251),
 		Vector4(0.045, 0.034, 0.305, 0.306),
@@ -111,17 +115,17 @@ func _face():
 		Kind.MINNOS:
 			# The high nasal arch distinguishes this sauropod from the swimmers.
 			head.scale = Vector3.ONE * .803
-			jaw[2] = Vector4(0.067, 0.061, 0.318, 0.338)
+			profile[2] = Vector4(0.067, 0.061, 0.318, 0.338)
 			eye = Vector3(0.299, 0.094, 0.119)
 			nose = Vector3(0.204, 0.054, 0.529)
 		Kind.BONCUK:
-			face.skull(skin, ivory, spot)
+			face.skull(skin, ivory, spot, lower)
 			eye = Rex.EYE
 			eye_radius = .044
 		Kind.POFUDUK:
 			_frill(face)
-			jaw[2] = Vector4(0.038, 0.03, 0.36, 0.32)
-			jaw[3] = Vector4(0.26, -0.017, 0.307, 0.289)
+			profile[2] = Vector4(0.038, 0.03, 0.36, 0.32)
+			profile[3] = Vector4(0.26, -0.017, 0.307, 0.289)
 			eye = Vector3(0.328, 0.060, 0.148)
 			nose = Vector3(0.226, 0.018, 0.53)
 			face.contour(
@@ -140,13 +144,15 @@ func _face():
 		Kind.KANAT:
 			eye = Vector3(0.196, 0.049, 0.056)
 			eye_radius = 0.043
-			jaw = [
+			profile = [
 				Vector4(-0.289, 0.018, 0.036, 0.106),
 				Vector4(-0.13, 0.007, 0.197, 0.244),
 				Vector4(0.055, 0.002, 0.223, 0.249),
-				Vector4(0.229, -0.03, 0.18, 0.195),
-				Vector4(0.381, -0.061, 0.09, 0.078),
-				Vector4(0.4, -0.06, 0.004, 0.004)
+				Vector4(0.229, -0.03, 0.198, 0.195),
+				Vector4(0.381, -0.059, 0.174, 0.16),
+				Vector4(0.783, -0.105, 0.10, 0.101),
+				Vector4(1.129, -0.124, 0.044, 0.046),
+				Vector4(1.415, -0.147, 0.002, 0.002)
 			]
 			face.contour(
 				[
@@ -163,30 +169,17 @@ func _face():
 				16,
 				3
 			)
-			face.contour(
-				[
-					Vector4(0.13, -0.026, 0.205, 0.167),
-					Vector4(0.381, -0.072, 0.174, 0.168),
-					Vector4(0.783, -0.105, 0.10, 0.101),
-					Vector4(1.129, -0.124, 0.044, 0.046),
-					Vector4(1.415, -0.147, 0.002, 0.002)
-				],
-				Color("ca8243"),
-				HORN,
-				Color("a35635"),
-				18
-			)
 			nose = Vector3(0.142, 0.023, 0.369)
 		Kind.KOPUK:
 			head.scale = Vector3.ONE * 0.74
-			jaw[2] = Vector4(0.066, 0.021, 0.291, 0.27)
-			jaw[3] = Vector4(0.292, -0.016, 0.24, 0.205)
-			jaw[4] = Vector4(0.47, -0.044, 0.208, 0.151)
-			jaw[5] = Vector4(0.629, -0.072, 0.18, 0.121)
+			profile[2] = Vector4(0.066, 0.021, 0.291, 0.27)
+			profile[3] = Vector4(0.292, -0.016, 0.24, 0.205)
+			profile[4] = Vector4(0.47, -0.044, 0.208, 0.151)
+			profile[5] = Vector4(0.629, -0.072, 0.18, 0.121)
 			nose = Vector3(0.15, -0.002, 0.602)
 			eye = Vector3(0.256, 0.072, 0.142)
 		Kind.MAVIS:
-			jaw = [
+			profile = [
 				Vector4(-0.38, 0.0, 0.18, 0.107),
 				Vector4(-0.202, 0.006, 0.366, 0.319),
 				Vector4(0.12, 0.0, 0.355, 0.282),
@@ -198,7 +191,7 @@ func _face():
 			eye = Vector3(0.339, 0.068, 0.12)
 			nose = Vector3(0.273, 0.044, 0.424)
 	if kind != Kind.BONCUK:
-		face.contour(jaw, skin, ivory, spot, 28, 3, 0.82)
+		lower.snout(face, profile, self)
 	eye_y = eye.y
 	var gaze := Clay.new()
 	for s in [-1.0, 1.0]:
@@ -215,24 +208,8 @@ func _face():
 			continue
 		var nostril := Vector3(nose.x * s, nose.y, nose.z)
 		detail.ball(nostril, Vector3(0.019, 0.024, 0.044), spot.darkened(0.512), Vector3(0.12, -s * 0.27, s * 0.61), 12)
-		var lip := PackedVector3Array()
-		var thickness := PackedFloat32Array()
-		for j in range(2, jaw.size()):
-			var a: Vector4 = jaw[j]
-			var y := -0.18 if j == 2 else -0.317
-			lip.append(Vector3(s * (a.z + 0.008) * sqrt(1.0 - y * y), a.y + a.w * y, a.x))
-			thickness.append(0.010 if j == 2 else 0.014)
-		if kind == Kind.KANAT:
-			lip = [
-				Vector3(s * 0.209, -0.082, 0.127),
-				Vector3(s * 0.173, -0.126, 0.381),
-				Vector3(s * 0.097, -0.141, 0.783),
-				Vector3(s * 0.043, -0.147, 1.129),
-				Vector3(0, -0.147, 1.412)
-			]
-			thickness = [0.011, 0.012, 0.012, 0.009, 0.002]
-		detail.tube(lip, thickness, INK.lightened(0.05), 7)
 	face.attach_skin(head)
+	lower.mount(self)
 	if not detail.vertices.is_empty():
 		detail.attach(head)
 	gaze.attach(eyes)
@@ -813,10 +790,11 @@ func _pose(dt: float):
 		tail.rotation.x = cos(t * 2.15) * 0.044 - joy * 0.091
 		end_tail.rotation.y = sin(wave - 1.12) * amplitude * 1.06
 		end_tail.rotation.x = cos(t * 2.155 - 1.04) * 0.064
+	gesture.pose(self, browse)
 	match mode:
 		Book.Habitat.LAND:
 			for leg in legs:
-				_plant(leg, breath + bounce)
+				_plant(leg, torso.position.y - base_y)
 			for i in limbs.size():
 				limbs[i].rotation.x = sin(stride + PI * i) * motion * 0.25
 		Book.Habitat.AIR:
@@ -830,6 +808,7 @@ func _pose(dt: float):
 				limbs[i].rotation.z = s * (sin(t * 5.17) * 0.308 * flap + 0.071)
 				tips[i].rotation.z = s * (sin(t * 5.17 - 1.18) * 0.229 * flap - 0.087)
 				tips[i].rotation.x = sin(t * 5.17 - 0.74) * 0.113 * flap
+				gesture.wings(self, i, s)
 		Book.Habitat.SEA:
 			torso.rotation.z += bank * 0.47 + sin(t * 2.8) * 0.047
 			torso.position.y += sin(t * 2.28) * 0.111
@@ -841,6 +820,7 @@ func _pose(dt: float):
 				limbs[i].rotation.z = s * sin(swim) * 0.381
 				limbs[i].rotation.x = cos(swim) * 0.179
 				limbs[i].rotation.y = s * cos(swim) * 0.376
+				gesture.fins(self, i, s)
 
 
 # Two-link IK. During stance the foot travels back relative to the trunk.
@@ -863,6 +843,12 @@ func _plant(leg: Dictionary, bounce: float):
 	var step_y := sin(progress * PI) * swing * (.327 if kind == Kind.BONCUK else .191) * (.79 + .21 * swing)
 	var hip: Vector3 = leg.thigh.position
 	var target := hip + Vector3(0, -reach + step_y + stretch * 0.088, arc * length_fwd)
+	if kind == Kind.BONCUK:
+		target.y += stretch * .139
+		target.z -= stretch * .106
+	elif leg.fore:
+		target.y += stretch * .137
+		target.z += stretch * .091
 	var n := ground_normal
 	target.y -= (n.x * target.x + n.z * target.z) / maxf(n.y, 0.5) + bounce
 	var delta := torso.basis.transposed() * target - hip

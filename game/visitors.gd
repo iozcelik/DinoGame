@@ -94,6 +94,7 @@ static func tail_tip(tip):
 
 static func face(animal):
 	var head := Sculpt.new()
+	var lower := preload("res://game/mandible.gd").new()
 	var gaze := Clay.new()
 	var detail := Clay.new()
 	var eye := Vector3(.213, .064, .152)
@@ -138,7 +139,7 @@ static func face(animal):
 			Vector4(.786, -.172, .066, .038)
 		]
 		head.ball(Vector3(0, -.156, .821), Vector3(.244, .094, .197), upper, Vector3(.112, 0, 0))
-		head.ball(Vector3(0, -.239, .793), Vector3(.188, .053, .165), animal.ivory)
+		lower.ball(Vector3(0, -.239, .793), Vector3(.188, .053, .165), animal.ivory)
 	elif animal.kind == Wilds.TURTLE:
 		eye = Vector3(.221, .038, .193)
 		nose = Vector3(.095, .045, .515)
@@ -159,7 +160,7 @@ static func face(animal):
 		)
 	else:
 		head.ball(Vector3(0, -.117, .641), Vector3(.14, .08, .112), upper, Vector3(.216, 0, 0))
-	head.contour(jaw, animal.skin, animal.ivory, animal.spot, 22, 3, .79)
+	lower.snout(head, jaw, animal)
 	animal.eye_y = eye.y
 	for side in [-1., 1.]:
 		var e := eye * Vector3(side, 1, 1)
@@ -171,29 +172,8 @@ static func face(animal):
 		gaze.ball(e + outward * .043, Vector3(.026, .033, .025), Color("161314"), rot)
 		gaze.dot(e + outward * .066 + Vector3(0, .01, .005), .006, Color.WHITE)
 		detail.dot(nose * Vector3(side, 1, 1), .025, Color("352b22"))
-		if animal.kind == Wilds.TURTLE:
-			detail.tube(
-				[
-					Vector3(.172 * side, -.089, .347),
-					Vector3(.102 * side, -.123, .505),
-					Vector3(.017 * side, -.158, .579)
-				],
-				[.006, .009, .002],
-				Color("312519"),
-				6
-			)
-		else:
-			detail.tube(
-				[
-					Vector3(.191 * side, -.099, .321),
-					Vector3(.153 * side, -.151, .534),
-					Vector3(.128 * side, -.189, .684)
-				],
-				[.004, .009, .003],
-				Color("473123"),
-				6
-			)
 	head.attach_skin(animal.head)
+	lower.mount(animal)
 	detail.attach(animal.head)
 	gaze.attach(animal.eyes)
 

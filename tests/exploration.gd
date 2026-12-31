@@ -126,6 +126,10 @@ func _families(ground):
 			"independent joints with shared geometry"
 		)
 		verify(
+			young.jaw != adult.jaw and young.jaw.get_child(0).mesh == adult.jaw.get_child(0).mesh,
+			"independent jaw movement with shared geometry"
+		)
+		verify(
 			record[2] == Wilds.NAMES[adult.kind] and ResourceLoader.exists("res://art/voice/" + record[1] + ".ogg"),
 			"species identity and narration"
 		)

@@ -70,6 +70,9 @@ var scent := []
 var push_feedback := 0.
 var survey_time := 0.
 var journey := preload("res://game/journey.gd").new()
+var care := preload("res://game/care.gd").new()
+var practice := preload("res://game/target_practice.gd").new()
+var running := false
 
 
 func setup(controller, free_play := false, outing := false):
@@ -119,6 +122,8 @@ func setup(controller, free_play := false, outing := false):
 	_restore()
 	_position_actor()
 	_camera(true)
+	add_child(practice)
+	practice.setup(self)
 	spawn_goals()
 	route.at = at
 	route.save()
@@ -433,14 +438,26 @@ func _spawn_goal(id: int):
 
 func _process(dt: float):
 	dt = minf(dt, 0.084)
-	elapsed += dt
 	if dance_mode:
+		elapsed += dt
 		_dancing(dt)
 		_particles(dt)
 		return
-	if app.page != "play" or route.step in Route.PUZZLES:
+	if app.page not in ["play", "nap"] or route.step in Route.PUZZLES:
 		return
+	care.tick(self, dt)
+	if care.state != care.NONE:
+		var side := 1. if sin(actor.rotation.y - route.yaw) > 0. else -1.
+		actor.rotation.y = rotate_toward(actor.rotation.y, route.yaw + side * 1.171, dt * 3.6)
+		if route.habitat == Biome.LAND:
+			actor.tread(0., ground.slope_at(at))
+		_camera(false, dt)
+		_particles(dt)
+		return
+	elapsed += dt
 	skill.tick(dt)
+	if care.refreshed() and skill.remaining <= 0.:
+		skill.recharge = maxf(0., skill.recharge - .5 * dt)
 	actor.skill_time = skill.remaining
 	site_time = maxf(0., site_time - dt)
 	push_feedback = maxf(0., push_feedback - dt)
@@ -450,6 +467,7 @@ func _process(dt: float):
 	cue_delay = maxf(0, cue_delay - dt)
 	_move(dt)
 	_position_actor()
+	practice.tick(self, dt)
 	_discover(dt)
 	journey.motion(self, dt)
 	_camera(false, dt)
@@ -491,6 +509,11 @@ func _move(dt: float):
 			dir = delta.limit_length(1.0)
 	var multiplier: float = skill.speed()
 	if route.habitat == Biome.LAND:
+		# The long-neck takes longer steps. A rex or a Triceratops can
+		# sprint. Do not multiply the animal's existing boost twice.
+		if running:
+			var dash := 1.62 if actor.kind == Kind.BONCUK else (1.44 if actor.kind == Kind.POFUDUK else 1.27)
+			multiplier = maxf(multiplier, dash)
 		var grade := ground.slope_at(at)
 		multiplier *= clampf(1.0 + 0.68 * dir.dot(Vector2(grade.x, grade.z)), 0.73, 1.18)
 		if route.zone == Book.Island.MOUNTAINS and Atlas.bridge_distance(at) < 1.:
@@ -552,12 +575,16 @@ func _move(dt: float):
 	else:
 		idle += dt
 		bank = lerpf(bank, 0.0, 1.0 - exp(-dt * 4.0))
-	actor.speed = minf(1.32, distance / maxf(0.001, dt * TRAVEL_SPEED[actor.kind]))
+	actor.speed = minf(1.62, distance / maxf(0.001, dt * TRAVEL_SPEED[actor.kind]))
+	actor.gesture.sprint = smoothstep(1., 1.5, actor.speed) if running else 0.
 	actor.bank = bank if not app.profile.reduced_motion else 0.0
 	if route.habitat == Biome.LAND:
 		if lift > 0.0 or hop > 0.0:
 			hop -= 14.5 * dt
 			lift = maxf(lift + hop * dt, 0.0)
+			if lift == 0. and hop < 0.:
+				hop = 0.
+				app.audio.movement(0, foot_index)
 		actor.stretch = lift
 		var normal := ground.slope_at(at)
 		actor.tread(distance, normal)
@@ -584,7 +611,7 @@ func _move(dt: float):
 func _position_actor():
 	var height := lift
 	if route.habitat == Biome.LAND:
-		height *= 0.47
+		height *= .82 if actor.kind == Kind.BONCUK else .347
 	actor.position = _v3(at, _base_height() + height)
 	shadow.position = _surface(at) + Vector3.UP * 0.071
 	var normal := ground.slope_at(at)
@@ -642,6 +669,8 @@ func travel_to(id: int) -> bool:
 	if id != -1 and not app.profile.seen(route.zone, id):
 		return false
 	rest()
+	practice.reset(self)
+	care.finish(self)
 	cancel_track()
 	var arrival: Vector2 = Atlas.SPAWN if id == -1 else site(id)[0]
 	if id >= Atlas.SIGHTS:
@@ -879,6 +908,8 @@ func goal_on_screen(id: int) -> Vector2:
 
 
 func tap(screen: Vector2):
+	if care.state != care.NONE:
+		return
 	var best := -1
 	var distance := 87.0 if route.guided else 60.0
 	for i in goals:
@@ -888,6 +919,8 @@ func tap(screen: Vector2):
 			distance = d
 	if best >= 0:
 		tap_goal(best)
+	elif practice.tap(self, screen):
+		return
 	elif journey.inspect_animal(self, screen):
 		return
 	else:
@@ -929,6 +962,7 @@ func tap_goal(id: int):
 
 
 func walk_to(point: Vector2):
+	practice.aimed = null
 	var target := ground.trails.safe(_limit(point))
 	if not walking or target.distance_squared_to(destination) > .973:
 		ground.trails.plan(at, target)
@@ -938,13 +972,15 @@ func walk_to(point: Vector2):
 
 
 func action(held: bool):
+	if held and care.state != care.NONE:
+		return
 	rising = held
 	if not held:
 		return
 	if skill.active(Kind.KANAT) or skill.active(Kind.KOPUK):
 		skill.remaining = 0.
 	if route.habitat == Biome.LAND and lift <= 0:
-		hop = 6.17
+		hop = 6.63 if actor.kind == Kind.BONCUK else 6.17
 		app.audio.note(4, -12)
 	elif route.habitat != Biome.LAND:
 		stroke = 0.4
@@ -953,7 +989,7 @@ func action(held: bool):
 
 
 func ability():
-	if not skill.trigger():
+	if care.state != care.NONE or not skill.trigger():
 		return
 	actor.skill_time = skill.remaining
 	if actor.kind == Kind.MAVIS:
@@ -982,7 +1018,7 @@ func ability():
 
 
 func scan_path():
-	if power > 0.481 or cooldown > 0.0:
+	if care.state != care.NONE or power > 0.481 or cooldown > 0.0:
 		return
 	power = 1.36
 	if route.step == "roam" and not tracking():
@@ -1071,6 +1107,7 @@ func _check_pickup(dt: float):
 
 
 func next_task():
+	practice.reset(self)
 	walking = false
 	axis = Vector2.ZERO
 	rising = false
@@ -1115,6 +1152,9 @@ func _particles(dt: float):
 
 
 func begin_dance():
+	care.finish(self)
+	practice.reset(self)
+	practice.hide()
 	route.yaw = 0
 	camera_pitch = 0
 	dance_mode = true
@@ -1154,14 +1194,46 @@ func dance_note(index: int):
 	app.audio.note(index)
 
 
-func rest():
+func stop_moving():
 	journey.looking = false
 	velocity = Vector2.ZERO
 	axis = Vector2.ZERO
 	rising = false
 	stroke = 0.0
 	walking = false
+	waypoint.hide()
+	practice.aimed = null
 	actor.speed = 0
+	actor.gesture.sprint = 0.
+
+
+func take_break(id: int):
+	if app.page != "play":
+		return
+	practice.reset(self)
+	lift = 0.
+	hop = 0.
+	actor.stretch = 0.
+	actor.tilt = 0.
+	actor.bank = 0.
+	_position_actor()
+	care.begin(self, id)
+	if care.sleeping():
+		app.go("nap")
+		app.audio.say("goodnight")
+
+
+func toggle_run():
+	if route.habitat != Biome.LAND or care.state != care.NONE:
+		return
+	running = not running
+	var text := "Hızlı adım" if actor.kind == Kind.MINNOS else "Koşu"
+	care.say(text + "  ·  Yön çubuğunu kullan" if running else "Yürüyüş")
+	app.audio.note(4 if running else 2, -12)
+
+
+func rest():
+	stop_moving()
 	route.at = at
 	if route.step == "roam":
 		app.profile.camps[app.profile.survey_id(route.zone)] = at

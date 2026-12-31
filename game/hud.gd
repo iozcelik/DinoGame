@@ -57,6 +57,7 @@ var guide_countdown: Label
 var patience: Panel
 var calm_bar: Panel
 var caption := ""
+var field := preload("res://game/field_controls.gd").new()
 const INSTRUCTIONS := {
 	"stepup": "Oka dokun ve yukarı uzan",
 	"soar": "Yükselmek için oka basılı tut",
@@ -173,6 +174,8 @@ func display(controller):
 	animal_fact = paragraph("", Vector2(350, 67), Vector2(558, 55), 20, wildlife_card)
 	animal_fact.add_theme_color_override("font_color", PAPER)
 	wildlife_card.hide()
+	add_child(field)
+	field.display(self)
 	_process(0.0)
 
 
@@ -219,7 +222,7 @@ func _project_trail():
 	var pos := anchor - Vector2(0, 78)
 	if pos.y < top and anchor.y > 59:
 		pos.y = top
-	if not Rect2(Vector2(75, top), size - Vector2(150, top + 98)).has_point(pos):
+	if field.covers(pos, 44.) or not Rect2(Vector2(75, top), size - Vector2(150, top + 98)).has_point(pos):
 		return
 	for center in [jump_center, star_center, skill_center, stick_center]:
 		if pos.distance_to(center) < (167. if center == stick_center else 124.):
@@ -276,7 +279,7 @@ func _project_trial():
 	var top := _top_limit()
 	if pos.y < top and projected.y > top - 68.:
 		pos.y = top
-	if not Rect2(Vector2(79, top), size - Vector2(158, top + 127)).has_point(pos):
+	if field.covers(pos, 44.) or not Rect2(Vector2(79, top), size - Vector2(158, top + 127)).has_point(pos):
 		return
 	for center in [jump_center, star_center, skill_center, stick_center]:
 		if pos.distance_to(center) < (168. if center == stick_center else 122.):
@@ -334,7 +337,8 @@ func _project_marks():
 		if not Rect2(Vector2(36, 144), size - Vector2(72, 190)).has_point(pos):
 			continue
 		if (
-			pos.distance_to(stick_center) < 142
+			field.covers(pos, 32.)
+			or pos.distance_to(stick_center) < 142
 			or pos.distance_to(star_center) < 82
 			or pos.distance_to(skill_center) < 88
 			or pos.distance_to(jump_center) < 110
@@ -361,7 +365,7 @@ func _instruction():
 		elif game.idle > 3. and d > 26.:
 			text = "Yola çıkmak için sarı oka dokun"
 		elif game.route.elevated(game.hint) and d < 10.:
-			text = ["Sıçramak için oka dokun", "Yükselmek için oka basılı tut", "Dalmak için oka basılı tut"][
+			text = ["Yükselmek için oka dokun", "Yükselmek için oka basılı tut", "Dalmak için oka basılı tut"][
 				game.route.habitat
 			]
 	patience.visible = game.cue in ["observe", "gather"]
@@ -394,11 +398,34 @@ func _instruction():
 			text = "Aynı simgeyi bul"
 		elif game.route.phase == 0 and timer > 7.0 and timer < 11.0 and absf(game.route.yaw) < 0.01:
 			text = "Etrafa bakmak için ekranı kaydır"
+	var status: String = game.care.cue(game.actor.kind)
+	if not status.is_empty():
+		text = status
+	elif (
+		text.is_empty()
+		and game.route.step == "roam"
+		and game.practice.hits == 0
+		and timer > 3.1
+		and timer < 9.
+		and game.practice.closest(game)
+	):
+		text = "Hedefi kırmak için Saldır tuşuna bas"
+		if (
+			not game.practice.taught
+			and not app.audio.voice.playing
+			and not wildlife_card.visible
+			and not navigation.visible
+			and timer > 4.
+		):
+			game.practice.taught = true
+			app.audio.say("targets")
 	hint_panel.visible = not text.is_empty()
 	if text != caption:
 		caption = text
 		hint_label.text = text
-		var w := FontBlack.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, 25).x + 64.0
+		var width := FontBlack.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, 25).x
+		var w := minf(size.x - 790., width + 54.)
+		hint_label.add_theme_font_size_override("font_size", mini(25, floori(25. * (w - 30.) / maxf(1., width))))
 		hint_panel.size.x = w
 		hint_panel.position.x = (size.x - w) / 2
 		hint_label.size.x = w
@@ -491,6 +518,7 @@ func _badges():
 func _process(dt):
 	timer += dt
 	_badges()
+	field.update(wildlife_card.visible)
 	if tip.visible and timer > 2.1:
 		tip.modulate.a = clampf((2.91 - timer) * 1.24, 0, 1)
 		if timer > 2.96:
@@ -537,7 +565,8 @@ func _process(dt):
 	var safe := Rect2(Vector2(85, top), size - Vector2(170, top + 136.))
 
 	var covered := (
-		stage.distance_to(stick_center) < 178
+		field.covers(stage, 45.)
+		or stage.distance_to(stick_center) < 178
 		or stage.distance_to(star_center) < 114
 		or stage.distance_to(skill_center) < 117
 		or stage.distance_to(jump_center) < 130
@@ -553,8 +582,12 @@ func _process(dt):
 			direction = (point - game.at).rotated(game.route.yaw).normalized()
 		var rad := (safe.size / 2) / (direction.abs() + Vector2.ONE * 0.0001)
 		var pos := safe.get_center() + direction * minf(rad.x, rad.y)
-		if pos.y > size.y - 338 and (pos.x < 339 or pos.x > size.x - 387):
-			pos.y = size.y - 338
+		if pos.y > size.y - 399 and pos.x > size.x - 387:
+			pos.y = size.y - 399
+		if pos.x < 435 and pos.y > size.y - 311:
+			pos.y = size.y - 311
+		if pos.x < 202 and field.covers(pos, 42.):
+			pos.x = 202.
 		arrow.position = pos - arrow.size / 2
 		arrow.get_child(0).rotation = direction.angle()
 		arrow.show()
@@ -616,7 +649,9 @@ func _pointer(id: int, pos: Vector2, down: bool, canceled := false) -> bool:
 			stick_id = id
 			game.walking = false
 			_stick(pos)
-	elif pos.distance_to(jump_center) < 80:
+	elif field.press(pos):
+		return true
+	elif pos.distance_to(jump_center) < 80 or field.jump_tag.get_global_rect().has_point(pos):
 		if action_id == NONE:
 			action_id = id
 			game.action(true)
@@ -640,6 +675,7 @@ func _pointer(id: int, pos: Vector2, down: bool, canceled := false) -> bool:
 		or (navigation.visible and navigation.get_global_rect().has_point(pos))
 		or (site_notice.visible and site_notice.get_global_rect().has_point(pos))
 		or (wildlife_card.visible and wildlife_card.get_global_rect().has_point(pos))
+		or (field.invite.visible and field.invite.get_global_rect().has_point(pos))
 	):
 		return false
 	elif camera_finger == NONE:
@@ -669,6 +705,15 @@ func _input(event):
 			used = true
 		elif event.keycode == KEY_E and event.pressed:
 			game.ability()
+			used = true
+		elif event.keycode == KEY_F and event.pressed:
+			game.practice.strike(game)
+			used = true
+		elif event.keycode == KEY_SHIFT and event.pressed:
+			game.toggle_run()
+			used = true
+		elif event.keycode in [KEY_1, KEY_2, KEY_3] and event.pressed:
+			game.take_break(event.keycode - KEY_1)
 			used = true
 		elif event.keycode == KEY_M and event.pressed:
 			app.open_survey()

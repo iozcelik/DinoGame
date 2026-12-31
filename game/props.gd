@@ -41,6 +41,8 @@ static func make(parent: Node, key: String, at: Vector3, tint := Color.WHITE, zo
 
 static func _sculpt(p, key: String, col: Color):
 	match key:
+		"target", "shard", "wave", "shield", "drink", "fronds", "snack", "perch":
+			preload("res://game/play_props.gd").model(p, key, col)
 		"print", "pad":
 			p.ball(Vector3.ZERO, Vector3(0.19, 0.016, 0.224), col, Vector3.ZERO, 9)
 			for i in range(-1, 2):
