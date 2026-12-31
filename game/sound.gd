@@ -30,7 +30,10 @@ func _ready():
 	breath.stream = preload("res://art/field/sniff.ogg")
 	breath.volume_db = -13.
 	add_child(breath)
-	for key in ["munch", "sip", "swoosh", "call", "crunch"]:
+	var names := ["munch", "sip", "swoosh", "call", "crunch", "camera", "sweep"]
+	for kind in 9:
+		names.append("reply%d" % kind)
+	for key in names:
 		var player := AudioStreamPlayer.new()
 		player.stream = load("res://art/field/%s.ogg" % key)
 		add_child(player)

@@ -26,12 +26,15 @@ var _books := {}
 var sightings := {}
 var camps := {}
 var badges := {}
+var collection := preload("res://game/collection.gd").new()
 
 
 func _init(path := PATH):
 	storage_path = path
 	var data := ConfigFile.new()
-	if path.is_empty() or data.load(path) != OK:
+	var loaded := not path.is_empty() and data.load(path) == OK
+	collection.read(data if loaded else ConfigFile.new(), path)
+	if not loaded:
 		return
 	for key in ["sound", "narration", "reduced_motion"]:
 		set(key, bool(data.get_value("prefs", key, get(key))))
@@ -131,6 +134,7 @@ func save():
 		data.set_value("talents", str(i), badges[i])
 	for i in camps:
 		data.set_value("camp", str(i), camps[i])
+	collection.write(data)
 	var temp := storage_path + ".new"
 	saved = data.save(temp) == OK
 	if saved:

@@ -22,6 +22,10 @@ var duel: Button
 var invite: Button
 var jump_tag: Label
 var run_icon: Control
+var trip_button: Button
+var trip_label: Label
+var stop_button: Button
+var lift_hint := false
 
 
 func display(hud):
@@ -63,6 +67,15 @@ func display(hud):
 		count_box.name = "NextTarget"
 		glyph("target", Vector2(33, 37), 41, HONEY, count_box)
 		counter = label("0/3", Vector2(90, 36), 26, PAPER, 0, count_box)
+		trip_button = button(Vector2(702, 67), Vector2(349, 74), _travel, HONEY)
+		trip_button.name = "NextStop"
+		glyph("next", Vector2(35, 37), 35, TEAL, trip_button)
+		trip_label = label("", Vector2.ZERO, 24, INK, 0, trip_button)
+		trip_label.position = Vector2(55, 2)
+		trip_label.size = Vector2(280, 70)
+		stop_button = pill("Bitir", "close", Vector2(size.x - 308, 67), Vector2(147, 74), _stop, GLASS, 24)
+		trip_button.hide()
+		stop_button.hide()
 	invite = pill("Düello", "duel", Vector2(size.x * .5 + 450, 166), Vector2(198, 76), _invite, HONEY, 26)
 	invite.name = "Invite"
 	invite.hide()
@@ -104,11 +117,38 @@ func update(wildlife: bool):
 	)
 	invite.visible = wildlife and habitat == world.route.habitat
 	if duel:
-		duel.visible = not invite.visible
+		var trip = world.kit.trip
+		var busy: bool = trip.active()
+		duel.visible = not invite.visible and not busy
+		counter.get_parent().visible = not busy
+		invite.visible = invite.visible and not busy
+		attack_pad.visible = not busy
+		trip_button.visible = busy
+		stop_button.visible = busy
+		var lift: bool = busy and trip.needs_lift() and world.at.distance_to(world.tracking_point) < 10.
+		if lift_hint != lift:
+			lift_hint = lift
+			jump_tag.get_parent().get_theme_stylebox("panel").bg_color = HONEY if lift else GLASS
+			jump_tag.add_theme_color_override("font_color", INK if lift else PAPER)
+		if busy:
+			trip_label.text = trip.button_text()
+
+
+func _travel():
+	var trip = world.kit.trip
+	if trip.mode == "record":
+		trip.turn_back()
+	else:
+		trip.travel()
+
+
+func _stop():
+	world.kit.trip.stop()
+	world.care.say("Serbest keşif")
 
 
 func covers(point: Vector2, margin := 0.) -> bool:
-	if point.distance_to(attack_center) < 69. + margin:
+	if attack_pad.visible and point.distance_to(attack_center) < 69. + margin:
 		return true
 	if run_pad and point.distance_to(run_center) < 80. + margin:
 		return true
@@ -119,7 +159,7 @@ func covers(point: Vector2, margin := 0.) -> bool:
 
 
 func press(pos: Vector2) -> bool:
-	if pos.distance_to(attack_center) < 70.:
+	if attack_pad.visible and pos.distance_to(attack_center) < 70.:
 		world.practice.strike(world)
 		return true
 	if run_pad and (pos.distance_to(run_center) < 62. or run_label.get_global_rect().has_point(pos)):

@@ -36,7 +36,7 @@ const TASKS := {
 	"party": ["Renkli tüyleri bul", "air"],
 	"invite": ["Herkesi davet et", "land"],
 	"tree": ["Altın kristali al", "gem"],
-	"roam": ["Serbest keşif", "star"],
+	"roam": ["Keşif çantası", "bag"],
 	"tracks": ["İzleri takip et", "track"],
 	"watch": ["Canlıları gözle", "binoculars"],
 	"escort": ["Yavruya yol göster", "family"]

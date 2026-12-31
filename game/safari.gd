@@ -1,0 +1,263 @@
+extends "res://game/fieldbook.gd"
+
+# This is a view of the island. No device camera, public storage or network.
+var subjects: Array[Node3D] = []
+var original := {}
+var cursor := 0
+var caption: Label
+var shutter: Button
+var status: Label
+var yaw := 0.
+var pitch := .179
+var zoom := 1.
+var center: Vector3
+var corners := PackedVector3Array()
+var capturing := false
+var confirm := false
+var active := false
+
+
+func display(controller):
+	prepare(controller)
+	match app.page:
+		"photo":
+			_camera()
+		"album":
+			_album()
+		"portrait":
+			_portrait(app.tab)
+
+
+func _camera():
+	active = true
+	var candidates := {}
+	var limit := 42. if w.ground.submerged else 57.
+	for animal in w.ground.wildlife:
+		var distance: float = animal.position.distance_to(w.actor.position)
+		if not animal.visible or distance > limit or animal.kind == w.actor.kind:
+			continue
+		if not candidates.has(animal.kind) or distance < candidates[animal.kind].position.distance_to(w.actor.position):
+			candidates[animal.kind] = animal
+	subjects.assign(candidates.values())
+	subjects.sort_custom(
+		func(a, b):
+			return a.position.distance_squared_to(w.actor.position) < b.position.distance_squared_to(w.actor.position)
+	)
+	if kit.nest.child and kit.nest.visible:
+		subjects.append(kit.nest.child)
+	subjects.append(w.actor)
+	for node in w.get_children():
+		if node is Node3D and node not in [w.ground, w.camera, kit]:
+			original[node] = node.visible
+			node.hide()
+	for node in [kit.trip, kit.nest, kit.sign]:
+		original[node] = node.visible
+		node.hide()
+	var finder := Control.new()
+	finder.gui_input.connect(_move)
+	put(finder, q, size)
+	circle("back", Vector2(69, 68), app.back)
+	pill("Albüm", "book", Vector2(size.x - 143, 68), Vector2(218, 74), app.go.bind("album"), PAPER, 27)
+	panel(Vector2(q.x, 66), Vector2(458, 70), GLASS, 35)
+	caption = label("", Vector2.ZERO, 29, PAPER)
+	caption.position = Vector2(q.x - 226, 31)
+	caption.size = Vector2(452, 70)
+	var baseline := size.y - 86.
+	if subjects.size() > 1:
+		for step in [-1, 1]:
+			var node := circle(
+				"back" if step == -1 else "next",
+				Vector2(q.x + step * 177, baseline),
+				_select.bind(step),
+				GLASS,
+				88,
+				PAPER
+			)
+			node.name = "Önceki" if step == -1 else "Sonraki"
+	for step in [-1, 1]:
+		var item := button(Vector2(size.x - 72, q.y - step * 51), Vector2(80, 80), _zoom.bind(step), GLASS)
+		item.name = "Uzaklaş" if step == -1 else "Yaklaş"
+		label("−" if step == -1 else "+", item.size * .5, 45, PAPER, 0, item)
+	panel(Vector2(q.x, baseline), Vector2.ONE * 124, GLASS, 62)
+	shutter = circle("lens", Vector2(q.x, baseline), _take, Color.WHITE, 102, INK)
+	shutter.name = "Çek"
+	status = label("", Vector2.ZERO, 23, PAPER, 3)
+	status.size = Vector2(372, 66)
+	status.position = Vector2(26, baseline - 33)
+	_select(0)
+
+
+func restore():
+	if not active:
+		return
+	active = false
+	for node in original:
+		if is_instance_valid(node):
+			node.visible = original[node]
+	original.clear()
+	if is_instance_valid(w) and not w.is_queued_for_deletion():
+		w._camera(true)
+
+
+func _select(step: int):
+	if capturing:
+		return
+	cursor = posmod(cursor + step, subjects.size())
+	var target = subjects[cursor]
+	w.actor.visible = target == w.actor
+	w.shadow.visible = w.actor.visible
+	kit.nest.visible = target == kit.nest.child
+	# The previous angle may have culled this animal in the foreground.
+	target.show()
+	var name_tag: String = kit.nest.nickname() if kit.nest.visible else Wilds.NAMES[target.kind]
+	caption.text = "%s     %d/%d" % [name_tag, cursor + 1, subjects.size()]
+	confirm = false
+	status.text = "Albümde var" if book.photos.has(target.kind) else "Kaydır ve kadrajı seç"
+	# Measure the posed model, including the wings and tail, rather than
+	# assuming the portrait fits the same frame for every animal.
+	var bounds := AABB(target.torso.global_position, Vector3.ZERO)
+	for mesh in target.find_children("*", "MeshInstance3D", true, false):
+		if mesh.is_visible_in_tree() and mesh.mesh:
+			bounds = bounds.merge(mesh.global_transform * mesh.get_aabb())
+	center = bounds.get_center()
+	corners.clear()
+	for i in 8:
+		corners.append(bounds.get_endpoint(i))
+	yaw = target.rotation.y - 1.176
+	pitch = .347 if target.mode == Book.Habitat.AIR else .164
+	zoom = 1.
+	_frame()
+
+
+func _move(event: InputEvent):
+	if capturing or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if (
+		event is InputEventScreenDrag
+		or (event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT))
+	):
+		yaw -= event.relative.x * .007
+		pitch = clampf(pitch + event.relative.y * .005, -.237, 1.175)
+		_frame()
+
+
+func _zoom(step: int):
+	if not capturing:
+		zoom = clampf(zoom + .208 * step, .75, 2.65)
+		_frame()
+
+
+func _frame():
+	var target = subjects[cursor]
+	var eye := Vector3.BACK.rotated(Vector3.RIGHT, -pitch).rotated(Vector3.UP, yaw)
+	var side := Vector3.UP.cross(eye).normalized()
+	var up := eye.cross(side)
+	w.camera.fov = 39.
+	var k := tan(deg_to_rad(39.) / 2.)
+	var distance := 2.
+	for point in corners:
+		var d := point - center
+		distance = maxf(
+			distance, d.dot(eye) + maxf(absf(d.dot(side)) / (size.aspect() * .81), absf(d.dot(up)) / .71) / k
+		)
+	var origin: Vector3 = center + eye * distance / zoom
+	origin.y = maxf(origin.y, w.ground.floor_at(Vector2(origin.x, origin.z)) + .61)
+	w.camera.look_at_from_position(origin, center)
+	w.ground.visibility_from(origin, target.position)
+	# Keep the animals in the distance, with a clear line to the subject.
+	for animal in w.ground.wildlife:
+		if animal == target or not animal.visible:
+			continue
+		# A tall animal can stick its head between the lens and the
+		# subject even when its feet and body are outside the frame.
+		for node in [animal.torso, animal.head, animal.end_tail]:
+			if not node:
+				continue
+			var p: Vector3 = node.global_position
+			var near := Geometry3D.get_closest_point_to_segment(p, origin, center)
+			if near.distance_squared_to(p) < pow(3.78 * animal.scale.x, 2.) or (p - center).dot(eye) > 0.:
+				animal.hide()
+				break
+
+
+func _take():
+	if not active or capturing or app.page != "photo":
+		return
+	var kind: int = subjects[cursor].kind
+	if book.photos.has(kind) and not confirm:
+		confirm = true
+		status.text = "Değiştirmek için tekrar çek"
+		return
+	if DisplayServer.get_name() == "headless":
+		status.text = "Görüntü alınamadı"
+		return
+	capturing = true
+	app.audio.effect("camera")
+	hide()
+	await RenderingServer.frame_post_draw
+	# A resize or Android Back may have retired this camera mid-frame.
+	if not is_inside_tree() or not active or app.screen != self:
+		return
+	var image := get_viewport().get_texture().get_image()
+	show()
+	capturing = false
+	confirm = false
+	if not book.capture(kind, zone, image):
+		status.text = "Kaydedilemedi"
+		return
+	app.profile.save()
+	status.text = "Albüme eklendi  ·  %d/9" % book.photos.size() if app.profile.saved else "Kayıt alanını kontrol et"
+	app.audio.note(5, -14)
+
+
+func _album():
+	dim(.74)
+	header("Fotoğraf albümüm", "lens")
+	pill("Fotoğraf çek", "lens", q + Vector2(444, -278), Vector2(284, 73), app.go.bind("photo"), HONEY, 26)
+	label("%d / 9" % book.photos.size(), q + Vector2(202, -278), 30, PAPER)
+	if book.echoes:
+		app.audio.say("kit_hello", .14)
+	for id in 9:
+		var at := q + Vector2((id % 3 - 1) * 388, (id / 3 - 1) * 178 + 42)
+		var texture: Texture2D = book.load_photo(id, true)
+		var tile := button(at, Vector2(368, 161), app.go.bind("portrait", id), PAPER if texture else Color("24443f"))
+		tile.name = "Tür%d" % id
+		if texture:
+			picture(texture, Vector2(108, 80), Vector2(200, 145), tile)
+			fit(Wilds.NAMES[id], Vector2(286, 62), 149, 22, INK, tile)
+			fit(Book.NAMES[book.photos[id]], Vector2(286, 100), 146, 17, TEAL, tile)
+		else:
+			tile.disabled = true
+			var mode := _habitat(id)
+			glyph(["land", "air", "sea"][mode], Vector2(184, 52), 55, MINT, tile)
+			label(Wilds.NAMES[id], Vector2(184, 104), 24, PAPER, 0, tile)
+			label(Book.HABITATS[mode], Vector2(184, 134), 18, MINT, 0, tile)
+		if book.echoes & (1 << id):
+			# An animal can answer the call before the child takes its picture.
+			circle("sound", at + Vector2(-133, 30), _hear.bind(id), HONEY, 67).name = "Ses%d" % id
+
+
+func _hear(id: int):
+	app.audio.stop_voice()
+	app.audio.effect("reply%d" % id, id)
+	app.audio.say("animal%d" % id, 1.17)
+
+
+func _habitat(id: int) -> int:
+	if id < Book.FRIENDS.size():
+		return Book.FRIENDS[id].mode
+	return Book.Habitat.SEA if id == Wilds.TURTLE else Book.Habitat.LAND
+
+
+func _portrait(id: int):
+	dim(.91)
+	var texture: Texture2D = book.load_photo(id)
+	header(Wilds.NAMES[id], "lens")
+	if not texture:
+		label("Fotoğraf bulunamadı", q, 32, PAPER)
+		return
+	label(Book.NAMES[book.photos[id]], q + Vector2(387, -278), 30, PAPER)
+	var extent := texture.get_size()
+	extent *= minf((size.x - 124.) / extent.x, (size.y - 183.) / extent.y)
+	panel(q + Vector2(0, 48), extent + Vector2(20, 20), PAPER, 21)
+	picture(texture, q + Vector2(0, 48), extent)

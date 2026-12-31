@@ -372,8 +372,8 @@ func _visit():
 			"Dans et", "music", here + Vector2(0, 232), Vector2(466, 81), app.depart.bind(tab, "dance"), Color("c4dad9")
 		)
 	var help := here + Vector2(0, 328 if dance else 228)
-	glyph("binoculars", help - Vector2(236, 0), 38, TEAL)
-	label("Haritadaki dürbünler aileleri gösterir.", help + Vector2(27, 0), 23, TEAL, 0, self, FontBold)
+	glyph("bag", help - Vector2(243, 0), 38, TEAL)
+	label("Serbest gezide keşif çantanı aç.", help + Vector2(25, 0), 24, TEAL, 0, self, FontBold)
 	circle("close", here + Vector2(311, -244), app.back, PAPER, 69)
 
 

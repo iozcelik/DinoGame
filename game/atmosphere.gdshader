@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, depth_draw_never;
 
 uniform bool submerged = false;
 uniform float flow = 1.0;
+uniform vec3 light_tint = vec3(1.);
 varying float phase;
 
 float grain(vec2 p) {
@@ -46,4 +47,5 @@ void fragment() {
         ALBEDO = mix(vec3(.684,.831,.889),vec3(1.,.996,.97),mist*0.816);
         ALPHA = soft * smoothstep(.21,1.06, mist - .27 * abs(q.y)) * depth_fade * .829;
     }
+    ALBEDO *= light_tint;
 }

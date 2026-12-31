@@ -8,6 +8,8 @@ uniform vec3 fog;
 uniform vec3 light_tint;
 uniform bool undersea = false;
 uniform float flow = 1.;
+uniform float clarity = 1.;
+uniform float wet = 0.;
 varying vec2 p;
 varying float incline;
 
@@ -52,7 +54,12 @@ void fragment(){
     }
     float shadow = smoothstep(.16,.83,COLOR.a+.21*sin(dot(p,vec2(.078,.13))+time*.117));
     base *= light_tint * mix(vec3(.772,.84,.861),vec3(1.18,1.14,1.07),shadow);
-    float haze = smoothstep(undersea ? 8. : 15.,undersea ? 48. : 129., distance_m);
+    float haze = smoothstep((undersea ? 8. : 15.)*clarity,(undersea ? 48. : 129.)*clarity, distance_m);
+    if(!undersea && wet > .0){
+        float pool = smoothstep(.23,.43,.68-color+.26*grain)*smoothstep(.82,.96,incline)*wet;
+        base *= 1.-wet*.11;
+        base = mix(base,fog*vec3(.58,.69,.8),pool*.55);
+    }
     EMISSION = mix(base*vec3(.417,.488,.568), fog, haze);
     ALBEDO = base * (1.-haze);
 }

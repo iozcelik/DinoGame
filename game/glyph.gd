@@ -18,6 +18,81 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 	c.draw_set_transform(center, 0, Vector2.ONE * d / 48.0)
 	var v := Vector2.ZERO
 	match key:
+		"bag":
+			c.draw_arc(Vector2(0, -12), 8, PI, TAU, 14, tint, 4, true)
+			c.draw_arc(Vector2(0, -1), 15, PI, TAU, 26, tint, 4, true)
+			_stroke(
+				c,
+				[
+					Vector2(-15, -1),
+					Vector2(-15, 16),
+					Vector2(-12, 19),
+					Vector2(12, 19),
+					Vector2(15, 16),
+					Vector2(15, -1)
+				],
+				4,
+				tint
+			)
+			_stroke(c, [Vector2(-8, 12), Vector2(-8, 4), Vector2(8, 4), Vector2(8, 12)], 3, tint)
+			_stroke(c, [Vector2(-6, -5), Vector2(6, -5)], 3, tint)
+			for x in [-20., 20.]:
+				_stroke(c, [Vector2(x, 3), Vector2(x, 13)], 3, tint)
+		"lens":
+			_stroke(
+				c,
+				[
+					Vector2(-20, -11),
+					Vector2(-10, -11),
+					Vector2(-7, -16),
+					Vector2(7, -16),
+					Vector2(10, -11),
+					Vector2(20, -11),
+					Vector2(20, 15),
+					Vector2(-20, 15),
+					Vector2(-20, -11)
+				],
+				3.7,
+				tint
+			)
+			c.draw_arc(Vector2(0, 2), 8, 0, TAU, 30, tint, 3.45, true)
+			c.draw_circle(Vector2(14, -5), 1.8, tint, true, -1, true)
+		"eye":
+			for sign_y in [-1., 1.]:
+				var lid := PackedVector2Array()
+				for i in 21:
+					lid.append(Vector2(i * 2. - 20., sign_y * sin(i * .05 * PI) * 13.))
+				_stroke(c, lid, 3.3, tint)
+			c.draw_circle(v, 7.2, tint, true, -1, true)
+		"weather":
+			c.draw_circle(Vector2(-8, -5), 9, tint)
+			c.draw_circle(Vector2(2, -9), 11, tint)
+			c.draw_circle(Vector2(11, -5), 8, tint)
+			c.draw_rect(Rect2(-10, -5, 21, 9), tint)
+			for x in [-9., 2., 13.]:
+				_stroke(c, [Vector2(x, 9), Vector2(x - 4, 17)], 3.6, tint)
+		"race":
+			_stroke(c, [Vector2(-13, -19), Vector2(-13, 20)], 4, tint)
+			for y in 3:
+				for x in 4:
+					var at := Vector2(-13 + 8 * x, -19 + 8 * y + 2. * sin(x * 2.))
+					if (x + y) % 2 == 0:
+						c.draw_rect(Rect2(at, Vector2(8, 8)), tint)
+					else:
+						c.draw_rect(Rect2(at, Vector2(8, 8)), Color(tint, .53), false, 1.)
+		"egg":
+			var shape := PackedVector2Array()
+			for i in 40:
+				var a := i * TAU / 40
+				shape.append(Vector2(14 * cos(a) * (1. + sin(a) * .16), 19 * sin(a)))
+			shape.append(shape[0])
+			_stroke(c, shape, 3.6, tint)
+			for p in [Vector2(-5, -1), Vector2(4, -7), Vector2(5, 7)]:
+				c.draw_circle(p, 2.5, tint, true, -1, true)
+		"call":
+			for x in 7:
+				var h: float = [3., 9., 15., 8., 18., 9., 4.][x]
+				_stroke(c, [Vector2(x * 6. - 18., h), Vector2(x * 6. - 18., -h)], 3.4, tint)
 		"target":
 			c.draw_arc(v, 19, 0, TAU, 44, tint, 3.5, true)
 			c.draw_arc(v, 11, 0, TAU, 32, tint, 3.5, true)

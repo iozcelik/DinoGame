@@ -73,6 +73,15 @@ var journey := preload("res://game/journey.gd").new()
 var care := preload("res://game/care.gd").new()
 var practice := preload("res://game/target_practice.gd").new()
 var running := false
+var kit
+
+
+func prepare_kit():
+	if kit or route.step != "roam":
+		return
+	kit = preload("res://game/fieldkit.gd").new()
+	add_child(kit)
+	kit.setup(self)
 
 
 func setup(controller, free_play := false, outing := false):
@@ -184,7 +193,10 @@ func show_path() -> bool:
 func orbit(delta: Vector2):
 	journey.looking = false
 	route.yaw = wrapf(route.yaw - delta.x * 0.0064, -PI, PI)
-	camera_pitch = clampf(camera_pitch - delta.y * 0.004, -0.097, 0.41)
+	if kit and kit.eyes:
+		camera_pitch = clampf(camera_pitch - delta.y * .0035, -.48, .69)
+	else:
+		camera_pitch = clampf(camera_pitch - delta.y * 0.004, -0.097, 0.41)
 	_camera(true)
 
 
@@ -451,6 +463,8 @@ func _process(dt: float):
 		actor.rotation.y = rotate_toward(actor.rotation.y, route.yaw + side * 1.171, dt * 3.6)
 		if route.habitat == Biome.LAND:
 			actor.tread(0., ground.slope_at(at))
+		if kit:
+			kit.tick(dt)
 		_camera(false, dt)
 		_particles(dt)
 		return
@@ -469,6 +483,10 @@ func _process(dt: float):
 	_position_actor()
 	practice.tick(self, dt)
 	_discover(dt)
+	if kit:
+		kit.tick(dt)
+		if app.page != "play":
+			return
 	journey.motion(self, dt)
 	_camera(false, dt)
 	_follow(dt)
@@ -526,6 +544,8 @@ func _move(dt: float):
 			)
 			if not on_deck:
 				multiplier *= 0.54
+	if kit and kit.trip.mode != "course":
+		multiplier *= kit.sky.pace(dir)
 	var speed: float = TRAVEL_SPEED[actor.kind] * multiplier
 	if walking:
 		# Brake as the remaining distance shrinks, including during a burst.
@@ -643,6 +663,9 @@ func track(id: int, walk := true):
 
 
 func walk_to_site():
+	if kit and kit.trip.going():
+		kit.trip.travel()
+		return
 	var family := tracked >= Atlas.SIGHTS
 	var point := tracking_point
 	if family:
@@ -668,6 +691,8 @@ func select_nearest():
 func travel_to(id: int) -> bool:
 	if id != -1 and not app.profile.seen(route.zone, id):
 		return false
+	if kit and kit.trip.active():
+		return false
 	rest()
 	practice.reset(self)
 	care.finish(self)
@@ -692,6 +717,8 @@ func travel_to(id: int) -> bool:
 		journey.identify(self, ground.reserve.groups[id - Atlas.SIGHTS].kind, false)
 	actor.rotation.y = 1.24
 	_position_actor()
+	if kit:
+		kit.nest.place()
 	for follower in followers:
 		follower.position = actor.position
 	_camera(true)
@@ -702,7 +729,7 @@ func travel_to(id: int) -> bool:
 
 func _discover(dt: float):
 	var reach := 10. if tracked >= Atlas.SIGHTS else (Atlas.DISCOVERY_RADIUS if tracked >= 0 else 1.36)
-	if tracking() and at.distance_to(tracking_point) < reach:
+	if tracked != -2 and tracking() and at.distance_to(tracking_point) < reach:
 		cancel_track()
 	survey_time -= dt
 	if survey_time > 0.:
@@ -731,6 +758,11 @@ func _discover(dt: float):
 
 
 func _camera(immediate: bool, dt := 0.0):
+	if kit:
+		var was_at_eyes: bool = kit.at_eyes
+		if kit.camera(immediate, dt):
+			return
+		immediate = immediate or was_at_eyes
 	var y := _base_height() + (1.927 if route.habitat == Biome.LAND else 1.413)
 	if actor.kind == Book.Friend.MINNOS:
 		y += .369
@@ -910,6 +942,8 @@ func goal_on_screen(id: int) -> Vector2:
 func tap(screen: Vector2):
 	if care.state != care.NONE:
 		return
+	if kit and kit.trip.tap(screen):
+		return
 	var best := -1
 	var distance := 87.0 if route.guided else 60.0
 	for i in goals:
@@ -919,7 +953,7 @@ func tap(screen: Vector2):
 			distance = d
 	if best >= 0:
 		tap_goal(best)
-	elif practice.tap(self, screen):
+	elif practice.visible and practice.tap(self, screen):
 		return
 	elif journey.inspect_animal(self, screen):
 		return
@@ -1007,7 +1041,7 @@ func ability():
 		velocity = thrust * maxf(velocity.length(), 12.4)
 		if not app.profile.reduced_motion:
 			_burst(actor.position - Vector3(thrust.x, 0., thrust.y) * 1.782, 9)
-	if route.step == "roam" and not tracking() and skill.reveals():
+	if route.step == "roam" and not tracking() and skill.reveals() and not (kit and kit.trip.active()):
 		select_nearest()
 	app.audio.say("skill%d" % actor.kind)
 	if actor.kind == Kind.BONCUK:
@@ -1019,6 +1053,12 @@ func ability():
 
 func scan_path():
 	if care.state != care.NONE or power > 0.481 or cooldown > 0.0:
+		return
+	if kit and kit.trip.active():
+		if kit.trip.going():
+			kit.trip.travel()
+		else:
+			kit.trip.turn_back()
 		return
 	power = 1.36
 	if route.step == "roam" and not tracking():
@@ -1266,6 +1306,13 @@ func _steps(dt: float, distance: float):
 	if app.profile.reduced_motion:
 		return
 	if route.habitat == Biome.AIR:
+		if kit and kit.trip.mode == "record":
+			for sign_x in [-1., 1.]:
+				var wingtip := Vector3(2.48 * sign_x, .86, -.78).rotated(Vector3.UP, actor.rotation.y)
+				var ribbon := Props.make(self, "light", actor.position + wingtip, Color("bfe5ef"))
+				ribbon.rotation.y = actor.rotation.y
+				ribbon.scale = Vector3(.48, .43, 9.1)
+				footprints.append([ribbon, 1.5, ribbon.scale])
 		return
 	var side := 1.0 if foot_index % 2 == 0 else -1.0
 	var pos := at + Vector2(side * 0.37, -0.58).rotated(-actor.rotation.y)

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
 uniform float flow = 1.0;
+uniform vec3 light_tint = vec3(1.);
 varying vec3 pos;
 float hash(vec2 p) {
     vec3 q = fract(p.xyx*vec3(.1933,.1191,.1731));
@@ -22,6 +23,6 @@ void fragment() {
     float spray=noise(p*vec2(21.,1.2)+stream*.73);
     vec3 col=mix(vec3(.239,.568,.641),vec3(.939,1.,1.),clamp((.56*stream+.44*spray)*1.41,0.,1.));
     col+=smoothstep(.73,.99,UV.y+.09*spray)*.133;
-    ALBEDO=col;
+    ALBEDO=col*light_tint;
     ALPHA=(.61+.38*spray)*smoothstep(0.,.096,min(UV.x,1.-UV.x)+.046*stream);
 }

@@ -40,6 +40,13 @@ var wave: MeshInstance3D
 var shield: MeshInstance3D
 var star: MeshInstance3D
 var rng := RandomNumberGenerator.new()
+var local := false
+# One bit per side. Two correct taps within the same short window share a star.
+const TOGETHER := .105
+var answers := [-1, -1]
+var first := -1.
+var winners := 0
+var rounds := 0
 
 
 func setup(controller, guest: int):
@@ -127,6 +134,7 @@ func begin():
 	if phase not in [Phase.READY, Phase.FINISHED]:
 		return
 	score = [0, 0]
+	rounds = 0
 	last_move = -1
 	app.audio.stop_voice()
 	_prepare()
@@ -137,6 +145,9 @@ func _prepare():
 	timer = 0.
 	duration = 1.26 if score[0] + score[1] == 0 else rng.randf_range(.76, 1.47)
 	awarded = false
+	answers = [-1, -1]
+	first = -1.
+	winners = 0
 	for a in actors:
 		a.gesture.attack(0.)
 		a.gesture.guard = 0.
@@ -149,7 +160,7 @@ func _signal():
 	phase = Phase.SIGNAL
 	timer = 0.
 	duration = WINDOW[world.route.level]
-	var turn: int = score[0] + score[1]
+	var turn := rounds
 	# Teach both signs before mixing them. Advanced players also have
 	# to watch for repeats instead of memorising a fixed sequence.
 	var previous := cue
@@ -163,21 +174,54 @@ func _signal():
 
 
 func answer(move: int):
-	if phase != Phase.SIGNAL:
+	if phase != Phase.SIGNAL or local:
 		return
+	_resolve(1 if move == cue else 2)
+
+
+func vote(side: int, move: int):
+	if not local or phase != Phase.SIGNAL or side not in [0, 1] or move not in [ATTACK, GUARD]:
+		return
+	if answers[side] != -1:
+		return
+	answers[side] = move
+	if cue == move:
+		if first < 0.:
+			first = timer
+		if timer - first <= TOGETHER:
+			winners |= 1 << side
+	if -1 not in answers:
+		_resolve(winners)
+
+
+func _resolve(mask: int):
 	phase = Phase.EXCHANGE
-	success = move == cue
+	winners = mask
+	success = (mask & 1) != 0
 	timer = 0.
 	duration = 1.58
-	var source: int = 0 if success and cue == ATTACK else 1
+	if local and mask == 0:
+		app.audio.note(1, -15)
+		return
+	var source: int = 0 if success == (cue == ATTACK) else 1
+	if not local:
+		source = 0 if success and cue == ATTACK else 1
 	var kind: int = actors[source].kind
 	app.audio.effect("call" if kind == Kind.BONCUK else "swoosh", kind)
 	_exchange()
 
 
 func _exchange():
-	var block := success and cue == GUARD
-	var source: int = 0 if success and not block else 1
+	if winners == 0:
+		return
+	var block := (success or local) and cue == GUARD
+	var source: int = 0 if success != block else 1
+	if winners == 3:
+		for a in actors:
+			a.gesture.attack(timer if not block else 0.)
+			a.gesture.guard = sin(clampf(timer / .87, 0., 1.) * PI) if block else 0.
+		_award(actors[0].torso.global_position.lerp(actors[1].torso.global_position, .5))
+		return
 	var target := 1 - source
 	var a = actors[source]
 	var b = actors[target]
@@ -190,26 +234,38 @@ func _exchange():
 	shield.visible = block and timer > .14 and timer < .91
 	if shield.visible:
 		shield.position = finish
-		shield.rotation.y = .647
+		shield.rotation.y = -.647 * sign_x
 	wave.visible = timer > .177 and timer < .664 and not calm
 	if wave.visible:
 		var ratio := smoothstep(.177, .664, timer)
 		wave.position = a.head.global_position.lerp(finish, ratio)
 		wave.rotation = Vector3(0, sign_x * .846, ratio * 1.6)
 		wave.scale = Vector3.ONE * (.611 + ratio * .891)
+	_award(finish)
+
+
+func _award(finish: Vector3):
+	var calm: bool = app.profile.reduced_motion
 	if not awarded and timer >= .664:
 		awarded = true
-		var who := 0 if success else 1
-		score[who] += 1
-		app.audio.note(4 + score[who] if success else 2, -9)
+		# A shared star is one round. Otherwise simultaneous players
+		# on Minik would see only the first of the two signs.
+		rounds += 1
+		for who in 2:
+			if winners & (1 << who):
+				score[who] += 1
+				if not calm:
+					actors[who].celebrate()
+		app.audio.note(4 + score[0 if success else 1] if success or local else 2, -9)
 		if not calm:
-			actors[who].celebrate()
 			world._burst(finish, 13)
 	star.visible = awarded and not calm
 	if star.visible:
 		var recipient = actors[0 if success else 1]
 		var u := smoothstep(.669, 1.398, timer)
 		var above: Vector3 = recipient.torso.global_position + Vector3(0, 1.84, .67)
+		if winners == 3:
+			above = finish + Vector3.UP * 2.
 		star.position = finish.lerp(above, u) + Vector3.UP * sin(u * PI) * 1.35
 		star.rotation.y = .71 * sin(u * TAU)
 		star.scale = Vector3.ONE * (.724 + .371 * sin(u * PI))
@@ -246,7 +302,10 @@ func _process(dt: float):
 			if timer >= duration:
 				_signal()
 		Phase.SIGNAL:
-			if timer >= duration:
+			if local:
+				if (first >= 0. and timer - first > TOGETHER) or (first < 0. and timer >= duration):
+					_resolve(winners)
+			elif timer >= duration:
 				answer(-1)
 		Phase.EXCHANGE:
 			_exchange()
@@ -256,7 +315,10 @@ func _process(dt: float):
 					star.hide()
 					for a in actors:
 						a.celebrate()
-					app.audio.say("win_duel" if score[0] == GOAL else "again_duel")
+					if local:
+						app.audio.say("pair_end")
+					else:
+						app.audio.say("win_duel" if score[0] == GOAL else "again_duel")
 				else:
 					_prepare()
 	_position(dt)

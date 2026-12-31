@@ -3,6 +3,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 uniform vec3 water;
 uniform vec3 fog;
 uniform float flow = 1.;
+uniform float clarity = 1.;
 varying vec2 p;
 varying vec3 vertical;
 void vertex(){
@@ -30,7 +31,7 @@ void fragment(){
     float shine = pow(max(0.,(a*.51+b*.49)+wave*.142),8.);
     vec3 col = mix(water*.73, fog*vec3(.751,.91,1.),clamp(reflection*.65+b*.21+.105*wave-.189*deep,0.,1.));
     col += vec3(1.,.937,.817)*shine*(1.-smoothstep(12.,42.,distance_m));
-    float fade = smoothstep(23.,129.,distance_m);
+    float fade = smoothstep(23.*clarity,129.*clarity,distance_m);
     EMISSION = mix(col*.672,fog,fade);
     ALBEDO = col*(1.-fade);
 }

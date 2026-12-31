@@ -47,6 +47,8 @@ var motion := 0.0
 var grazing := false
 var watch := 0.0
 var attention := 0.0
+var reply_time := 0.
+var reply_yaw := 0.
 var exertion := 0.0
 var skill_time := 0.0
 var ground_normal := Vector3.UP
@@ -740,6 +742,12 @@ func celebrate():
 	mood = 1.0
 
 
+func call_towards(target: Vector3):
+	var d := target - global_position
+	reply_yaw = clampf(angle_difference(rotation.y, atan2(d.x, d.z)), -.84, .84)
+	reply_time = 1.14
+
+
 func step_length() -> float:
 	# The stride lengthens as the animal picks up speed. A sprint should
 	# extend the stride rather than cycle the legs several times faster.
@@ -815,6 +823,12 @@ func _pose(dt: float):
 		end_tail.rotation.y = sin(wave - 1.12) * amplitude * 1.06
 		end_tail.rotation.x = cos(t * 2.155 - 1.04) * 0.064
 	gesture.pose(self, browse)
+	if reply_time > 0.:
+		reply_time = maxf(0., reply_time - dt)
+		var weight := smoothstep(0., .38, reply_time) * (1. - smoothstep(.85, 1.14, reply_time))
+		head.rotation.y = lerp_angle(head.rotation.y, reply_yaw, weight)
+		head.rotation.x -= weight * (.228 + browse * .34)
+		jaw.rotation.x += weight * (.229 + .074 * sin(clock * 18.))
 	match mode:
 		Book.Habitat.LAND:
 			for leg in legs:

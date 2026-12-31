@@ -128,7 +128,11 @@ func motion(world, dt: float):
 		tilt = 1. - smoothstep(10., 34., world.at.distance_to(world.goal_at(world.hint)))
 	shoulder = move_toward(shoulder, amount, dt * 1.29)
 	overlook = move_toward(overlook, tilt, dt * 1.376)
-	if looking and delta.length() > (3. if wildlife else 6.):
+	# The marks that lead home are closer together than regular landmarks.
+	var turning_distance := 3. if wildlife else 6.
+	if world.kit and world.kit.trip.mode == "return":
+		turning_distance = 1.
+	if looking and delta.length() > turning_distance:
 		var azimuth := -PI * .5 - delta.angle() + .904 * shoulder
 		world.route.yaw = wrapf(rotate_toward(route.yaw, azimuth, dt * 1.31), -PI, PI)
 

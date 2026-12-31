@@ -140,6 +140,8 @@ func _ready_to_hit(world, t: Target) -> bool:
 
 
 func strike(world, target: Target = null) -> bool:
+	if not visible:
+		return false
 	if time >= 0. or world.care.sleeping() or world.app.page != "play":
 		return false
 	world.care.finish(world)

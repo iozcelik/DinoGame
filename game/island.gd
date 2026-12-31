@@ -202,6 +202,15 @@ func _light():
 	skin.set_shader_parameter("shade_tint", daylight.lerp(Vector3.ONE, .27))
 
 
+func reset_colors():
+	# Menu models use the same cached materials as residents of the island.
+	var skin = preload("res://game/skin.gd").skin_material()
+	for shader in [skin, Clay.material()]:
+		shader.set_shader_parameter("haze_start", 25.)
+		shader.set_shader_parameter("haze_end", 65.)
+	skin.set_shader_parameter("shade_tint", Vector3.ONE)
+
+
 func visibility_from(eye: Vector3, focus: Vector3):
 	observer = focus
 	var d := eye.distance_to(focus)

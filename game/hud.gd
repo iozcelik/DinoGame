@@ -58,6 +58,8 @@ var patience: Panel
 var calm_bar: Panel
 var caption := ""
 var field := preload("res://game/field_controls.gd").new()
+var map_button: Button
+var dance_button: Button
 const INSTRUCTIONS := {
 	"stepup": "Oka dokun ve yukarı uzan",
 	"soar": "Yükselmek için oka basılı tut",
@@ -82,6 +84,8 @@ func display(controller):
 	circle("sound" if app.profile.sound else "mute", Vector2(size.x - 71, 67), app.toggle_audio, GLASS, 76, PAPER)
 	var width := 474.0 if route.count > 0 else 370.0
 	banner = button(Vector2(137 + width / 2, 67), Vector2(width, 74), _prompt, GLASS)
+	if route.step == "roam":
+		banner.name = "Backpack"
 	var tint: Color = Book.GEMS[route.zone] if task[1] == "gem" else HONEY
 	if task[1] == "flower":
 		tint = PINK
@@ -105,8 +109,8 @@ func display(controller):
 		progress()
 	else:
 		if route.zone == Book.Island.FESTIVAL:
-			pill("Dans et", "music", Vector2(size.x / 2, 149), Vector2(224, 71), app.dance, HONEY, 28)
-	var map_button := button(Vector2(size.x - 308, 67), Vector2(147, 74), app.open_survey, GLASS)
+			dance_button = pill("Dans et", "music", Vector2(size.x / 2, 149), Vector2(224, 71), app.dance, HONEY, 28)
+	map_button = button(Vector2(size.x - 308, 67), Vector2(147, 74), app.open_survey, GLASS)
 	map_button.name = "FieldMap"
 	glyph("map", Vector2(35, 37), 43, HONEY, map_button)
 	map_count = label("0/22", Vector2(98, 37), 25, PAPER, 0, map_button)
@@ -399,11 +403,14 @@ func _instruction():
 		elif game.route.phase == 0 and timer > 7.0 and timer < 11.0 and absf(game.route.yaw) < 0.01:
 			text = "Etrafa bakmak için ekranı kaydır"
 	var status: String = game.care.cue(game.actor.kind)
+	if game.kit and status.is_empty():
+		status = game.kit.trip.cue()
 	if not status.is_empty():
 		text = status
 	elif (
 		text.is_empty()
 		and game.route.step == "roam"
+		and not (game.kit and game.kit.trip.active())
 		and game.practice.hits == 0
 		and timer > 3.1
 		and timer < 9.
@@ -459,6 +466,9 @@ func progress():
 
 
 func _prompt():
+	if game.route.step == "roam":
+		app.open_pack()
+		return
 	if not game.cue.is_empty():
 		app.audio.say(game.cue)
 	elif game.route.on_trail():
@@ -498,16 +508,24 @@ func _badges():
 	skill_button.scale = Vector2.ONE * (.926 if state.remaining > 0. else 1.)
 	var sight: int = game.journey.sighting
 	wildlife_card.visible = sight >= 0 and game.journey.notice > 0.
+	var busy: bool = game.kit != null and game.kit.trip.active()
+	map_button.visible = not busy
+	if busy:
+		wildlife_card.hide()
 	if wildlife_card.visible and sight != last_seen:
 		last_seen = sight
 		animal_name.text = Wilds.NAMES[sight]
 		animal_fact.text = Wilds.DETAILS[sight]
-	site_notice.visible = game.site_time > 0. and not wildlife_card.visible
+	site_notice.visible = game.site_time > 0. and not wildlife_card.visible and not busy
 	if site_notice.visible:
 		site_text.text = "Yeni keşif  ·  " + game.site(game.site_id)[2]
 		site_text.size = Vector2(457, 68)
 		site_text.position = Vector2(67, 2)
-	navigation.visible = game.tracking() and not site_notice.visible and not wildlife_card.visible
+	navigation.visible = game.tracking() and not site_notice.visible and not wildlife_card.visible and not busy
+	if dance_button:
+		dance_button.visible = (
+			not busy and not navigation.visible and not wildlife_card.visible and not site_notice.visible
+		)
 	if navigation.visible:
 		var where: String = game.site(game.tracked)[2] if game.tracked >= 0 else "Başlangıç"
 		destination.text = "%s  ·  %d m" % [where, roundi(game.at.distance_to(game.tracking_point))]

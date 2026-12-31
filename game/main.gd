@@ -9,6 +9,8 @@ const Nap = preload("res://game/nap.gd")
 const Duel = preload("res://game/duel.gd")
 const DuelHUD = preload("res://game/duel_hud.gd")
 const FieldMap = preload("res://game/field_map.gd")
+const Safari = preload("res://game/safari.gd")
+const Excavation = preload("res://game/excavation.gd")
 const Activity = preload("res://game/activity.gd")
 const Expedition = preload("res://game/expedition.gd")
 var profile = Profile.new()
@@ -24,6 +26,7 @@ var selection := Book.Friend.BONCUK
 var level_from := "home"
 var greeted := false
 var departure_id := 0
+var bag_intro := false
 
 
 func _ready():
@@ -51,6 +54,7 @@ func _unhandled_key_input(event):
 
 
 func _redraw():
+	var dig_state = screen if screen is Excavation and page == "dig" else null
 	if OS.has_feature("mobile"):
 		# Keep controls and lettering at the native tablet resolution. Cap
 		# just the 3D buffer on screens above two megapixels.
@@ -59,9 +63,17 @@ func _redraw():
 	if is_instance_valid(screen):
 		if screen is HUD and is_instance_valid(world):
 			screen.reset()
+		if screen is Safari:
+			screen.restore()
 		screen.hide()
 		screen.queue_free()
 	match page:
+		"pack", "weather", "nursery", "start_trip", "museum":
+			screen = preload("res://game/backpack.gd").new()
+		"album", "portrait", "photo":
+			screen = Safari.new()
+		"dig":
+			screen = Excavation.new()
 		"duel":
 			screen = DuelHUD.new()
 		"nap":
@@ -77,6 +89,8 @@ func _redraw():
 	layer.add_child(screen)
 	if screen is Menus:
 		screen.display(self, page, tab)
+	elif screen is Excavation:
+		screen.display(self, dig_state)
 	else:
 		screen.display(self)
 
@@ -90,8 +104,11 @@ func go(key: String, option := -1):
 		level_from = page
 	if key == "journal" and page != "journal":
 		journal_from = page
+	if is_instance_valid(world) and world.kit:
+		world.kit.sky.listen(false)
 	if is_instance_valid(world) and key in ["home", "map", "choose"]:
 		match_game = null
+		world.ground.reset_colors()
 		world.queue_free()
 		world = null
 		audio.stage = -1
@@ -103,6 +120,8 @@ func go(key: String, option := -1):
 	var changed := key != page
 	page = key
 	tab = option
+	if page == "play":
+		world.prepare_kit()
 	audio.stop_voice()
 	audio.note(1, -15)
 	_redraw()
@@ -114,6 +133,12 @@ func go(key: String, option := -1):
 
 func back():
 	match page:
+		"pack":
+			go("play")
+		"portrait":
+			go("album")
+		"album", "photo", "dig", "museum", "nursery", "weather", "start_trip":
+			go("pack")
 		"nap":
 			wake_up()
 		"home":
@@ -213,6 +238,9 @@ func visit(island: int):
 
 func open_survey():
 	if page == "play":
+		if world.kit and world.kit.trip.active():
+			open_pack()
+			return
 		world.rest()
 		go("survey")
 		audio.say("local_map", .12)
@@ -249,17 +277,18 @@ func depart(island: int, activity: String):
 			challenge()
 
 
-func challenge(guest := -1):
+func challenge(guest := -1, local := false):
 	if page != "play" or is_instance_valid(match_game):
 		return
 	world.stop_moving()
 	world.practice.reset(world)
 	world.care.finish(world)
 	match_game = Duel.new()
+	match_game.local = local
 	world.add_child(match_game)
 	match_game.setup(self, guest)
 	go("duel")
-	audio.say("duel", .14)
+	audio.say("pair" if local else "duel", .14)
 
 
 func leave_duel():
@@ -295,6 +324,10 @@ func start(island: int, free_play := false, outing := false):
 func task(reunited := false):
 	var id: String = world.route.step
 	go("puzzle" if id in world.Route.PUZZLES else "play")
+	if id == "roam" and not bag_intro:
+		bag_intro = true
+		audio.say("bag_first", .38)
+		return
 	if reunited:
 		audio.say("reunion", .12, "meet" if world.observing() else world.route.task_voice())
 	elif world.route.on_trail():
@@ -316,6 +349,25 @@ func task(reunited := false):
 func pause():
 	world.rest()
 	go("pause")
+
+
+func open_pack():
+	if page != "play" or not world.kit:
+		return
+	world.rest()
+	world.practice.reset(world)
+	world.care.finish(world)
+	world._camera(true)
+	go("pack")
+	audio.say("bag", .13)
+
+
+func start_trip(mode: String):
+	if page not in ["start_trip", "nursery", "pack", "weather"]:
+		return
+	go("play")
+	world.kit.trip.start(mode)
+	world._camera(true)
 
 
 func resume():

@@ -115,8 +115,47 @@ def play_effects():
         export(key, sound)
 
 
+def expedition_effects():
+    """Original creature replies, short interaction sounds and looping weather."""
+    global RNG
+    RNG = np.random.default_rng(601108)
+    # Air, throat resonance and a falling pitch. These are imaginative calls,
+    # not reconstructions of the sounds prehistoric animals actually made.
+    for i, (pitch, span, wobble) in enumerate([
+            (129., .8, 3.), (512., .5, 9.), (362., .54, 5.),
+            (154., .7, 4.), (194., .69, 8.), (237., .64, 3.),
+            (177., .72, 5.), (273., .7, 6.), (319., .45, 4.)]):
+        t = seconds(span)
+        u = t / span
+        note = (1.15 - .39*u + .085*np.sin(u*8.5) + .031*np.sin(t*2*np.pi*wobble))
+        phase = np.cumsum(note)*pitch*2*np.pi/RATE
+        breath = band(t, pitch*.64, pitch*2.78)
+        throat = np.sin(phase) + .42*np.sin(phase*2.) + .16*np.sin(phase*3.)
+        if i in (1, 4, 8):
+            throat *= .68 + .32*np.cos(4*np.pi*u)
+        export(f"reply{i}", (throat + .22*breath) * np.sin(np.pi*u)**1.3)
+    t = seconds(.27)
+    export("camera", band(t, 301, 3136) * (
+        np.exp(-t*58) + .56*np.exp(-np.abs(t-.101)*63)))
+    export("sweep", (band(t, 700, 4020) + .7*band(t, 118, 672)) * np.sin(t*np.pi/.27)**2)
+    t = seconds(9.)
+    rain = .42*band(t, 322, 1420) + .63*band(t, 1233, 6114)
+    stream = band(t, 78, 524) * (.87+.178*np.sin(t*2.14)) + .28*band(t, 544, 1928)
+    for i in range(284):
+        p = int(RNG.uniform(.09, 8.89)*RATE)
+        x = seconds(.063)
+        rain[p:p+len(x)] += sweep(x, RNG.uniform(600., 3033.), 1281.)*np.exp(-x*138)*2.
+        if i % 5 == 0:
+            stream[p:p+len(x)] += sweep(x, RNG.uniform(490., 1345.), 2533.)*np.exp(-x*55)*1.21
+    for name, samples in [("rain", rain), ("stream", stream)]:
+        fade = np.linspace(0, np.pi / 2, RATE)
+        samples[:RATE] = samples[-RATE:]*np.cos(fade) + samples[:RATE]*np.sin(fade)
+        export(name, samples[:-RATE])
+
+
 if __name__ == "__main__":
     short_effects()
     habitats()
     sniff()
     play_effects()
+    expedition_effects()
