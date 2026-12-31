@@ -92,17 +92,26 @@ func triangle(a: Vector3, b: Vector3, c: Vector3, color: Color, up := Vector3.UP
 	indices.append_array([base, base + 1, base + 2])
 
 
+# On Android with ARM translation the RGBA8 vertex packer can repeat the
+# first two channels (R,G,R,G). Keep all four components, including the
+# terrain shadow and the strength of the scales on the animals.
+static func tinted_mesh(data: Array, tints: PackedColorArray) -> ArrayMesh:
+	var result := ArrayMesh.new()
+	var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	data[Mesh.ARRAY_CUSTOM0] = tints.to_byte_array().to_float32_array()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], {}, flags)
+	return result
+
+
 func mesh() -> ArrayMesh:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = vertices
 	data[Mesh.ARRAY_NORMAL] = normals
-	data[Mesh.ARRAY_COLOR] = colors
 	if not uv.is_empty():
 		data[Mesh.ARRAY_TEX_UV] = uv
 	data[Mesh.ARRAY_INDEX] = indices
-	var result := ArrayMesh.new()
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	var result := tinted_mesh(data, colors)
 	result.surface_set_material(0, material())
 	return result
 

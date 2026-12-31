@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Clay = preload("res://game/clay.gd")
 const Wilds = preload("res://game/wilds.gd")
 const Atlas = preload("res://game/atlas.gd")
 const Zone = preload("res://game/catalog.gd").Island
@@ -111,11 +112,8 @@ func prepare(id: int):
 			data.resize(Mesh.ARRAY_MAX)
 			data[Mesh.ARRAY_VERTEX] = xyz
 			data[Mesh.ARRAY_NORMAL] = slopes
-			data[Mesh.ARRAY_COLOR] = tints
 			data[Mesh.ARRAY_INDEX] = indices
-			var mesh := ArrayMesh.new()
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
-			tiles.append(mesh)
+			tiles.append(Clay.tinted_mesh(data, tints))
 	# Bound the cache on tablets when moving through all five islands.
 	if surveys.size() >= 2:
 		surveys.erase(surveys.keys()[0])

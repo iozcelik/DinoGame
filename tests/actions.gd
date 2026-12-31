@@ -68,11 +68,14 @@ func _run():
 
 
 func _jaws():
+	_vertex_colors()
 	for id in Wilds.NAMES.size():
 		var a := Friend.new(id)
 		var b := Friend.new(id)
 		var idle := a.jaw.rotation.x
 		var eyes := a.eyes.position
+		check(_faces_out(a.head.get_child(1).mesh), "palate and head winding %d" % id)
+		check(_faces_out(a.jaw.get_child(0).mesh), "chin and tongue winding %d" % id)
 		a.gesture.attack(.279)
 		a._pose(0.)
 		check(a.jaw.get_parent() == a.head and a.eyes.get_parent() == a.head, "jaw pivot separate from eyes")
@@ -82,8 +85,43 @@ func _jaws():
 		a.gesture.attack(.79)
 		a._pose(0.)
 		check(is_equal_approx(a.jaw.rotation.x, idle), "return to breathing pose")
+		a.gesture.sleep = 1.
+		a._pose(0.)
+		check(a.jaw.rotation.x > 0. and a.jaw.rotation.x < idle, "small breathing gap during sleep %d" % id)
 		a.free()
 		b.free()
+
+
+func _vertex_colors():
+	# Exercise the same path as a mouth with paler teeth and a smoother lining.
+	var model := preload("res://game/clay.gd").new()
+	var tint := Color("93765140")
+	model.triangle(Vector3.ZERO, Vector3.BACK, Vector3.RIGHT, tint)
+	var attributes := model.mesh().surface_get_arrays(0)
+	var rgba = attributes[Mesh.ARRAY_CUSTOM0]
+	check(rgba is PackedFloat32Array and rgba.size() == 12, "all four color channels for every vertex")
+	if rgba is PackedFloat32Array and rgba.size() == 12:
+		for k in range(0, rgba.size(), 4):
+			var actual := Color(rgba[k], rgba[k + 1], rgba[k + 2], rgba[k + 3])
+			check(actual.is_equal_approx(tint), "independent blue and relief channels")
+
+
+func _faces_out(mesh: ArrayMesh) -> bool:
+	# Godot uses clockwise winding. A mirrored face with the original
+	# winding has its lighting reversed by the double-sided shader.
+	var data := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+	var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	for i in range(0, indices.size(), 3):
+		var a := indices[i]
+		var b := indices[i + 1]
+		var c := indices[i + 2]
+		var cross := (points[b] - points[a]).cross(points[c] - points[a])
+		var normal := normals[a] + normals[b] + normals[c]
+		if cross.normalized().dot(normal.normalized()) > .05:
+			return false
+	return not indices.is_empty()
 
 
 func _field_time(w, steps: int):
@@ -182,7 +220,17 @@ func _meals(w, id: int):
 			game.resume()
 			await process_frame
 			check(game.page == "nap", "resume nap")
-		_field_time(w, 32 if option == Care.SLEEP else 24)
+		if option == Care.SLEEP:
+			_field_time(w, 32)
+		else:
+			var tip: float = Care.SNOUT[id].x
+			check(c.item.visible and c.item.position.z > tip, "offer the meal in front of the snout")
+			_field_time(w, 10)
+			if game.profile.reduced_motion:
+				check(c.item.position.z > tip, "reduced motion keeps the offer in front")
+			else:
+				check(c.item.position.z < tip, "food or water reaches the gap between jaws")
+			_field_time(w, 14)
 		check(is_equal_approx(c.meters[option], 1.), "meter restored %d" % option)
 		if option == Care.SLEEP:
 			check(c.rested and c.sleeping(), "nap lasts until the player wakes up")

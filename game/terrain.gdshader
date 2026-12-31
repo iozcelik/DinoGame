@@ -12,6 +12,7 @@ varying vec2 p;
 varying float incline;
 
 void vertex(){
+    COLOR = clamp(CUSTOM0, 0., 1.);
     p = VERTEX.xz;
     incline = NORMAL.y;
 }

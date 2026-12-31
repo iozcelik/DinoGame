@@ -2,23 +2,23 @@
 
 5–10 yaş için Türkçe, çevrimdışı bir 3B keşif oyunu. **T. rex** ile kokuları takip et, Pteranodon ile dağlardan süzül ya da Plesiosaurus ile mercanların arasına dal. Her adanın bulmacasını çözüp kristalini kazan. İlk dört kristal Dino Festivali’ni açar.
 
-## Android için Dino Keşif 0.5.0
+## Android için Dino Keşif 0.5.1
 
-**[Dino50.apk dosyasını indir · ARM64 · 38,0 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/c5ac69e91908c6c287f63e2edc1d2b419613f2f0/Dino50.apk)**
+**[Dino51.apk dosyasını indir · ARM64 · 38,0 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/f3dd52218792a2404285ecfb0128e6873871423d/Dino51.apk)**
 
-[28 saniyelik oyun kaydını izle · 7 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/duello.mp4) · [Sürüm notları](https://github.com/iozcelik/DinoGame/releases/tag/v0.5.0-test)
+[T. rex’in yeni çenesini izle · 10 saniye](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/cene.mp4) · [Yıldız Düellosu ve gezi · 28 saniye](https://raw.githubusercontent.com/iozcelik/DinoGame/55d353fb70f47598384551a72c7d1d29ddc36898/docs/oyun/duello.mp4) · [Sürüm notları](https://github.com/iozcelik/DinoGame/releases/tag/v0.5.1-test)
 
-1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve indirmenin bitmesini bekle. Oyun tek bir APK dosyasıdır.
-2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino50.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
+1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve indirmenin bitmesini bekle. Tek dosya yeterli. Eski `Dino50.apk` ile yeni `Dino51.apk` aynı boyutta. Dosya adındaki **51** sayısına bak.
+2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino51.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
 3. **Dino Keşif** için **Yükle** veya önceki sürüm kuruluysa **Güncelle** seçeneğine dokun. Kurulum tamamlanınca **Aç** düğmesini seç.
 
-**Oyunu silmeden güncelle.** Uygulamayı kaldırırsan cihazdaki kayıtların silinebilir. 0.5.0, önceki 0.4.5, 0.4.4 ve 0.4.3 sürümleriyle aynı uygulama kimliğini, imza anahtarını ve kayıt biçimini kullanır.
+**Oyunu silmeden güncelle.** Uygulamayı kaldırırsan cihazdaki kayıtların silinebilir. 0.5.1, önceki 0.5.0, 0.4.5, 0.4.4 ve 0.4.3 sürümleriyle aynı uygulama kimliğini, imza anahtarını ve kayıt biçimini kullanır.
 
 0.3.0 kaydında adanın ilk görevini geçtiysen **Devam et** seni kaldığın aşamaya götürür. Yeni rotayı görmek için adayı bitirip **Tekrar oyna** seçeneğine dokun. İlk sürüm [Dino Dünyası 0.1.0](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test) ayrı bir uygulamadır ve kayıtları o uygulamada kalır.
 
-**Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino50.apk` tam olarak **38.032.813 bayt** (36,3 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
+**Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino51.apk` tam olarak **38.032.813 bayt** (36,3 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
 
-Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Android 16 emülatöründe ADB ile 0.4.5’ten 0.5.0’a güncelleme tamamlandı. İlk kurulum tarihi ve uygulamanın veri klasörleri korundu. Cihazdan geri alınan APK, GitHub’dan indirilen dosyayla birebir eşleşti. Fiziksel Galaxy Tab A9+ üzerinde 0.5.0 kurulumu henüz doğrulanmadı.
+Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Android 16 emülatöründe 0.4.5’ten 0.5.0’a ADB ile, ardından 0.5.0’dan 0.5.1’e dosya yöneticisinden [güncelleme yapıldı](docs/oyun/android-kurulum-051.png). İlk kurulum tarihi ve uygulamanın veri klasörleri korundu. Cihazdan geri alınan APK, GitHub’dan indirilen dosyayla birebir eşleşti. Fiziksel Galaxy Tab A9+ üzerinde 0.5.1 kurulumu henüz doğrulanmadı.
 
 32 bit ARM cihazlar için [önceki 0.4.3 sürümü](https://github.com/iozcelik/DinoGame/releases/tag/v0.4.3-test) kullanılabilir. [Dino Kontrol](tools/android-check/README.md) yalnızca eski `Dino43.apk` dosyasını karşılaştıran isteğe bağlı bir araçtır. Oyun için gerekli değildir.
 
@@ -45,11 +45,28 @@ Yakındaki bir hayvana dokunursan bilgi kartı açılır. Aynı ortamda yaşıyo
 - **Koş** ile T. rex ve Triceratops koşar. Sol çubukla yön ver. **Yürü** ile yavaşla. Brachiosaurus **Hızlan** ile adımlarını sıklaştırır.
 - **Zıpla** ile T. rex havalanır. İri otçullar **Aş** ile engelin üstünden adım atar. Pteranodon **Yüksel**, deniz sürüngenleri **Dal** düğmesini kullanır.
 
-Dokuz türün de alt çenesi hareket eder. T. rex nefes alırken ağzı hafif aralık kalır. Yemek yerken çiğner, su içerken başını eğer ve kükrerken çenesini genişçe açar.
+### T. rex’in çenesine yakından bak
+
+[Nefes alma, kükreme, yemek ve su içme hareketlerini izle · 10 saniye · 3,2 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/cene.mp4)
+
+Dokuz türün de alt çenesi başın arkasına yakın bir eklemden döner. Dinlenirken ve uyurken ağız hafif aralık kalır. T. rex kükrerken alt çenesini genişçe açar. Çene yukarı kalktığında kısa alt dişler üst diş sırasının hemen iç tarafına yerleşir. Triceratops’un kıvrık üst gagası yerinde kalır, alt gagası çeneyle birlikte hareket eder.
+
+**Yemek** ve **Su** düğmelerini dene. Yiyecek ve su damlası dinozorun ağzına doğru ilerler. **Daha az hareket** açıksa yiyecek ve su ağız önünde kalır.
 
 | T. rex nefes alırken | T. rex kükrerken |
 | --- | --- |
 | ![T. rex’in hafif aralık çenesi](docs/oyun/nefes.jpg) | ![Kükreme sırasında açılan alt çene](docs/oyun/kukreme.jpg) |
+
+<details>
+<summary>Android 16’da güncelleme öncesi ve sonrası T. rex’i karşılaştır</summary>
+
+İki görüntü de aynı Android 16 emülatöründe alındı. Yeni çenenin ve dişlerin yanında, deriyi mor gösteren renk kaymasının da düzeldiğini görebilirsin.
+
+| 0.4.5 | 0.5.1 |
+| --- | --- |
+| ![Eski sürümde T. rex’in kapalı ağız çizgisi](docs/oyun/android-trex-045.png) | ![Yeni sürümde T. rex’in hareketli çenesi ve görünen dişleri](docs/oyun/android-trex-051.png) |
+
+</details>
 
 ## Sürülerin izinde
 
@@ -165,14 +182,14 @@ Bash ve `godot` komutu olan bir ortamda testleri çalıştırabilirsin.
 | Test | Kapsam |
 | --- | --- |
 | `tests/interaction.gd` | Tür seçimi, çoklu dokunma, harita, bulmacalar, sahnede yürüyen yavru ve yetişkin, bacak hareketleri ve duraklatma |
-| `tests/actions.gd` | Dokuz türün çene hareketleri, beslenme, uyku, koşu, zıplama, hedefler, davetler ve altı oynanabilir türle 36 düello turu |
+| `tests/actions.gd` | Dokuz türün çene ve ağız yüzeyleri, renk kanalları, beslenme, uyku, koşu, zıplama, hedefler, davetler ve altı oynanabilir türle 36 düello turu |
 | `tests/exploration.gd` | Eski kayıtlar, haritalar, tüm sürülerin yakından gözlenmesi, engellerden uzak yürüyüş yolları, yol arkadaşları ve üç yaşam alanı |
 | `tests/trials.gd` | Altı türün beş adada üç zorlukta oynanan özel görevleri |
 | `tests/playthrough.gd` | Altı tür, beş ada ve üç zorlukta dokunarak ilerleme, gezi süresi, bulmacalar ve kayıtlar |
 
 `tests/playthrough.gd` menülerde ve bulmacalarda geçen süreyi dışarıda bırakır. Hareket ve kısa gözlem anları oyun içinde ölçülür. 1920×1200 çözünürlükte, `DINO_SEED=528921` ile her zorlukta 30 rotanın ortalaması Minik’te 4 dakika 46 saniye, Kaşif’te 4 dakika 56 saniye, Usta’da 5 dakika 11 saniye oldu. Bunlar otomatik test sonuçlarıdır. Çocuklar kendi hızlarında oynayabilir.
 
-Yeni kontrollerin testi 832×520, 1024×768, 1280×720, 1920×1200 ve 2400×1080 ekran ölçülerinde çalıştırıldı. Her ölçüde 708 kontrol tamamlandı. İsteğe bağlı `godot --headless --script tests/navigation.gd` testi her tür ve ada için başlangıçtan ve daha önce keşfedilmiş her noktadan haritadaki diğer noktalara gitmeyi dener. 14.520 rotanın tamamı bu testi geçti.
+Yeni kontrollerin testi 832×520, 1024×768, 1280×720, 1920×1200 ve 2400×1080 ekran ölçülerinde çalıştırıldı. Her ölçüde 763 kontrol tamamlandı. İsteğe bağlı `godot --headless --script tests/navigation.gd` testi her tür ve ada için başlangıçtan ve daha önce keşfedilmiş her noktadan haritadaki diğer noktalara gitmeyi dener. 14.520 rotanın tamamı bu testi geçti.
 
 Grafik ekranı olan bir bilgisayarda oyun görüntüleri için aşağıdaki komutları kullanabilirsin.
 
@@ -182,14 +199,19 @@ SHOTS="$PWD/build/suru" DINO_JPEG=1 godot --resolution 1440x900 --fixed-fps 36 -
 SHOTS="$PWD/build/bulmaca" godot --resolution 1280x800 --script tests/screens.gd
 ```
 
-Yıldız Düellosu videosu oyunun masaüstü sürümünde, Godot’un film kipiyle kaydedildi. Geçici bir profille aynı sahneleri çekmek ve telefon için sıkıştırmak istersen Godot ve FFmpeg kullanabilirsin.
+T. rex’in yakın planı ve Yıldız Düellosu videosu oyunun masaüstü sürümünde, Godot’un film kipiyle kaydedildi. Yakın planda kamera başı izler ve düğmeler gizlenir. Geçici bir profille aynı sahneleri çekmek ve telefon için sıkıştırmak istersen Godot ve FFmpeg kullanabilirsin.
 
 ```bash
 mkdir -p build
+godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/cene.avi --script tests/jaw_clip.gd
 godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/duello.avi --script tests/field_clip.gd
-ffmpeg -i build/duello.avi -map 0:v -map 0:a -c:v libx264 -preset slow -crf 21 -maxrate 1820k -bufsize 2900k -g 48 \
-  -vf "scale=1024:-2:flags=lanczos:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p" \
-  -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 112k -ar 48000 -movflags +faststart build/duello.mp4
+for ad in cene duello; do
+  ses=0dB
+  if [ "$ad" = cene ]; then ses=10dB; fi
+  ffmpeg -i "build/$ad.avi" -map 0:v -map 0:a -c:v libx264 -preset slow -crf 20 -maxrate 2320k -bufsize 3600k -g 48 \
+    -vf "scale=1024:-2:flags=lanczos:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p" \
+    -color_primaries bt709 -color_trc bt709 -colorspace bt709 -af "volume=$ses" -c:a aac -b:a 112k -ar 48000 -movflags +faststart "build/$ad.mp4"
+done
 ```
 
 Keşif videosundaki dört sahneyi kaydetmek için Godot ve FFmpeg kullanabilirsin. Her sahne geçici bir kayıttan başlar. Hareketleri oyunun kendi denetimleri ve animasyonları üretir.
@@ -234,10 +256,11 @@ WebGL 2 ve güvenli tarayıcı ortamı gerekir. Bazı Android dosya görüntüle
 
 - `game/friend.gd`, `game/rex.gd` ve `game/skin.gd` hayvanların geometrisini ve hareketlerini üretir. `game/instinct.gd` ile `game/trial.gd` tür yeteneklerini ve rozet görevlerini yönetir.
 - `game/mandible.gd` alt çeneyi ve ağız içini oluşturur. `game/gesture.gd` beslenme, dinlenme ve türlere özgü hareketleri canlandırır.
+- `game/clay.gd` ve `game/relief.gd` dört renk kanalını `CUSTOM0` üzerinden aktarır. Android 16 emülatöründe ARM64 çevirisiyle standart 8 bit renk paketlemesi sırasında kırmızı ile yeşil, mavi ile alfa kanallarına da kopyalanıyordu. Yeni aktarımda sekiz renk örneği masaüstündeki sonuçla eşleşti.
 - `game/field_controls.gd`, `game/care.gd`, `game/nap.gd` ve `game/target_practice.gd` gezideki molaları ve hedefleri yönetir. `game/duel.gd` ve `game/duel_hud.gd` karşılaşmaları yürütür.
 - `game/atlas.gd`, `game/relief.gd`, `game/vegetation.gd` ve `game/sites.gd` adaları oluşturur. `game/trails.gd` ile `game/field_map.gd` rotaları ve keşif noktalarını yönetir.
 - `game/wilds.gd` rotaları planlar. `game/reserve.gd`, `game/visitors.gd` ve `game/rig.gd` adalardaki hayvanları ve hareketlerini oluşturur. `game/journey.gd` gözlemleri ve yavrunun yolculuğunu yönetir.
 - `game/expedition.gd`, `game/route.gd` ve `game/hud.gd` hareketi, görevleri ve dokunmatik kontrolleri yönetir. `game/profile.gd` ilerlemeyi kaydeder.
 - Sesler projeye dahildir. `tools/foley.py` ortam ve hareket seslerini yeniden üretir. Bu araç için Python 3, NumPy, SciPy ve FFmpeg gerekir. Türkçe yönergeler sentezlenmiş seslerdir. Kapak, simge ve doku görselleri bu proje için üretildi.
 - [Godot ve bileşenlerinin lisansları](art/Godot-COPYRIGHT.txt), [Nunito](art/fonts/OFL.txt) ve [Barlow Condensed](art/fonts/OFL-BarlowCondensed.txt) yazı tipi lisansları APK’ya dahildir.
-- İmzalı `build/Dino-Kesif-ARM64.apk` dosyası [android-0.5.0](https://github.com/iozcelik/DinoGame/tree/android-0.5.0) dalında `Dino50.apk` adıyla yayımlanır. SHA-256 değeri `c7dd23a2060ae0d085b87ab00cd9e3c79de82d90be8665fdd7a5b3d571dd180f`.
+- İmzalı `build/Dino-Kesif-ARM64.apk` dosyası [android-0.5.1](https://github.com/iozcelik/DinoGame/tree/android-0.5.1) dalında `Dino51.apk` adıyla yayımlanır. SHA-256 değeri `792451f6f3269fd81f809ace8f7bca98ea5c9fb9a2c5e95c2e95058134985031`.

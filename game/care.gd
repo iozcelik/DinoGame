@@ -5,9 +5,17 @@ extends RefCounted
 const Book = preload("res://game/catalog.gd")
 const Kind = Book.Friend
 const Props = preload("res://game/props.gd")
-const Gesture = preload("res://game/gesture.gd")
 enum { NONE = -1, FOOD, WATER, SLEEP }
 const FOOD_MODEL := ["fronds", "fish", "fish", "snack", "fronds", "fish"]
+# Length and height of each snout in the local frame of the head.
+const SNOUT := [
+	Vector2(.72, -.11),
+	Vector2(1.4, -.147),
+	Vector2(.675, -.12),
+	Vector2(1.028, -.175),
+	Vector2(.785, -.154),
+	Vector2(1.068, -.127)
+]
 const DIET := ["Yaprak", "Balık", "Balık", "Et", "Yaprak", "Balık"]
 
 var state := NONE
@@ -67,8 +75,11 @@ func begin(world, id: int):
 	var key: String = FOOD_MODEL[a.kind] if id == FOOD else "drink"
 	var color := Color("77abaf") if key == "fish" else Color.WHITE
 	item = Props.make(a.head, key, Vector3.ZERO, color)
+	item.hide()
 	if key == "fish":
 		item.rotation.y = PI * .5
+	elif key == "snack":
+		item.rotation.y = .74
 	world.app.audio.effect("sip" if id == WATER else "munch")
 
 
@@ -119,15 +130,18 @@ func tick(world, dt: float):
 	var weight := ease * (1. - smoothstep(1.34, 1.87, time))
 	a.gesture.chew = weight if state == FOOD else 0.
 	a.gesture.sip = weight if state == WATER else 0.
-	var bite := 1. - smoothstep(.41, 1.6, time)
-	var reach: float = Gesture.REACH[a.kind]
+	var bite := 1. if calm else 1. - smoothstep(.41, 1.6, time)
 	var amount: float = (.74 + bite * .34) / a.head.scale.x
 	if state == FOOD and FOOD_MODEL[a.kind] == "fish":
 		amount *= .79
 	item.scale = Vector3.ONE * maxf(.002, amount * (1. if calm else ease * bite))
-	item.position = Vector3(0, -.173, reach + .277 * bite)
-	if state == WATER:
-		item.position.y -= .193
+	# Follow the moving gap between the jaws as the mouth takes a bite.
+	var tip: Vector2 = SNOUT[a.kind]
+	var upper := Vector3(0., tip.y, tip.x * lerpf(.64, 1., bite))
+	var lower: Vector3 = a.jaw.transform * (upper - a.jaw.position)
+	var dip := .264 if state == WATER else .088
+	item.position = upper.lerp(lower, .5) + Vector3(0., -dip, .284) * bite
+	item.show()
 	if time >= .26:
 		meters[state] = move_toward(meters[state], 1., dt * .793)
 	if time >= 1.89:

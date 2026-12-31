@@ -15,7 +15,7 @@ const SKULL := [
 	[0.888, -0.317, -0.157, 0.221, 0.264, 0.213],
 	[0.966, -0.286, -0.17, 0.167, 0.211, 0.17],
 	[1.012, -0.232, -0.176, 0.087, 0.121, 0.11],
-	[1.029, -0.177, -0.149, 0.006, 0.003, 0.004],
+	[1.033, -0.20, -0.175, 0.026, 0.003, 0.004],
 ]
 const EYE := Vector3(0.342, 0.209, 0.163)
 
@@ -39,6 +39,7 @@ func skull(base: Color, throat: Color, back: Color, lower_jaw):
 		var z := row[0]
 		var jaw := row[1]
 		var lip := row[2]
+		var depth := lip - jaw
 		var height := row[3]
 		var w := row[4]
 		var temple := row[5]
@@ -52,11 +53,11 @@ func skull(base: Color, throat: Color, back: Color, lower_jaw):
 			. append(
 				[
 					Vector3(0, jaw, z),
-					Vector3(w * .48, jaw + .009, z),
+					Vector3(w * .48, jaw + minf(.009, depth * .068), z),
 					Vector3(w * .8, lerpf(jaw, lip, .17), z),
 					Vector3(w * .927, lerpf(jaw, lip, .52), z),
-					Vector3(w * .946, lip - .026, z),
-					Vector3(w * .922, lip - .009, z),
+					Vector3(w * .946, lip - minf(.026, depth * .31), z),
+					Vector3(w * .922, lip - minf(.009, depth * .10), z),
 					Vector3(w * .916, lip, z),
 					Vector3(w * .991, lip + .009, z),
 					Vector3(w, lip + .031, z),
@@ -96,7 +97,9 @@ func skull(base: Color, throat: Color, back: Color, lower_jaw):
 		var edge: Vector3 = rows[i][6]
 		lower_jaw.line_mouth(self, rows[i - 1][6], edge)
 		if edge.z > .183 and edge.x > .073 and i % 2 == 1:
-			lower_jaw.teeth(self, edge, .104)
+			lower_jaw.teeth(self, rows[i - 2][6], edge, .104)
+	# Anchor the front pair one full slice behind the very tip.
+	lower_jaw.tip_teeth(self, rows[-4][6])
 	for s in [-1.0, 1.0]:
 		var reflection := Vector3(s, 1, 1)
 		for part in [lower_jaw, self]:
@@ -114,11 +117,23 @@ func skull(base: Color, throat: Color, back: Color, lower_jaw):
 					elif j == rows[0].size() - 1:
 						top = bottom * Vector3(-1, 1, 1)
 					var idx: int = part.vertices.size()
-					part.vertices.append(rows[i][j] * reflection)
-					part.normals.append((top - bottom).cross(ahead - behind).normalized() * reflection)
+					var point: Vector3 = rows[i][j]
+					var normal := (top - bottom).cross(ahead - behind)
+					if i == rows.size() - 1:
+						# Join both sides of the nose along the same centre line.
+						point.x = 0.
+						normal.x = 0.
+					part.vertices.append(point * reflection)
+					part.normals.append(normal.normalized() * reflection)
 					part.colors.append(shades[i][j])
 					if j > begin and i > 0:
-						part.indices.append_array([idx - count - 1, idx - count, idx, idx - count - 1, idx, idx - 1])
+						# Reflect the winding along with the normals so the
+						# two sides catch the same light at the centre line.
+						var a := idx - count - 1
+						if s > 0.:
+							part.indices.append_array([a, idx, a + 1, a, idx - 1, idx])
+						else:
+							part.indices.append_array([a, a + 1, idx, a, idx, idx - 1])
 		# Postorbital bosses, cheek and nasal ridges follow the skull, with small
 		# keratin scales. Leave space for the lids on their own blink pivot.
 		tube(
@@ -148,11 +163,11 @@ func skull(base: Color, throat: Color, back: Color, lower_jaw):
 		)
 		tube(
 			[
-				Vector3(s * .106, .319, .338),
-				Vector3(s * .119, .279, .466),
-				Vector3(s * .112, .255, .601),
-				Vector3(s * .112, .243, .763),
-				Vector3(s * .096, .182, .911)
+				Vector3(s * .106, .268, .338),
+				Vector3(s * .119, .259, .466),
+				Vector3(s * .112, .241, .601),
+				Vector3(s * .112, .222, .763),
+				Vector3(s * .096, .158, .911)
 			],
 			[.028, .037, .031, .024, .011],
 			base,

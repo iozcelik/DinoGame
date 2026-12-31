@@ -13,6 +13,7 @@ uniform float flutter = 0.0;
 varying vec3 sun;
 
 void vertex() {
+    COLOR = clamp(CUSTOM0, 0., 1.);
     sun = mat3(VIEW_MATRIX) * normalize(vec3(-0.55, 0.85, 0.4));
     if (wind > 0.) {
         vec3 pos = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;

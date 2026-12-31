@@ -20,6 +20,7 @@ varying float value;
 varying float plant;
 
 void vertex(){
+    COLOR = clamp(CUSTOM0, 0., 1.);
     vec3 origin = MODEL_MATRIX[3].xyz;
     p = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
     sky = mat3(VIEW_MATRIX) * vec3(0.,1.,0.);

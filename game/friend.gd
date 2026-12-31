@@ -128,19 +128,7 @@ func _face():
 			profile[3] = Vector4(0.26, -0.017, 0.307, 0.289)
 			eye = Vector3(0.328, 0.060, 0.148)
 			nose = Vector3(0.226, 0.018, 0.53)
-			face.contour(
-				[
-					Vector4(0.53, -0.113, 0.229, 0.172),
-					Vector4(0.834, -0.142, 0.20, 0.164),
-					Vector4(0.796, -0.192, 0.131, 0.115),
-					Vector4(0.837, -0.296, 0.022, 0.021)
-				],
-				CLAW,
-				HORN,
-				CLAW,
-				14,
-				2
-			)
+			_beak(face, lower)
 		Kind.KANAT:
 			eye = Vector3(0.196, 0.049, 0.056)
 			eye_radius = 0.043
@@ -213,6 +201,42 @@ func _face():
 	if not detail.vertices.is_empty():
 		detail.attach(head)
 	gaze.attach(eyes)
+
+
+func _beak(upper, lower):
+	# The hooked bill curves beyond the chin. Each half moves with its own jaw.
+	upper.contour(
+		[
+			Vector4(.535, -.031, .204, .098),
+			Vector4(.647, -.028, .198, .105),
+			Vector4(.715, -.050, .170, .078),
+			Vector4(.81, -.117, .111, .064),
+			Vector4(.853, -.184, .062, .04),
+			Vector4(.869, -.25, .006, .008)
+		],
+		CLAW,
+		HORN,
+		CLAW,
+		20,
+		3,
+		.72,
+		[0., 0., 0., 0., 0., 0.]
+	)
+	lower.contour(
+		[
+			Vector4(.492, -.202, .191, .046),
+			Vector4(.626, -.199, .170, .068),
+			Vector4(.725, -.172, .119, .054),
+			Vector4(.806, -.185, .008, .009)
+		],
+		CLAW,
+		HORN,
+		CLAW,
+		18,
+		3,
+		.78,
+		[0., 0., 0., 0.]
+	)
 
 
 func _frill(face):

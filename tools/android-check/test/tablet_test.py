@@ -11,7 +11,7 @@ SCRIPT = (Path(__file__).resolve().parents[1] / "tablet.sh").read_text()
 FIXTURE = b"sample"
 
 
-def diagnose(log="", data=None, abi="arm64-v8a", name="Dino50.apk"):
+def diagnose(log="", data=None, abi="arm64-v8a", name="Dino51.apk"):
     """Exercise the Android shell code with local command stubs and fake files."""
     stubs = """
 logcat() { printf '%s\\n' "$TEST_LOG"; }
@@ -62,7 +62,7 @@ class TabletTest(unittest.TestCase):
         self.assertNotIn("private", result)
 
     def test_local_file(self):
-        for name in ("Dino50.apk", "Dino45.apk", "Dino44.apk", "Dino43.apk", "DinoKontrol.apk"):
+        for name in ("Dino51.apk", "Dino50.apk", "Dino45.apk", "Dino44.apk", "Dino43.apk", "DinoKontrol.apk"):
             with self.subTest(name=name):
                 self.assertIn("dosyayla aynı", diagnose(data=FIXTURE, name=name))
                 self.assertIn("içeriği farklı", diagnose(data=b"samplX", name=name))

@@ -6,7 +6,6 @@ const Book = preload("res://game/catalog.gd")
 const Wilds = preload("res://game/wilds.gd")
 const Kind = Book.Friend
 const GAP := [.043, .061, .113, .136, .045, .125, .034, .045, .041]
-const REACH := [.72, 1.4, .675, 1.028, .785, 1.068]
 const ATTACK := ["Yer dalgası", "Kanat rüzgârı", "Su halkası", "Kükreme", "Boynuz hamlesi", "Kuyruk dalgası"]
 
 var draw := 0.
