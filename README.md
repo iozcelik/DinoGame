@@ -16,7 +16,7 @@
 
 **Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino45.apk` tam olarak **37.758.704 bayt** (36,0 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
 
-Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Fiziksel Galaxy Tab A9+ üzerinde 0.4.5 kurulumu henüz doğrulanmadı.
+Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Android 16 emülatöründe ADB ile 0.4.4’ten 0.4.5’e güncelleme tamamlandı. Kurulan APK, indirme bağlantısındaki dosyayla birebir eşleşti. Fiziksel Galaxy Tab A9+ üzerinde 0.4.5 kurulumu henüz doğrulanmadı.
 
 32 bit ARM cihazlar için [önceki 0.4.3 sürümü](https://github.com/iozcelik/DinoGame/releases/tag/v0.4.3-test) kullanılabilir. [Dino Kontrol](tools/android-check/README.md) yalnızca eski `Dino43.apk` dosyasını karşılaştıran isteğe bağlı bir araçtır. Oyun için gerekli değildir.
 
@@ -24,7 +24,9 @@ Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** c
 
 ## Sürülerin izinde
 
-**Serbest gez** ile Yeşil Vadi’ye gir ve şelalenin önündeki patikada dur. Otlayan dinozorlar çok yaklaştığında kısa süreliğine sana bakar, ardından yürümeye devam eder. Haritada dürbünle işaretli alanlara gidersen yetişkinlerle yavruların birlikte dolaştığını görebilirsin. Yanına katılan arkadaşların da durduğunda yakınlarını keşfeder.
+**Oyna → T. rex → Ada seç → Yeşil Vadi → Serbest gez** yolunu izle. Başlangıç noktasında durup şelaleye bak. Uzun boyunlu dinozorların ve Stegosaurus’un yürüdüğünü görebilirsin. Sürüler duruyorsa **Ayarlar → Daha az hareket** seçeneğini kapat.
+
+Otlayan dinozorlar yanlarına yaklaştığında sana bakar, sonra yürümeye devam eder. Haritada dürbünle işaretli alanlarda yetişkinlerle yavrular birlikte dolaşır. Sen mola verdiğinde sana katılan arkadaşların da çevrede gezinir.
 
 [Sürülerin yürüyüşünü izle · 17 saniye · sessiz · 3,9 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/v0.4.5-test/docs/oyun/hareket.mp4)
 
