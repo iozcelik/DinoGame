@@ -2,26 +2,26 @@
 
 5–10 yaş için Türkçe, çevrimdışı bir 3B keşif oyunu. **T. rex** ile kokuları takip et, Pteranodon ile dağlardan süzül ya da Plesiosaurus ile mercanların arasına dal. Her adanın bulmacasını çözüp kristalini kazan. İlk dört kristal Dino Festivali’ni açar.
 
-## Android için Dino Keşif 0.6.1
+## Android için Dino Keşif 0.7.0
 
-**[Dino61.apk dosyasını indir · ARM64 · 41,5 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/e4cd3c6f45e1271405670c86f0b61aaf1c40e6d7/Dino61.apk)**
+**[Dino70.apk dosyasını indir · ARM64 · 52,4 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/4de83c3dd8679cb58b3e6fb6cd4071c9304ee27f/Dino70.apk)**
 
-[Keşif çantasını izle · 1 dakika](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/canta.mp4) · [10 etkinliğin rehberi](#keşif-çantası) · [Android kurulum yardımı](tools/android-check/README.md) · [Sürüm notları](https://github.com/iozcelik/DinoGame/releases/tag/v0.6.1-test)
+[Diopedia’yı izle · 65 saniye](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/diopedia.mp4) · [45 yeni dinozor ve gezi önerileri](docs/diopedia.md) · [Android kurulum yardımı](tools/android-check/README.md) · [Sürüm notları](https://github.com/iozcelik/DinoGame/releases/tag/v0.7.0-test)
 
-1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve **Dino61.apk** dosyasının inmesini bekle. Tek dosya yeterli.
-2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino61.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
+1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve **Dino70.apk** dosyasının inmesini bekle. Tek dosya yeterli.
+2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino70.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
 3. **Dino Keşif** için **Yükle** veya önceki sürüm kuruluysa **Güncelle** seçeneğine dokun. Kurulum tamamlanınca **Aç** düğmesini seç.
 
-**Oyunu silmeden güncelle.** Uygulamayı kaldırırsan cihazdaki kayıtların silinebilir. 0.6.1, önceki 0.5.1 ve 0.6.0 ile aynı uygulama kimliğini ve imza anahtarını kullanır. Eski hikâye kayıtları okunur. Çantadaki keşifler ayrı kaydedilir.
+**Oyunu silmeden güncelle.** Kaldırırsan cihazdaki kayıtlar silinebilir. 0.7.0, 0.6.1 ile aynı uygulama kimliğini ve imza anahtarını kullanır. Önceki hikâye, rozet, yuva, parkur ve albüm kayıtlarını okuyabilir.
 
 0.3.0 kaydında adanın ilk görevini geçtiysen **Devam et** seni kaldığın aşamaya götürür. Yeni rotayı görmek için adayı bitirip **Tekrar oyna** seçeneğine dokun. İlk sürüm [Dino Dünyası 0.1.0](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test) ayrı bir uygulamadır ve kayıtları o uygulamada kalır.
 
-**Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino61.apk` tam olarak **41.545.296 bayt** (39,6 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
+**Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino70.apk` tam olarak **52.375.818 bayt** (49,9 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
 
-Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Fiziksel Galaxy Tab A9+ üzerinde 0.6.1 kurulumu henüz doğrulanmadı.
+Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Fiziksel Galaxy Tab A9+ üzerinde 0.7.0 kurulumu henüz doğrulanmadı.
 
 <details>
-<summary>Android 16’da güncelleme ve albüm denemesi</summary>
+<summary>Önceki sürüm 0.6.1’in Android 16 ve albüm denemeleri</summary>
 
 GitHub’dan indirilen `Dino61.apk` iki Android 16 emülatöründe sınandı. İki emülatör de x86_64 üzerinde ARM64 çevirisi kullandı. Her iki güncellemede de uygulamanın kimliği ve veri dizinleri korundu.
 
@@ -34,13 +34,30 @@ GitHub’dan indirilen `Dino61.apk` iki Android 16 emülatöründe sınandı. İ
 
 32 bit ARM cihazlar için [önceki 0.4.3 sürümü](https://github.com/iozcelik/DinoGame/releases/tag/v0.4.3-test) kullanılabilir. [Dino Kontrol](tools/android-check/README.md) yalnızca eski `Dino43.apk` dosyasını karşılaştıran isteğe bağlı bir araçtır. Oyun için gerekli değildir.
 
+## Diopedia
+
+**Ana ekran → Diopedia** ile **50 dinozor** ve aynı çağda yaşayan **4 başka sürüngen** hakkında bilgi edinebilirsin. 45 yeni dinozorun tamamı oynanabilir. Stegosaurus, Parasaurolophus ve Archelon’u da artık seçebilirsin. Tüm kartlar Türkçe ve çevrimdışı çalışır.
+
+![Diopedia’da T. rex, Spinosaurus, Ankylosaurus, Microraptor, Amargasaurus ve Styracosaurus](docs/oyun/diopedia.png)
+
+1. Bir karta dokun. Hayvanı parmağınla çevir, özelliğini oku veya **Dinle** ile anlatımı başlat. **Sesini duy** oyundaki sesini çalar.
+2. **Boy cetveli** ile yan yana görmek istediğin iki canlıyı aynı ölçekte karşılaştır. Microraptor ile Argentinosaurus arasında kaç metre fark var?
+3. **Hangisi?** oyununda ipucunu dinleyip üç resim arasından doğru canlıyı bul. Dilediğin kadar deneyebilirsin.
+4. **Yıldız ekle** ile sevdiğin türleri işaretle. **Birlikte oyna** ile doğrudan ada seçimine geç. Gezi sırasında çantadan bir kart açarsan yakındaki ailenin yönünü bulabilirsin.
+
+| Spinosaurus | Boy cetveli |
+| --- | --- |
+| ![Spinosaurus’un yelkeni, besini, uzunluğu ve dönem bilgileri](docs/oyun/spinosaurus.png) | ![Microraptor ile Argentinosaurus’un uzunlukları](docs/oyun/boy-cetveli.png) |
+
+[Hangi dinozoru hangi adada bulabilirim?](docs/diopedia.md) · [Diopedia ve gezi videosunda](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/diopedia.mp4) 00:08’de Spinosaurus’u dinle, 00:31’de cetveli, 00:38’de **Hangisi?** oyununu dene. 00:48’de Yeşil Vadi’ye, 00:59’da Işıltılı Orman’a geçiliyor.
+
 ## Keşif çantası
 
-**Oyna → T. rex → Ada seç → Yeşil Vadi → Serbest gez** yolunu izle. Sol üstteki **Keşif çantası** düğmesine dokunup resimlerden birini seç. Örneğin **Yuvam → Başla** ile yavruya bir yuva hazırlayabilirsin. Açtığın her adada altı karakterin de çantası var.
+**Oyna → T. rex → Ada seç → Yeşil Vadi → Serbest gez** yolunu izle. Sol üstteki **Keşif çantası** düğmesine dokunup resimlerden birini seç. Örneğin **Yuvam → Başla** ile yavruya bir yuva hazırlayabilirsin. Açtığın her adada 54 canlının da çantası var.
 
-![Keşif çantasındaki on resimli etkinlik, albüm ve müze](docs/oyun/canta.jpg)
+![Keşif çantasındaki on resimli etkinlik, Diopedia, albüm ve müze](docs/oyun/canta-diopedia.png)
 
-**Tablette fotoğrafı büyütmek için** çantadan **Albüm**’ü aç ve çektiğin fotoğrafa dokun. 0.6.1’de hayvanın ve adanın adı fotoğrafın üstünde ayrı bir satırda kalır. Farklı ekran oranlarında da fotoğrafın tamamını görebilirsin.
+**Tablette fotoğrafı büyütmek için** çantadan **Albüm**’ü aç ve çektiğin fotoğrafa dokun. Hayvanın ve adanın adı fotoğrafın üstünde ayrı bir satırda kalır. Farklı ekran oranlarında da fotoğrafın tamamını görebilirsin.
 
 [Oynanış videosunda](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/canta.mp4) 00:19’da fotoğraf çekimini, 00:25’te fosil kazısını, 00:32’de yumurtadan çıkan yavruyu ve 00:47’de iki kişilik düelloyu görebilirsin.
 
@@ -49,7 +66,7 @@ GitHub’dan indirilen `Dino61.apk` iki Android 16 emülatöründe sınandı. İ
 | **Gece keşfi** | Karada ve havada ateş böceklerini, denizde parlayan denizanalarını takip et. Adaya göre ilerlemen kaydedilir. |
 | **Hava** | Gündüzü, gün batımını veya geceyi seç. Yağmurda koşmayı ve siste yol bulmayı dene. Denizde **Akıntı** kartını seç. Akıntıyla aynı yönde yüzünce hızlanırsın. |
 | **İz bırak** | **Başla** düğmesine dokun. Biraz ilerle, ardından **Geri dön** düğmesine dokun. Karada ayak izlerini, uçarken tüyleri, suda kabarcıkları takip et. En uzun dönüş mesafeni çantada görebilirsin. |
-| **Seslen** | Yakındaki hayvanların yanıtlarını dinle. Daha fazla tür için yeni sürülerin yanına git. Dokuz türe ait oyun seslerini **Albüm** içindeki hoparlörlerden yeniden dinleyebilirsin. |
+| **Seslen** | Yakındaki hayvanların yanıtlarını dinle. Daha fazla tür için yeni sürülerin yanına git. 54 türe ait oyun seslerini **Albüm** içindeki hoparlörlerden yeniden dinleyebilirsin. |
 | **Dino gözü** | Dünyayı seçtiğin hayvanın göz hizasından gör. Ekranı kaydırarak etrafa bak. Dışarıdan bakışa dönmek için aynı karta yeniden dokun. |
 | **Fotoğraf** | Oklarla hayvanı seç, parmağınla açıyı ayarla ve beyaz düğmeye dokun. Aynı türün fotoğrafını yenilemek için ikinci kez onayla. **Albüm** içindeki bir resme dokunarak büyütebilirsin. |
 | **Yuvam** | Üç malzeme topla, yumurtaya üç kez dokun. Çakıl, Benek veya Boncuk adını seç. Yemek yiyip su içtikçe ve birlikte uyudukça yavru büyür. Denizde üç kabukla kumsaldaki bir Archelon yuvasını işaretlersin. |
@@ -87,16 +104,16 @@ Yakındaki bir hayvana dokunursan bilgi kartı açılır. Aynı ortamda yaşıyo
 
 ### Beslenme, uyku ve hareket
 
-- Sol taraftaki **Yemek** düğmesini dene. T. rex et, Brachiosaurus ve Triceratops yaprak, diğer üç tür balık yer. **Su** ile su içebilirsin.
+- Sol taraftaki **Yemek** düğmesini dene. T. rex et, Brachiosaurus yaprak, Spinosaurus balık yer. **Su** ile su içebilirsin.
 - **Uyku** ile gece olur. Dinozorun gözlerini kapatıp dinlenir. **Uyan** ile aynı yerde güne dön. Üç gösterge doluyken yeteneğin %50 daha hızlı yenilenir. İstersen molasız da oynayabilirsin.
-- **Koş** ile T. rex ve Triceratops koşar. Sol çubukla yön ver. **Yürü** ile yavaşla. Brachiosaurus **Hızlan** ile adımlarını sıklaştırır.
-- **Zıpla** ile T. rex havalanır. İri otçullar **Aş** ile engelin üstünden adım atar. Pteranodon **Yüksel**, deniz sürüngenleri **Dal** düğmesini kullanır.
+- **Koş** ile T. rex, Velociraptor ve Triceratops gibi türler koşar. Sol çubukla yön ver. **Yürü** ile yavaşla. Brachiosaurus **Hızlan** ile adımlarını sıklaştırır.
+- **Zıpla** ile T. rex havalanır. İri otçullar **Aş** ile engelin üstünden adım atar. Pteranodon ve Microraptor **Yüksel**, deniz sürüngenleri **Dal** düğmesini kullanır.
 
 ### T. rex’in çenesine yakından bak
 
 [Nefes alma, kükreme, yemek ve su içme hareketlerini izle · 10 saniye · 3,2 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/cene.mp4)
 
-Dokuz türün de alt çenesi başın arkasına yakın bir eklemden döner. Dinlenirken ve uyurken ağız hafif aralık kalır. T. rex kükrerken alt çenesini genişçe açar. Çene yukarı kalktığında kısa alt dişler üst diş sırasının hemen iç tarafına yerleşir. Triceratops’un kıvrık üst gagası yerinde kalır, alt gagası çeneyle birlikte hareket eder.
+Her türün alt çenesi başın arkasına yakın bir eklemden döner. Dinlenirken ve uyurken ağız hafif aralık kalır. T. rex kükrerken alt çenesini genişçe açar. Çene yukarı kalktığında kısa alt dişler üst diş sırasının hemen iç tarafına yerleşir. Triceratops’un kıvrık üst gagası yerinde kalır, alt gagası çeneyle birlikte hareket eder.
 
 **Yemek** ve **Su** düğmelerini dene. Yiyecek ve su damlası dinozorun ağzına doğru ilerler. **Daha az hareket** açıksa yiyecek ve su ağız önünde kalır.
 
@@ -150,9 +167,9 @@ Her adanın hikâyesinde **yaklaşık beş dakika** gezebilirsin. Seyahat süres
 
 ## Türünü tanı
 
-Seçim ekranında hayvanı parmağınla döndür. **Özellikler** bölümünde yaşadığı dönemi, besinini ve yaklaşık boyutunu öğren. **Boyları karşılaştır** ekranında başka bir türe dokunarak onun kartına geç. Değerler yetişkin örnekleri için yaklaşık ölçülerdir. Pteranodon için kanat açıklığı, diğerlerinde burun ile kuyruk ucu arasındaki uzunluk gösterilir.
+Seçim ekranında oklarla dokuz sayfa arasında gezip hayvanı parmağınla döndür. **Özellikler** bölümünden özel yeteneğini ve rozetlerini, **Diopedia** kartından besinini, yaşadığı dönemi ve fosillerinin bulunduğu yerlerden birini öğrenebilirsin. Boy cetveli Pteranodon için kanat açıklığını, diğer canlılar için uzunluğu gösterir. Ölçüler yaklaşıktır.
 
-| Tür | Özel yetenek | Rozet için üç kez yap |
+| Yetenek örneği | Özel yetenek | Rozet için üç kez yap |
 | --- | --- | --- |
 | T. rex | Koku izi | Koklayarak gizli ayak izlerini bul. |
 | Brachiosaurus | Yüksek dal | Uzun boynunla yüksekteki yapraklara uzan. |
@@ -163,11 +180,11 @@ Seçim ekranında hayvanı parmağınla döndür. **Özellikler** bölümünde y
 
 | Tür seçimi | Özellikler |
 | --- | --- |
-| ![Altı hayvan ve T. rex’in canlı 3B modeli](docs/oyun/secim.jpg) | ![Tyrannosaurus rex özellikleri ve ada rozetleri](docs/oyun/ozellikler.jpg) |
+| ![Tür seçiminin ikinci sayfasında Microraptor ve beş dinozor](docs/oyun/microraptor.png) | ![Pachycephalosaurus’un özellikleri ve ada rozetleri](docs/oyun/pachycephalosaurus.png) |
 | **Boy karşılaştırması** | **Ada haritası** |
-| ![Türlerin uzunlukları ve kanat açıklığı](docs/oyun/boylar.jpg) | ![Yeşil Vadi’nin yolları, altı doğal durağı ve 16 gözlem alanı](docs/oyun/harita.jpg) |
+| ![Dokuzuncu sayfadaki türlerin yaklaşık uzunlukları](docs/oyun/uzunluklar.png) | ![Yeşil Vadi’nin yolları, altı doğal durağı ve 16 gözlem alanı](docs/oyun/harita.jpg) |
 
-Altı türden birini seçerek oynayabilirsin. Stegosaurus, Parasaurolophus ve dev deniz kaplumbağası Archelon ise adalarda karşılaşabileceğin üç yeni tür. Farklı dönemlerde yaşamış canlılar bu hayalî adalarda buluşur. Pteranodon uçan bir sürüngendir. Plesiosaurus ve Mosasaurus deniz sürüngenleridir. Tür yetenekleri oyun için yorumlanmıştır. **Kaşif defteri** bölümünde hayvanların özelliklerini dinleyebilir, renklerini ve kazandığın aksesuarları seçebilirsin.
+54 tür altı özel yeteneği paylaşır. Her birinin rengi, ölçüleri ve kendi rozet kaydı vardır. Farklı dönemlerde yaşamış canlılar bu hayalî adalarda buluşur. **Kaşif defteri** bölümünde renkleri ve kazandığın aksesuarları seçebilirsin.
 
 | Sürüdeki Parasaurolophus | Stegosaurus’un bilgi kartı |
 | --- | --- |
@@ -181,13 +198,13 @@ Haritadan bir yer seçip **Yönü göster** düğmesiyle yolu kendin bulabilir v
 
 | Ada | Kaşif gezisi | Bulmaca |
 | --- | --- | --- |
-| Yeşil Vadi | 4 dk 57 sn | Kartlardaki fosil eşlerini bul ve adlarını dinle. |
-| Gökkuşağı Dağları | 4 dk 55 sn | Renk ve şekil örüntüsünü tamamla. |
-| Mercan Krallığı | 4 dk 54 sn | İncileri say, üst seviyelerde toplama ve çıkarma yap. |
-| Işıltılı Orman | 4 dk 53 sn | Mantarların ışık ve ses sırasını hatırlayıp tekrarla. |
-| Dino Festivali | 5 dk 00 sn | Kanalları döndürerek ağaca su ulaştır, ardından kendi melodini çal. |
+| Yeşil Vadi | 4 dk 55 sn | Kartlardaki fosil eşlerini bul ve adlarını dinle. |
+| Gökkuşağı Dağları | 4 dk 57 sn | Renk ve şekil örüntüsünü tamamla. |
+| Mercan Krallığı | 4 dk 51 sn | İncileri say, üst seviyelerde toplama ve çıkarma yap. |
+| Işıltılı Orman | 4 dk 52 sn | Mantarların ışık ve ses sırasını hatırlayıp tekrarla. |
+| Dino Festivali | 4 dk 59 sn | Kanalları döndürerek ağaca su ulaştır, ardından kendi melodini çal. |
 
-Gezi süreleri, 4:3 tablet düzeninde altı türle yapılan otomatik denemelerin yaklaşık ortalamalarıdır. Bulmaca süreleri hariçtir.
+Bu süreler 1920×1200 tablet düzeninde Kaşif zorluğunda yapılan 270 otomatik gezinin ortalamalarıdır. Her adayı 54 türün tamamı dolaştı. Menü ve bulmaca süreleri hariçtir.
 
 | Yeşil Vadi | Gökkuşağı Dağları |
 | --- | --- |
@@ -208,8 +225,8 @@ Gezi süreleri, 4:3 tablet düzeninde altı türle yapılan otomatik denemelerin
 ## Çocuklar ve aileler
 
 - Hikâyede süre sınırı yoktur. Parkurda kendi süreni geçmeye çalışırsın. Tek kişilik düelloda süre dolunca yıldızı rakip alır. İki kişilik düelloda kimse doğru hamleyi yapmazsa tur puansız biter. Can kaybı ve yaralanma yoktur.
-- Oyun internet veya kamera izni istemez. Reklam, hesap, satın alma veya analiz hizmeti içermez. **Fotoğraf** yalnızca oyundaki sahneyi kaydeder. Albüm uygulamanın kendi klasöründe tür başına bir fotoğraf saklar. Toplamda en çok dokuz JPEG saklanır. Hayvan sesleri oyun için tasarlandı.
-- Her zorluğun ayrı hikâye kaydı vardır. Rozetler, keşifler ve aksesuarlar ortaktır. Kayıtlar cihazda saklanır. Uygulamayı silersen yerel kayıtlar da silinebilir.
+- Oyun internet veya kamera izni istemez. Reklam, hesap, satın alma veya analiz hizmeti içermez. **Fotoğraf** yalnızca oyundaki sahneyi kaydeder. Albüm uygulamanın kendi klasöründe tür başına bir fotoğraf saklar. Toplamda en çok 54 JPEG saklanır. Hayvan sesleri oyun için tasarlandı.
+- Her zorluğun ayrı hikâye kaydı vardır. Rozetler, keşifler, Diopedia yıldızları ve aksesuarlar ortaktır. Kayıtlar cihazda saklanır. Uygulamayı silersen yerel kayıtlar da silinebilir.
 - **Ayarlar → Daha az hareket** açıkken çevredeki sürüler ve zaman döngüsü durur. Çantadan günün saatini ve havayı seçebilirsin. Sürüleri yürürken ve yüzerken görmek için bu ayarı kapatıp oyuna dön. Sesleri ve Türkçe anlatımı da buradan ayarlayabilirsin.
 
 ## Kaynaktan çalıştırma
@@ -224,22 +241,25 @@ Bash ve `godot` komutu olan bir ortamda testleri çalıştırabilirsin.
 ./tools/check.sh
 ```
 
-`DINO_SIZE=1920x1200 DINO_SEED=528921 ./tools/check.sh` ile farklı ekran ölçüsü ve görev yerleşimi seçilebilir. Testler oyuncunun kayıt dosyasına yazmaz.
+`DINO_SIZE=1920x1200 DINO_SEED=528921 ./tools/check.sh` ile ekran ölçüsü ve görev yerleşimi seçilebilir. Testler oyuncunun kayıt dosyasına yazmaz. Normal çalıştırmada Diopedia için 54 tür, tam gezi testlerinde ilk altı tür kullanılır. `DINO_ALL=1 ./tools/check.sh` ile hikâyeyi, özel görevleri, bakımı, düelloları ve çanta rotalarını 54 tür × 5 ada × 3 zorluk için çalıştırabilirsin.
 
 | Test | Kapsam |
 | --- | --- |
 | `tests/interaction.gd` | Tür seçimi, çoklu dokunma, harita, bulmacalar, sahnede yürüyen yavru ve yetişkin, bacak hareketleri ve duraklatma |
-| `tests/actions.gd` | Dokuz türün çene ve ağız yüzeyleri, renk kanalları, beslenme, uyku, koşu, zıplama, hedefler, davetler ve altı oynanabilir türle 36 düello turu |
+| `tests/diopedia.gd` | 54 kart, türlere göre model ve ses dosyaları, arama, yıldızlar, döndürme, cetvel, sorular, ada bağlantısı ve eski kayıtlar |
+| `tests/actions.gd` | 54 türün çene ve ağız yüzeyleri, renk kanalları, beslenme, uyku, koşu, zıplama, hedefler, davetler ve düellolar. `DINO_ALL=1` ile 324 düello turu |
 | `tests/partners.gd` | İki oyuncunun aynı anda dokunması, tek yanıt, yanlış hamle, beraberlik ve tur sonu |
 | `tests/outdoors.gd` | Çanta kartları, türe göre hava ve ışık, iz kaydı, sesler, göz hizasından bakış, yavru bakımı, fosiller, kayıtların yeniden açılması ve üç farklı fotoğraf oranında başlıkların görünmesi |
-| `tests/treks.gd` | Altı tür, beş ada ve üç zorlukta 90 parkur, 90 gece rotası ve 90 yuva yolculuğu |
+| `tests/treks.gd` | Beş adada üç zorlukta parkurlar, gece rotaları ve yuva yolculukları |
 | `tests/exploration.gd` | Eski kayıtlar, haritalar, tüm sürülerin yakından gözlenmesi, engellerden uzak yürüyüş yolları, yol arkadaşları ve üç yaşam alanı |
-| `tests/trials.gd` | Altı türün beş adada üç zorlukta oynanan özel görevleri |
-| `tests/playthrough.gd` | Altı tür, beş ada ve üç zorlukta dokunarak ilerleme, gezi süresi, bulmacalar ve kayıtlar |
+| `tests/trials.gd` | Beş adada üç zorlukta oynanan özel görevleri |
+| `tests/playthrough.gd` | Beş ada ve üç zorlukta dokunarak ilerleme, gezi süresi, bulmacalar ve kayıtlar |
 
-`tests/playthrough.gd` menülerde ve bulmacalarda geçen süreyi dışarıda bırakır. Hareket ve kısa gözlem anları oyun içinde ölçülür. 1920×1200 çözünürlükte, `DINO_SEED=528921` ile her zorlukta 30 rotanın ortalaması Minik’te 4 dakika 46 saniye, Kaşif’te 4 dakika 56 saniye, Usta’da 5 dakika 11 saniye oldu. Bunlar otomatik test sonuçlarıdır. Çocuklar kendi hızlarında oynayabilir.
+`tests/playthrough.gd` süre ölçümünde menüleri ve bulmacaları dışarıda bırakır. Hareket ve kısa gözlem anlarını oyun içinde ölçer. 1920×1200 çözünürlükte `DINO_SEED=528921` ve `DINO_ALL=1` ile 810 gezi tamamlandı. Her zorlukta 270 gezinin ortalaması Minik’te 4 dakika 44 saniye, Kaşif’te 4 dakika 55 saniye, Usta’da 5 dakika 8 saniye oldu. Çocuklar kendi hızlarında oynayabilir.
 
-Yemek, su, uyku ve hareket kontrollerinin testi 832×520, 1024×768, 1280×720, 1920×1200 ve 2400×1080 ekran ölçülerinde çalıştırıldı. Her ölçüde 763 kontrol tamamlandı. Aynı beş ölçüde Keşif çantasının 848 kontrolü ve iki kişilik düellonun 63 kontrolü de geçti. İsteğe bağlı `godot --headless --script tests/navigation.gd` testi her tür ve ada için başlangıçtan ve daha önce keşfedilmiş her noktadan haritadaki diğer noktalara gitmeyi dener. 14.520 rotanın tamamı bu testi geçti.
+Diopedia testinde 832×520, 1024×768, 1280×720, 1920×1200 ve 2400×1080 yatay ekranların her birinde 11.067 kontrol geçti. 1920×1200 ekranda 54 türle yapılan düello, hedef, hareket ve bakım denemelerinde 6.860 kontrol tamamlandı.
+
+Harita için isteğe bağlı `DINO_ALL=1 godot --headless --script tests/navigation.gd` testini çalıştırabilirsin. İlk altı türle her duraktan her hedefe gidilir. Diğer türlerle kamptan her durak ve aileye giden yollar sınanır. Bu denemede 19.800 rotanın tamamı geçildi.
 
 Grafik ekranı olan bir bilgisayarda `tests/photos.gd` gerçek oyun görüntüsünün albüme yazılmasını, dosyaları yeniden açmayı ve aynı türe ait fotoğrafın yenilenmesini sınar. `tests/kit_screens.gd` etkinliklerin ekran görüntülerini oluşturur.
 
@@ -251,19 +271,22 @@ SHOTS="$PWD/build/suru" DINO_JPEG=1 godot --resolution 1440x900 --fixed-fps 36 -
 SHOTS="$PWD/build/bulmaca" godot --resolution 1280x800 --script tests/screens.gd
 ```
 
-Keşif çantası, T. rex’in yakın planı ve Yıldız Düellosu videoları oyunun masaüstü sürümünde Godot’un film kipiyle kaydedildi. Yakın planda kamera başı izler ve düğmeler gizlenir. Geçici bir profille aynı sahneleri çekmek ve telefon için sıkıştırmak istersen Godot ve FFmpeg kullanabilirsin.
+Diopedia, keşif çantası, T. rex’in yakın planı ve Yıldız Düellosu videoları oyunun masaüstü sürümünde Godot’un film kipiyle kaydedildi. Yakın planda kamera başı izler ve düğmeler gizlenir. Geçici bir profille aynı sahneleri çekmek ve telefon için sıkıştırmak istersen Godot ve FFmpeg kullanabilirsin.
 
 ```bash
 mkdir -p build
+godot --rendering-method gl_compatibility --fixed-fps 24 --disable-vsync \
+  --write-movie "$PWD/build/diopedia.avi" --script tests/diopedia_clip.gd
 godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/cene.avi --script tests/jaw_clip.gd
 godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/duello.avi --script tests/field_clip.gd
 godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/canta.avi --script tests/kit_clip.gd
-for ad in cene duello canta; do
-  ses=0dB
-  if [ "$ad" = cene ]; then ses=10dB; fi
+for ad in diopedia cene duello canta; do
+  ses="volume=0dB"
+  if [ "$ad" = cene ]; then ses="volume=10dB"; fi
+  if [ "$ad" = diopedia ]; then ses="loudnorm=I=-18:TP=-1.5:LRA=11"; fi
   ffmpeg -i "build/$ad.avi" -map 0:v -map 0:a -c:v libx264 -preset slow -crf 20 -maxrate 2320k -bufsize 3600k -g 48 \
     -vf "scale=1024:-2:flags=lanczos:in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p" \
-    -color_primaries bt709 -color_trc bt709 -colorspace bt709 -af "volume=$ses" -c:a aac -b:a 112k -ar 48000 -movflags +faststart "build/$ad.mp4"
+    -color_primaries bt709 -color_trc bt709 -colorspace bt709 -af "$ses" -c:a aac -b:a 112k -ar 48000 -movflags +faststart "build/$ad.mp4"
 done
 ```
 
@@ -286,7 +309,7 @@ Bu sürüm OpenJDK 21 (javac dahil), Android SDK Platform 36, Build Tools 36.1.0
 
 Betik `build/` dizinine genel, ARM64 ve iki ARM mimarisini de içeren tablet APK’larını yazar. `tools/export-tablet.py` iki ARM paketini dahili depolamaya kurulacak şekilde üretir. ARM64 sürümünde `tools/android-arm64/` içindeki geçici Gradle kaynaklarıyla doğrudan başlatılabilen bir Android etkinliği, uygulama adı ve tek bir WebP simgesi tanımlar. Önceki sürümün başlatıcı bileşeninin adı korunur. Derleme bitince betik Godot şablonunu geri yükler.
 
-Yayın paketleri v1, v2 ve v3 imzalarını taşır. `tools/verify-android.py` başlatıcıyı, imzaları, hizalamayı, işlemci mimarilerini ve sağlayıcı adreslerini denetler. Ayrıca oyun dosyalarını ve ARM64 kitaplıklarını genel paketle karşılaştırır.
+Yayın paketleri v1, v2 ve v3 imzalarını taşır. `tools/verify-android.py` Diopedia kartlarının görsellerini, seslerini ve betiklerini, başlatıcıyı, imzaları, hizalamayı, işlemci mimarilerini ve sağlayıcı adreslerini denetler. Ayrıca oyun dosyalarını ve ARM64 kitaplıklarını genel paketle karşılaştırır.
 
 İmzalı sürüm için `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` ve `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` ortam değişkenlerini özel olarak ayarla ve `./tools/build-android.sh release` komutunu çalıştır. İmzalama anahtarlarını deponun dışında tut. Uygulama kimliği `com.iozcelik.dinodunyasi.kesif` olarak ayarlandı.
 
@@ -307,6 +330,7 @@ WebGL 2 ve güvenli tarayıcı ortamı gerekir. Bazı Android dosya görüntüle
 
 ### Dosyalar ve kaynaklar
 
+- `game/bestiary.gd` 54 kartın kaynağıdır. `game/diopedia.gd`, `game/library.gd` ve `game/ruler.gd` kartları, aramayı, soruları ve boy cetvelini yönetir. [Model, anlatım ve kaynak bilgileri](docs/diopedia.md) rehberde yer alır.
 - `game/friend.gd`, `game/rex.gd` ve `game/skin.gd` hayvanların geometrisini ve hareketlerini üretir. `game/instinct.gd` ile `game/trial.gd` tür yeteneklerini ve rozet görevlerini yönetir.
 - `game/mandible.gd` alt çeneyi ve ağız içini oluşturur. `game/gesture.gd` beslenme, dinlenme ve türlere özgü hareketleri canlandırır.
 - `game/clay.gd` ve `game/relief.gd` dört renk kanalını `CUSTOM0` üzerinden aktarır. Android 16 emülatöründe ARM64 çevirisiyle standart 8 bit renk paketlemesi sırasında kırmızı ile yeşil, mavi ile alfa kanallarına da kopyalanıyordu. Yeni aktarımda sekiz renk örneği masaüstündeki sonuçla eşleşti.
@@ -317,4 +341,4 @@ WebGL 2 ve güvenli tarayıcı ortamı gerekir. Bazı Android dosya görüntüle
 - `game/expedition.gd`, `game/route.gd` ve `game/hud.gd` hareketi, görevleri ve dokunmatik kontrolleri yönetir. `game/profile.gd` ilerlemeyi kaydeder.
 - Sesler projeye dahildir. `tools/foley.py` ortam ve hareket seslerini yeniden üretir. Bu araç için Python 3, NumPy, SciPy ve FFmpeg gerekir. Türkçe yönergeler sentezlenmiş seslerdir. Kapak, simge ve doku görselleri bu proje için üretildi.
 - [Godot ve bileşenlerinin lisansları](art/Godot-COPYRIGHT.txt), [Nunito](art/fonts/OFL.txt) ve [Barlow Condensed](art/fonts/OFL-BarlowCondensed.txt) yazı tipi lisansları APK’ya dahildir.
-- İmzalı `build/Dino-Kesif-ARM64.apk` dosyası [android-0.6.1](https://github.com/iozcelik/DinoGame/tree/android-0.6.1) dalında `Dino61.apk` adıyla yayımlanır. SHA-256 değeri `c0d2c22bd8f658addda14c79130b70f9d3750482650bdd90753dec2b3847fab1`.
+- İmzalı `build/Dino-Kesif-ARM64.apk` dosyası [android-0.7.0](https://github.com/iozcelik/DinoGame/tree/android-0.7.0) dalında `Dino70.apk` adıyla yayımlanır. SHA-256 değeri `8b3c5b11a1158481c85b6b2a89a7ef18dbdbc57ceb3d279c977ee0f31e9a604f`.

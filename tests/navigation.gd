@@ -1,6 +1,7 @@
 extends SceneTree
 # Optional longer check. Depart from camp and from every previously visited
 # pin, then follow a single tap to each other pin without changing course.
+# DINO_ALL adds all camp-to-pin routes for the other 48 playable species.
 const Scene = preload("res://main.tscn")
 const Profile = preload("res://game/profile.gd")
 const Atlas = preload("res://game/atlas.gd")
@@ -49,7 +50,8 @@ func _run():
 	app.profile.reduced_motion = true
 	app.profile.gems.fill(true)
 	root.add_child(app)
-	for kind in Book.ORDER:
+	var roster := Book.MENU if OS.get_environment("DINO_ALL") == "1" else Book.ORDER
+	for kind in roster:
 		app.profile.friend = kind
 		for island in Book.NAMES.size():
 			for pin in Atlas.TOTAL:
@@ -58,7 +60,8 @@ func _run():
 			var world = app.world
 			world.set_process(false)
 			world.ground.set_process(false)
-			for origin in range(-1, Atlas.TOTAL):
+			var origins := Atlas.TOTAL if kind in Book.ORDER else 0
+			for origin in range(-1, origins):
 				for goal in Atlas.TOTAL:
 					if origin != goal:
 						_cross(world, origin, goal)
@@ -67,7 +70,8 @@ func _run():
 			await process_frame
 	app.queue_free()
 	await process_frame
-	var expected := Book.ORDER.size() * Book.NAMES.size() * Atlas.TOTAL * Atlas.TOTAL
+	var extra := roster.size() - Book.ORDER.size()
+	var expected := Book.NAMES.size() * Atlas.TOTAL * (Book.ORDER.size() * Atlas.TOTAL + extra)
 	if attempts != expected or failures:
 		printerr("FAILED navigation ", failures, " failures in ", attempts, " attempts")
 		quit(1)
