@@ -15,7 +15,11 @@ var pending := ""
 var follow_up := ""
 var delay := 0.0
 var played := ""
+var breathe := .0
+var previous_tip := ""
+var tip_cooldown := .0
 var effects: Array[AudioStreamPlayer] = []
+var action_foley := AudioStreamPlayer.new()
 var actions := {}
 var breath := AudioStreamPlayer.new()
 var ambience := AudioStreamPlayer.new()
@@ -29,6 +33,7 @@ func _ready():
 	add_child(voice)
 	voice.finished.connect(_next_voice)
 	add_child(ambience)
+	add_child(action_foley)
 	breath.stream = preload("res://art/field/sniff.ogg")
 	breath.volume_db = -13.
 	add_child(breath)
@@ -85,9 +90,25 @@ func read_aloud(id: String):
 		delay = 0.
 
 
+# The child can always interrupt a tip with a deliberate action. Automatic
+# reminders wait for a natural gap, and never queue stale directions.
+func suggest(id: String, wait := .0) -> bool:
+	if not profile.sound or not profile.narration:
+		return true
+	if voice.playing or pending or follow_up or breathe > 0.:
+		return false
+	if id == previous_tip and tip_cooldown > 0.:
+		return false
+	previous_tip = id
+	tip_cooldown = 9.
+	say(id, wait)
+	return true
+
+
 func _next_voice():
+	breathe = .32
 	if not follow_up.is_empty():
-		say(follow_up, 0.13)
+		say(follow_up, .32)
 
 
 func note(step: int, db := -6.0):
@@ -105,10 +126,13 @@ func _play(semitones: int, db: float):
 
 
 func _process(dt):
+	breathe = maxf(.0, breathe - dt)
+	tip_cooldown = maxf(.0, tip_cooldown - dt)
 	if not profile.sound:
 		stop_voice()
 		ambience.stop()
 		breath.stop()
+		action_foley.stop()
 		for player in actions.values():
 			if player.playing:
 				player.stop()
@@ -158,6 +182,17 @@ func effect(key: String, kind := 0):
 	player.volume_db = -19. if voice.playing else -12.
 	player.pitch_scale = .94 + .052 * (kind % 5)
 	player.play()
+
+
+func strike(kind: int):
+	if not profile.sound or quiet:
+		return
+	var sample := preload("res://game/strike_trail.gd").sound(kind)
+	var element := ["foot", "wing", "fin"].find(sample)
+	action_foley.stream = effects[element].stream if element >= 0 else actions[sample].stream
+	action_foley.volume_db = -16. if voice.playing else -9.
+	action_foley.pitch_scale = .97 if element < 0 else clampf(1.175 - Book.MEASURES[kind] * .017, .78, 1.14)
+	action_foley.play()
 
 
 func movement(habitat: int, step_id: int):

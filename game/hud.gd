@@ -136,7 +136,7 @@ func display(controller):
 	skill_icon = glyph(info.icon, Vector2.ONE * 59., 73, INK, skill_button)
 	skill_clock = label("", skill_center, 39, PAPER, 2)
 	var plate := panel(skill_center + Vector2(0, 81), Vector2(173, 42), GLASS, 16)
-	skill_label = label(info.skill, Vector2(86.5, 20), 22, PAPER, 0, plate)
+	skill_label = label(info.skill, Vector2(86.5, 20), fit_size(info.skill, 159, 22), PAPER, 0, plate)
 	energy = panel(skill_center + Vector2(-69, 102), Vector2(1, 6), HONEY, 3)
 	energy.position.x = skill_center.x - 69
 	arrow = _pad(size / 2, 68, HONEY)
@@ -361,7 +361,7 @@ func _project_marks():
 func _instruction():
 	var text: String = INSTRUCTIONS.get(game.cue, "")
 	if game.trial and text.is_empty() and game.skill.remaining <= 0.:
-		text = ("Yeteneğin yenileniyor" if game.skill.recharge > 0. else Route.PROMPTS[game.actor.style])
+		text = ("Yeteneğin yenileniyor" if game.skill.recharge > 0. else game.skill.info.skill + " düğmesine dokun")
 	if game.route.on_trail() and game.hint >= 0 and text.is_empty():
 		var d: float = game.at.distance_to(game.goal_at(game.hint))
 		if game.route.meeting(game.hint) and d < 29.:
@@ -378,14 +378,7 @@ func _instruction():
 	if game.push_feedback > 0.:
 		text = "Kütük yolundan çekildi!"
 	elif text.is_empty() and game.skill.remaining > 0.:
-		text = [
-			"Yüksek hedeflere uzan",
-			"Yüksekten süzülüyorsun",
-			"Dört yüzgeçle dalış",
-			"Koku izini takip et",
-			"Bir kütüğe doğru ilerle",
-			"Akıntıyı aş"
-		][game.actor.style]
+		text = game.skill.info.skill + " etkin"
 	elif text.is_empty() and not game.route.guided and game.route.step != "roam":
 		if game.scan > 0:
 			text = "İzleri takip et"
@@ -407,6 +400,8 @@ func _instruction():
 		status = game.kit.trip.cue()
 	if not status.is_empty():
 		text = status
+	elif game.practice.time >= 0. and not game.practice.greeter:
+		text = game.skill.info.attack
 	elif (
 		text.is_empty()
 		and game.route.step == "roam"
@@ -424,8 +419,7 @@ func _instruction():
 			and not navigation.visible
 			and timer > 4.
 		):
-			game.practice.taught = true
-			app.audio.say("targets")
+			game.practice.taught = app.audio.suggest("targets")
 	hint_panel.visible = not text.is_empty()
 	if text != caption:
 		caption = text
@@ -495,10 +489,10 @@ func _badges():
 	skill_clock.visible = state.recharge > 0. and state.remaining <= 0.
 	skill_button.modulate = Color("697772") if skill_clock.visible else Color.WHITE
 	skill_icon.visible = not skill_clock.visible
-	energy.visible = state.recharge > 0.
+	energy.visible = state.recharge > 0. or state.remaining > 0.
 	if energy.visible:
 		var ratio: float = (
-			state.remaining / state.info.duration
+			state.remaining / (state.info.duration + state.extended)
 			if state.remaining > 0.
 			else (1. - state.recharge / state.info.recovery)
 		)

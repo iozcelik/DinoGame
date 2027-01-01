@@ -12,6 +12,7 @@ var elevation := 0.
 var distance := .0
 var boxes := []
 var rest_yaw := 0.
+var demo
 
 
 static func _bounds(node: Node3D, local: Transform3D, result: Array):
@@ -52,6 +53,11 @@ func _init():
 
 
 func display(id: int, calm := false, paint := 0, hat := -1, portrait := false):
+	if demo:
+		demo.trail.free()
+		demo.target.free()
+		demo.star.free()
+		demo = null
 	if animal:
 		animal.free()
 	animal = Friend.new(id, paint, hat)
@@ -120,3 +126,15 @@ func ruler_scale(pixels_per_metre: float):
 	var offset := (size.x * units_per_pixel - frame.size.x) * .5
 	camera.transform.origin = camera.basis * (frame.get_center() + Vector3(offset, 0, 9.35))
 	render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func demonstrate(strike: bool, calm: bool):
+	if not demo:
+		demo = preload("res://game/rehearsal.gd").new()
+		demo.setup(self)
+	demo.begin(self, strike, calm)
+
+
+func cancel_demo():
+	if demo:
+		demo.stop(self)

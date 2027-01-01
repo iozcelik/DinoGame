@@ -35,6 +35,16 @@ static func model(p, key: String, color: Color):
 		"shard":
 			p.rod(Vector3(.01, -.24, 0), Vector3(.064, .29, .046), .196, .06, color, 5)
 			p.rod(Vector3(.01, -.24, 0), Vector3(0, -.287, .02), .196, .012, color.darkened(.19), 5)
+		"gust":
+			# A soft curved ribbon, lit along its leading edge.
+			for j in 2:
+				var points := PackedVector3Array()
+				var widths := PackedFloat32Array()
+				for i in 15:
+					var t := PI * i / 14.
+					points.append(Vector3(-.656 * cos(t), sin(t) * .34 - j * .145, sin(t) * .61 - j * .38))
+					widths.append((.009 + .082 * sin(t)) * (1. if j == 0 else .43))
+				p.tube(points, widths, color if j == 0 else IVORY, 7)
 		"wave":
 			band(p, .721, .042, 0, color)
 			band(p, .53, .027, -.135, IVORY)

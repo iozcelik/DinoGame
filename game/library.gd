@@ -20,11 +20,13 @@ var origin_tab := 0
 var filter := Filter.ALL
 var query := ""
 var shown := []
+var move_labels := {}
 var page := 0
 var quiz := []
 var answer := -1
 var guesses := []
 var return_to_quiz := false
+var moves := false
 var bag := []
 var compare_with := S.TYRANNOSAURUS
 var comparison_page := 0
@@ -37,6 +39,7 @@ func begin(from: String, old_tab: int, profile, id := -1):
 	query = ""
 	page = 0
 	return_to_quiz = false
+	moves = false
 	refresh(profile)
 	if id >= 0:
 		page = maxi(0, shown.find(id)) / PER_PAGE
@@ -53,6 +56,7 @@ static func normal(text: String) -> String:
 		. replace("ğ", "g")
 		. replace("ü", "u")
 		. replace("ö", "o")
+		. replace("â", "a")
 		. replace(" ", "")
 		. replace(".", "")
 		. replace("-", "")
@@ -80,6 +84,7 @@ func _matches(id: int, profile) -> bool:
 func refresh(profile):
 	var key := normal(query)
 	shown.clear()
+	move_labels.clear()
 	for id in ORDER:
 		if not _matches(id, profile):
 			continue
@@ -90,7 +95,15 @@ func refresh(profile):
 					matches = true
 					break
 			if not matches:
-				continue
+				# Put a remembered move on the result itself. Short name
+				# searches still take priority over a partial move match.
+				var info: Dictionary = Book.FRIENDS[id]
+				for label in [info.skill, info.attack]:
+					if key in normal(label):
+						move_labels[id] = label
+						break
+				if not move_labels.has(id):
+					continue
 		shown.append(id)
 	page = clampi(page, 0, pages() - 1)
 

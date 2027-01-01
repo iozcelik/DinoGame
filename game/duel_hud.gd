@@ -1,6 +1,7 @@
 extends "res://game/ui.gd"
 
 const Duel = preload("res://game/duel.gd")
+const Book = preload("res://game/catalog.gd")
 const Wilds = preload("res://game/wilds.gd")
 const STRIKE := Color("f2a358")
 const GUARD := Color("81d6dd")
@@ -190,6 +191,8 @@ func _process(_dt):
 				prompt.text = ["Tekrar deneyin!", "Sol yıldız aldı!", "Sağ yıldız aldı!", "İkiniz de bildiniz!"][
 					game.winners
 				]
+			if striking and game.winners in [1, 2]:
+				prompt.text = Book.FRIENDS[game.actors[game.source].kind].attack
 
 
 func _unhandled_key_input(event):

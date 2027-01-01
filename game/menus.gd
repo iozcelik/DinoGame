@@ -149,7 +149,7 @@ func _choose():
 	var x := maxf(56., size.x * .052)
 	var heading := label("Türünü seç", Vector2(0, 63), 32, PAPER, 0, self, FontBold)
 	heading.position.x = 135
-	var base := maxf(149., main_area * .286)
+	var base := maxf(132., main_area * .246)
 	var band := label(
 		Book.HABITATS[mode] + "   /   " + Book.Guide.classified(tab),
 		Vector2(0, base),
@@ -163,17 +163,24 @@ func _choose():
 	var name_size := fit_size(info.title, 418., 81 if tab == Book.Friend.BONCUK else 66,Display)
 	var species := label(info.title, Vector2(0, base + 57), name_size, PAPER, 0, self, Display)
 	species.position.x = x - 2
-	var class_y := base + 139.
+	var class_y := base + 125.
 	glyph(info.icon, Vector2(x + 20, class_y), 45, HONEY)
 	var caption := label(info.skill, Vector2(0, class_y), 32, HONEY)
 	caption.position.x = x + 54
-	var details := paragraph(info.use, Vector2(x + 198, class_y + 66), Vector2(393, 95), 25)
+	var details := paragraph(info.use, Vector2(x + 207, class_y + 64), Vector2(414, 79), 23)
 	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	details.add_theme_color_override("font_color", PAPER)
 	var button_y := main_area - 64.
+	var action_y := minf(button_y - 91., class_y + 148.)
+	var move := button(Vector2(x + 184, action_y), Vector2(368, 64), app.open_book.bind(tab, true), GLASS)
+	move.name = "MoveCard"
+	glyph("attack", Vector2(35, 32), 37, HONEY, move)
+	var nameplate := label(info.attack, Vector2(0, 31), fit_size(info.attack, 244., 25), PAPER, 0, move)
+	nameplate.position.x = 65.
+	glyph("next", Vector2(334, 32), 28, HONEY, move)
 	var next := pill("Ada seç", "next", Vector2(x + 135, button_y), Vector2(270, 83), app.choose.bind(tab), HONEY, 33)
 	next.name = "Continue"
-	circle("sound", Vector2(x + 331, button_y), app.audio.say.bind("skill%d" % info.style), GLASS, 75, PAPER)
+	circle("sound", Vector2(x + 331, button_y), app.audio.read_aloud.bind("hamle%d" % tab), GLASS, 75, PAPER)
 	var rotate_hint := panel(Vector2(size.x - 159., main_area - 49.), Vector2(246, 50), GLASS, 24)
 	label("Parmağınla çevir", Vector2(123, 25), 22, PAPER, 0, rotate_hint)
 	var number := Book.MENU.find(tab) / 6
@@ -595,13 +602,13 @@ func _species():
 		label(["DÖNEM", "BESİN"][i], Vector2(x, 52), 20, TEAL, 0, sheet, FontBold)
 		var value: String = [Book.AGE[tab], Book.FOOD[tab]][i]
 		label(value, Vector2(x, 96), fit_size(value,222,35,Display), INK, 0, sheet, Display)
-	circle("sound", Vector2(1032, 67), app.audio.say.bind(("species%d" if tab < Book.ABILITIES.size() else "bilgi%d") % tab), TEAL, 61, PAPER, sheet)
+	circle("sound", Vector2(1032, 67), app.audio.read_aloud.bind(("species%d" if tab < Book.ABILITIES.size() else "bilgi%d") % tab), TEAL, 61, PAPER, sheet)
 	panel(Vector2(789, 141), Vector2(529, 2), Color("c7cbba"), 1, 0, sheet)
 	var skill := panel(Vector2(790, 227), Vector2(524, 139), TEAL, 23, 0, sheet)
 	glyph(info.icon, Vector2(58, 68), 73, HONEY, skill)
 	var caption := label(info.skill, Vector2(0, 37), 29, HONEY, 0, skill)
 	caption.position.x = 111
-	var detail := paragraph(info.use, Vector2(308, 86), Vector2(395, 81), 22, skill)
+	var detail := paragraph(info.use, Vector2(308, 89), Vector2(395, 81), 21, skill)
 	detail.add_theme_color_override("font_color", PAPER)
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label("Ada rozetleri", Vector2(790, 331), 27, INK, 0, sheet)

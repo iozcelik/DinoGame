@@ -41,6 +41,7 @@ var elapsed := 0.0
 var idle := 0.0
 var hint := -1
 var pulse_ring: Node3D
+var talent_cue
 var tutorial := false
 var dance_mode := false
 var garden_open := false
@@ -67,6 +68,7 @@ var tracked := -1
 var tracking_point := Vector2.INF
 var detour_time := 0.
 var scent := []
+var trail_rings := []
 var push_feedback := 0.
 var survey_time := 0.
 var journey := preload("res://game/journey.gd").new()
@@ -107,6 +109,8 @@ func setup(controller, free_play := false, outing := false):
 	camera.near = 0.12
 	actor = Friend.new(app.profile.friend, app.profile.paints[app.profile.friend], app.profile.hats[app.profile.friend])
 	add_child(actor)
+	talent_cue = preload("res://game/talent_cue.gd").new(actor.kind)
+	actor.add_child(talent_cue)
 	actor.rotation.y = route.yaw + (1.24 if route.habitat == Biome.LAND else -1.028)
 	shadow = Props.make(self, "shade", Vector3.ZERO, Color.WHITE, 1.286)
 	pulse_ring = Props.make(self, "ring", Vector3.ZERO, GOAL_TINT)
@@ -123,11 +127,16 @@ func setup(controller, free_play := false, outing := false):
 			)
 		)
 	marker = Props.make(self, "ring", Vector3.ZERO, GOAL_TINT)
-	if actor.style == Kind.BONCUK:
+	if skill.effects.has("scent"):
 		for i in 23:
 			var mote := Props.make(self, "light", Vector3.ZERO, Color("f7ce79"), .571)
 			mote.hide()
 			scent.append(mote)
+	if skill.effects.has("rings"):
+		for i in 5:
+			var ring := Props.make(self, "ring", Vector3.ZERO, [Color("ffc26c"), Color("5bedc3")][i % 2], .54)
+			ring.hide()
+			trail_rings.append(ring)
 	_restore()
 	_position_actor()
 	_camera(true)
@@ -473,6 +482,7 @@ func _process(dt: float):
 	if care.refreshed() and skill.remaining <= 0.:
 		skill.recharge = maxf(0., skill.recharge - .5 * dt)
 	actor.skill_time = skill.remaining
+	talent_cue.sample(actor, elapsed, skill.strength(), app.profile.reduced_motion)
 	site_time = maxf(0., site_time - dt)
 	push_feedback = maxf(0., push_feedback - dt)
 	scan = maxf(0, scan - dt)
@@ -494,8 +504,7 @@ func _process(dt: float):
 	_animate_goals(dt)
 	_update_guide()
 	_check_pickup(dt)
-	if tutorial and route.guided and idle > 5.5:
-		app.audio.say("move")
+	if tutorial and route.guided and idle > 5.5 and app.audio.suggest("move"):
 		tutorial = false
 
 
@@ -533,7 +542,8 @@ func _move(dt: float):
 			var dash := 1.62 if actor.style == Kind.BONCUK else (1.44 if actor.style == Kind.POFUDUK else 1.27)
 			multiplier = maxf(multiplier, dash)
 		var grade := ground.slope_at(at)
-		multiplier *= clampf(1.0 + 0.68 * dir.dot(Vector2(grade.x, grade.z)), 0.73, 1.18)
+		var slope := 1.0 + 0.68 * dir.dot(Vector2(grade.x, grade.z))
+		multiplier *= clampf(slope, 1. if skill.has("climb") else .73, 1.18)
 		if route.zone == Book.Island.MOUNTAINS and Atlas.bridge_distance(at) < 1.:
 			var on_deck: bool = (
 				(
@@ -551,7 +561,7 @@ func _move(dt: float):
 		# Brake as the remaining distance shrinks, including during a burst.
 		speed = minf(speed, sqrt(32. * turn_distance))
 	var acceleration: float = [22.5, 15.8, 16.7][route.habitat]
-	acceleration *= skill.acceleration()
+	acceleration *= skill.acceleration(lift > .0)
 	if walking and turn_distance < 5.:
 		acceleration = maxf(acceleration, 33.)
 	var flow := Vector2.ZERO
@@ -570,8 +580,9 @@ func _move(dt: float):
 	blocked = false
 	if route.habitat == Biome.LAND and lift < .31:
 		var before := ground.logs.size()
-		var correction := ground.obstruction(proposed, skill.active(Kind.POFUDUK))
+		var correction := ground.obstruction(proposed, skill.can_push(), skill.amount("push"))
 		if ground.logs.size() < before:
+			skill.event(care, "log")
 			push_feedback = 1.72
 			app.audio.movement(0, 0)
 		if correction.length() > 0.:
@@ -582,6 +593,7 @@ func _move(dt: float):
 				proposed += correction
 				blocked = true
 	var distance := at.distance_to(proposed)
+	skill.walked(care, distance, running)
 	at = proposed
 	if distance > 0.002:
 		idle = 0.0
@@ -600,7 +612,7 @@ func _move(dt: float):
 	actor.bank = bank if not app.profile.reduced_motion else 0.0
 	if route.habitat == Biome.LAND:
 		if lift > 0.0 or hop > 0.0:
-			hop -= 14.5 * dt
+			hop -= 14.5 * dt * skill.amount("gravity", 1.)
 			lift = maxf(lift + hop * dt, 0.0)
 			if lift == 0. and hop < 0.:
 				hop = 0.
@@ -674,16 +686,22 @@ func walk_to_site():
 	walk_to(point)
 
 
-func select_nearest():
+func select_nearest(preference := ""):
 	var nearest := -1
 	var best := INF
 	for id in Atlas.TOTAL:
+		if preference == "family" and id < Atlas.SIGHTS:
+			continue
+		if preference == "place" and id >= Atlas.SIGHTS:
+			continue
 		var d := at.distance_squared_to(site(id)[0])
 		if d < best and not app.profile.seen(route.zone, id):
 			nearest = id
 			best = d
 	if nearest >= 0:
 		track(nearest, false)
+	elif not preference.is_empty():
+		select_nearest()
 	else:
 		tracking_point = Atlas.SPAWN
 
@@ -739,21 +757,21 @@ func _discover(dt: float):
 		if app.profile.seen(route.zone, id):
 			continue
 		if id >= Atlas.SIGHTS:
-			if at.distance_squared_to(ground.reserve.groups[id - Atlas.SIGHTS].center) > 144.:
+			if at.distance_to(ground.reserve.groups[id - Atlas.SIGHTS].center) > 12. + skill.amount("wild"):
 				continue
 			if hint >= 0 and route.meeting(hint) and route.family(hint) == id - Atlas.SIGHTS:
 				continue
 			app.profile.discover(route.zone, id)
 			journey.identify(self, ground.reserve.groups[id - Atlas.SIGHTS].kind, route.step == "roam")
 			break
-		if at.distance_to(site(id)[0]) > Atlas.DISCOVERY_RADIUS:
+		if at.distance_to(site(id)[0]) > Atlas.DISCOVERY_RADIUS + skill.amount("visit"):
 			continue
 		site_id = id
 		site_time = 4.6
 		app.profile.discover(route.zone, id)
 		app.audio.note(5)
 		if route.step == "roam":
-			app.audio.say("site_" + site(id)[1], .18)
+			app.audio.suggest("site_" + site(id)[1], .18)
 		break
 
 
@@ -872,6 +890,8 @@ func _update_guide():
 		light.hide()
 	for mote in scent:
 		mote.hide()
+	for ring in trail_rings:
+		ring.hide()
 	if active:
 		var point := tracking_point if tracking() else goal_at(hint)
 		var phase := 0. if app.profile.reduced_motion else fmod(elapsed * 1.55, 1.)
@@ -897,7 +917,14 @@ func _update_guide():
 			else:
 				light.position = _v3(pos, _base_height() + .38)
 				light.scale = Vector3.ONE * (1.57 + .37 * sin(phase * TAU - i))
-		if skill.active(Kind.BONCUK):
+		if skill.has("rings"):
+			for i in trail_rings.size():
+				var d := (i + 1 + phase) * 1.99
+				if d < limit:
+					var ring: Node3D = trail_rings[i]
+					ring.position = _surface(at + direction * d) + Vector3.UP * .15
+					ring.show()
+		if skill.has("scent"):
 			var t := 0. if app.profile.reduced_motion else elapsed
 			for i in scent.size():
 				var d := fposmod(float(i) * .91 - t * 3.43, 20.)
@@ -923,8 +950,7 @@ func _cue():
 		cue = "gather" if route.step == "escort" else "observe"
 	elif wrong > 0:
 		cue = "look"
-	if not cue.is_empty() and cue != last_call and cue_delay <= 0:
-		app.audio.say(cue)
+	if not cue.is_empty() and cue != last_call and cue_delay <= 0 and app.audio.suggest(cue):
 		last_call = cue
 		cue_delay = 2.75
 	elif cue.is_empty() and cue_delay <= 0:
@@ -1014,7 +1040,7 @@ func action(held: bool):
 	if skill.active(Kind.KANAT) or skill.active(Kind.KOPUK):
 		skill.remaining = 0.
 	if route.habitat == Biome.LAND and lift <= 0:
-		hop = 6.63 if actor.style == Kind.BONCUK else 6.17
+		hop = (6.63 if actor.style == Kind.BONCUK else 6.17) * skill.amount("leap", 1.)
 		app.audio.note(4, -12)
 	elif route.habitat != Biome.LAND:
 		stroke = 0.4
@@ -1026,7 +1052,8 @@ func ability():
 	if care.state != care.NONE or not skill.trigger():
 		return
 	actor.skill_time = skill.remaining
-	if actor.style == Kind.MAVIS:
+	skill.begin(self)
+	if skill.has("burst"):
 		# A tail beat provides thrust even after tap-to-swim has braked
 		# at a bubble ring. A stationary swimmer moves in its facing direction.
 		var thrust := (
@@ -1038,13 +1065,13 @@ func ability():
 			thrust = axis.normalized().rotated(-route.yaw)
 		elif trial and hint >= 0 and at.distance_to(goal_at(hint)) > .81 and at.distance_to(goal_at(hint)) < 5.:
 			thrust = at.direction_to(goal_at(hint))
-		velocity = thrust * maxf(velocity.length(), 12.4)
+		velocity = thrust * maxf(velocity.length(), skill.amount("burst"))
 		if not app.profile.reduced_motion:
 			_burst(actor.position - Vector3(thrust.x, 0., thrust.y) * 1.782, 9)
 	if route.step == "roam" and not tracking() and skill.reveals() and not (kit and kit.trip.active()):
-		select_nearest()
-	app.audio.say("skill%d" % actor.style)
-	if actor.style == Kind.BONCUK:
+		select_nearest(skill.effects.get("scout", ""))
+	app.audio.say("skill%d" % actor.kind)
+	if skill.has("scent"):
 		app.audio.sniff()
 	else:
 		app.audio.movement(route.habitat, 2)
@@ -1082,20 +1109,20 @@ func collection_radius() -> float:
 			return 9.
 		if actor.style == Kind.MAVIS:
 			return 3.8
-		return (2.22 if not route.expert else 1.719) + skill.range_bonus()
+		return (2.22 if not route.expert else 1.719) + skill.range_bonus(velocity.length_squared() < .54)
 	if hint >= 0 and route.meeting(hint):
 		return [12., 10.77, 9.3][route.level]
 	if observing():
 		return 3.68 if route.expert else 4.05
 	if route.on_trail():
-		return [3.17, 2.22, 1.57][route.level] + skill.range_bonus()
-	return (4.12 if route.guided and power > .446 else route.reach()) + skill.range_bonus()
+		return [3.17, 2.22, 1.57][route.level] + skill.range_bonus(velocity.length_squared() < .54)
+	return (4.12 if route.guided and power > .446 else route.reach()) + skill.range_bonus(velocity.length_squared() < .54)
 
 
 func at_height() -> bool:
 	if trial:
 		return trial.ready(self)
-	return skill.active(Kind.MINNOS) or route.correct_height(hint, lift)
+	return skill.reaches_high() or route.correct_height(hint, lift)
 
 
 func _check_pickup(dt: float):
@@ -1106,7 +1133,7 @@ func _check_pickup(dt: float):
 		return
 	if observing():
 		if velocity.length() < 0.73:
-			trust = minf(1.0, trust + dt / (1.89 if route.expert else 1.22))
+			trust = minf(1.0, trust + dt * skill.amount("trust", 1.) / (1.89 if route.expert else 1.22))
 			var delta := goal_at(hint) - at
 			actor.rotation.y = lerp_angle(actor.rotation.y, atan2(delta.x, delta.y), 1.0 - exp(-dt * 4.1))
 		else:
@@ -1115,6 +1142,7 @@ func _check_pickup(dt: float):
 			return
 	if not route.take(hint):
 		return
+	skill.event(care, "collect")
 	if route.meeting(hint):
 		var kind: int = route.family_species(hint)
 		app.profile.discover(route.zone, Atlas.SIGHTS + route.family(hint))
@@ -1200,6 +1228,7 @@ func begin_dance():
 	dance_mode = true
 	at = Route.STAGE + Vector2(0, 5.5)
 	actor.rotation.y = 0.229
+	talent_cue.hide()
 	actor.dancing = true
 	lift = 0
 	_position_actor()
@@ -1257,6 +1286,7 @@ func take_break(id: int):
 	actor.tilt = 0.
 	actor.bank = 0.
 	_position_actor()
+	talent_cue.hide()
 	care.begin(self, id)
 	if care.sleeping():
 		app.go("nap")

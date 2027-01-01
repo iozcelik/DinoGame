@@ -144,9 +144,10 @@ func compare(id: int):
 	go("measure",id)
 
 
-func open_book(id := -1):
+func open_book(id := -1, moves := false):
 	var focus := (tab if page == "choose" else -1) if id < 0 else id
 	library.begin(page,tab,profile,focus)
+	library.moves = moves
 	if id < 0:
 		go("diopedia")
 		audio.say("diopedia",.28)

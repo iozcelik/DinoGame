@@ -256,11 +256,11 @@ func _trunks():
 		logs.append([a, b, item])
 
 
-func obstruction(p: Vector2, shove := false) -> Vector2:
+func obstruction(p: Vector2, shove := false, reach := .0) -> Vector2:
 	for log_pair in logs:
 		var foot := Geometry2D.get_closest_point_to_segment(p, log_pair[0], log_pair[1])
 		var distance := p.distance_to(foot)
-		if distance < .757:
+		if distance < .757 + (reach if shove else .0):
 			var normal := (p - foot).normalized() if distance > .0001 else Vector2.UP
 			if shove:
 				var item: MeshInstance3D = log_pair[2]

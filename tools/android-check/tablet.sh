@@ -59,9 +59,10 @@ df -k /data 2>/dev/null | awk 'NR == 2 && $4 ~ /^[0-9]+$/ {
 case ",$(getprop ro.product.cpu.abilist)," in
     *,arm64-v8a,*) echo 'Android ARM64 desteği bildiriyor.' ;;
     *,,*) echo 'İşlemci desteği okunamadı.' ;;
-    *) echo 'Android ARM64 desteği bildirmiyor. Dino70.apk bu mimariyi gerektirir.' ;;
+    *) echo 'Android ARM64 desteği bildirmiyor. Dino80.apk bu mimariyi gerektirir.' ;;
 esac
 found=0
+check_file Dino80.apk 63960510 ec4ac22a492455883e131285b87445cde4899a61dc62440609a724e5d2a7cf57
 check_file Dino70.apk 52375818 8b3c5b11a1158481c85b6b2a89a7ef18dbdbc57ceb3d279c977ee0f31e9a604f
 check_file Dino61.apk 41545296 c0d2c22bd8f658addda14c79130b70f9d3750482650bdd90753dec2b3847fab1
 check_file Dino60.apk 41545296 e6eadd9a11805d2ef7458e6a634ad19da3c143aa7080edf2ff8389df3c700298

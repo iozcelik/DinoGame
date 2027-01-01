@@ -7,6 +7,7 @@ const Wilds = preload("res://game/wilds.gd")
 const Atlas = preload("res://game/atlas.gd")
 const Friend = preload("res://game/friend.gd")
 const Props = preload("res://game/props.gd")
+const Trail = preload("res://game/strike_trail.gd")
 const Kind = Book.Friend
 const Habitat = Book.Habitat
 const GOAL := 3
@@ -36,7 +37,8 @@ var success := false
 var awarded := false
 var last_move := -1
 var time := 0.
-var wave: MeshInstance3D
+var waves := [Trail.new(), Trail.new()]
+var source := 0
 var shield: MeshInstance3D
 var star: MeshInstance3D
 var rng := RandomNumberGenerator.new()
@@ -70,6 +72,9 @@ func setup(controller, guest: int):
 	var hero := Friend.new(world.actor.kind, app.profile.paints[world.actor.kind], app.profile.hats[world.actor.kind])
 	add_child(hero)
 	actors.append(hero)
+	for path in waves:
+		add_child(path)
+	waves[0].configure(hero.kind)
 	_rival()
 	for i in 2:
 		if world.route.habitat != Habitat.AIR:
@@ -77,10 +82,9 @@ func setup(controller, guest: int):
 			var shade := Props.make(self, "shade", world._surface(p) + Vector3.UP * .062, Color.WHITE)
 			shade.basis = Basis(Quaternion(Vector3.UP, world.ground.slope_at(p)))
 			shade.scale = Vector3(2.19, 1., 1.04)
-	wave = Props.make(self, "wave", Vector3.ZERO, Color("ffbe5f"))
 	shield = Props.make(self, "shield", Vector3.ZERO, Color("78e4ec"))
 	star = Props.make(self, "star", Vector3.ZERO, Color("ffcb4f"))
-	for item in [wave, shield, star]:
+	for item in [shield, star]:
 		item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		item.hide()
 	_frame()
@@ -104,6 +108,7 @@ func _rival():
 	guest.clock += 1.417
 	add_child(guest)
 	actors.append(guest)
+	waves[1].configure(id)
 
 
 func change():
@@ -156,7 +161,8 @@ func _prepare():
 		a.gesture.guard = 0.
 	star.hide()
 	shield.hide()
-	wave.hide()
+	for path in waves:
+		path.clear()
 
 
 func _signal():
@@ -206,11 +212,10 @@ func _resolve(mask: int):
 	if local and mask == 0:
 		app.audio.note(1, -15)
 		return
-	var source: int = 0 if success == (cue == ATTACK) else 1
-	if not local:
-		source = 0 if success and cue == ATTACK else 1
-	var kind: int = actors[source].kind
-	app.audio.effect("call" if actors[source].style == Kind.BONCUK else "swoosh", kind)
+	var block := (success or local) and cue == GUARD
+	source = 0 if success != block else 1
+	if winners != 3 or not block:
+		app.audio.strike(actors[source].kind)
 	_exchange()
 
 
@@ -218,12 +223,15 @@ func _exchange():
 	if winners == 0:
 		return
 	var block := (success or local) and cue == GUARD
-	var source: int = 0 if success != block else 1
 	if winners == 3:
-		for a in actors:
-			a.gesture.attack(timer if not block else 0.)
-			a.gesture.guard = sin(clampf(timer / .87, 0., 1.) * PI) if block else 0.
-		_award(actors[0].torso.global_position.lerp(actors[1].torso.global_position, .5))
+		var shared: Vector3 = actors[0].torso.global_position.lerp(actors[1].torso.global_position, .5)
+		for i in actors.size():
+			var twin = actors[i]
+			twin.gesture.attack(timer if not block else 0.)
+			twin.gesture.guard = sin(clampf(timer / .87, 0., 1.) * PI) if block else 0.
+			if not block:
+				waves[i].sample(twin, shared, inverse_lerp(.177, .664, timer), app.profile.reduced_motion)
+		_award(shared)
 		return
 	var target := 1 - source
 	var a = actors[source]
@@ -238,12 +246,7 @@ func _exchange():
 	if shield.visible:
 		shield.position = finish
 		shield.rotation.y = -.647 * sign_x
-	wave.visible = timer > .177 and timer < .664 and not calm
-	if wave.visible:
-		var ratio := smoothstep(.177, .664, timer)
-		wave.position = a.head.global_position.lerp(finish, ratio)
-		wave.rotation = Vector3(0, sign_x * .846, ratio * 1.6)
-		wave.scale = Vector3.ONE * (.611 + ratio * .891)
+	waves[source].sample(a, finish, inverse_lerp(.177, .664, timer), calm)
 	_award(finish)
 
 

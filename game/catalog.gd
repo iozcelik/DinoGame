@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Guide = preload("res://game/bestiary.gd")
+const Moves = preload("res://game/repertoire.gd")
 const S = Guide.Species
 const G = Guide.Group
 const COUNT := Guide.COUNT
@@ -10,15 +11,12 @@ enum Friend { MINNOS, KANAT, KOPUK, BONCUK, POFUDUK, MAVIS }
 enum Island { VALLEY, MOUNTAINS, REEF, FOREST, FESTIVAL }
 const PACE := [5.19, 10.48, 7.63, 7.34, 5.65, 8.53]
 
-# The six original actors define the six sets of controls, ability rules
-# and tutorial recordings. Species id and play style must remain independent.
+# Locomotion, starter facts and the six habitat trials stay compatible
+# with earlier saves. Every species has its own moves in repertoire.gd.
 const ORDER := [Friend.BONCUK, Friend.KANAT, Friend.KOPUK, Friend.MINNOS, Friend.POFUDUK, Friend.MAVIS]
 const ABILITIES := [
 	{
 		"name": "Minnoş",
-		"skill": "Yüksek dal",
-		"icon": "neck",
-		"use": "Uzun boynunla uzaktaki yapraklara ve yüksek hedeflere eriş.",
 		"duration": 6.0,
 		"recovery": 11.0,
 		"mode": Habitat.LAND,
@@ -26,9 +24,6 @@ const ABILITIES := [
 	},
 	{
 		"name": "Kanat",
-		"skill": "Süzül",
-		"icon": "glide",
-		"use": "Sıcak havayla yüksel. Vadinin üzerinden hızla süzül.",
 		"duration": 7.0,
 		"recovery": 12.0,
 		"mode": Habitat.AIR,
@@ -37,9 +32,6 @@ const ABILITIES := [
 	},
 	{
 		"name": "Köpük",
-		"skill": "Usta dalış",
-		"icon": "dive",
-		"use": "Dört yüzgeçle derine in. Dar yerlerde hızla yön değiştir.",
 		"duration": 7.0,
 		"recovery": 11.0,
 		"mode": Habitat.SEA,
@@ -47,9 +39,6 @@ const ABILITIES := [
 	},
 	{
 		"name": "Boncuk",
-		"skill": "Koku izi",
-		"icon": "scent",
-		"use": "Havayı kokla. En yakın hedefin izini gör ve hızlan.",
 		"duration": 7.0,
 		"recovery": 13.0,
 		"mode": Habitat.LAND,
@@ -57,9 +46,6 @@ const ABILITIES := [
 	},
 	{
 		"name": "Pofuduk",
-		"skill": "Güçlü itiş",
-		"icon": "push",
-		"use": "Başını eğ ve yolunu kapatan kütükleri kenara it.",
 		"duration": 6.0,
 		"recovery": 9.0,
 		"mode": Habitat.LAND,
@@ -67,9 +53,6 @@ const ABILITIES := [
 	},
 	{
 		"name": "Maviş",
-		"skill": "Kuyruk gücü",
-		"icon": "fluke",
-		"use": "Güçlü kuyruğunla akıntıyı aş. Hedefe doğru hızla yüz.",
 		"duration": 6.0,
 		"recovery": 10.0,
 		"mode": Habitat.SEA,
@@ -176,6 +159,7 @@ static func _register() -> Array:
 		var style := _style(id)
 		var data: Dictionary = ABILITIES[style].duplicate()
 		var page: Dictionary = Guide.PAGES[id]
+		data.merge(Moves.CARDS[id])
 		data.style = style
 		data.species = Guide.scientific(id)
 		data.title = Guide.title(id)
@@ -196,10 +180,6 @@ static func _register() -> Array:
 			data.speed *= lerpf(1.045, .968, weight)
 			data.duration += snappedf((weight - .3) * 1.7, .1)
 			data.recovery += snappedf((weight - .4) * 1.35, .1)
-			if style == Friend.POFUDUK:
-				data.use = "Kütüğe yaklaş ve onu yolun dışına doğru it."
-			if id == S.MICRORAPTOR:
-				data.use = "Dört tüylü kanadını aç. Hava akımıyla yüksel ve süzül."
 		result.append(data)
 	return result
 

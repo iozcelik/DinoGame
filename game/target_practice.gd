@@ -6,9 +6,7 @@ const Book = preload("res://game/catalog.gd")
 const Props = preload("res://game/props.gd")
 const Atlas = preload("res://game/atlas.gd")
 const Gesture = preload("res://game/gesture.gd")
-const TINT := [Color("f9d072"), Color("def6d4"), Color("82e1f8"), Color("ffbd4a"), Color("ffd389"), Color("73dded")]
-const RECOVERY := .82
-const IMPACT := .424
+const Trail = preload("res://game/strike_trail.gd")
 
 
 class Target:
@@ -18,7 +16,9 @@ class Target:
 
 
 var targets: Array[Target] = []
-var wave: MeshInstance3D
+var wave := Trail.new()
+var impact: float
+var recovery: float
 var reach := 7.
 var time := -1.
 var hits := 0
@@ -27,15 +27,17 @@ var taught := false
 var aimed: Target
 var selected: Target
 var point: Vector3
-var origin: Vector3
 var heading := 0.
 var greeter: Node3D
 
 
 func setup(world):
-	reach = [8.74, 7.46, 6.12][world.route.level]
-	wave = Props.make(self, "wave", Vector3.ZERO, TINT[world.actor.style])
-	wave.hide()
+	var id: int = world.actor.kind
+	reach = [8.74, 7.46, 6.12][world.route.level] + Trail.reach_bonus(id)
+	impact = Trail.impact(id)
+	recovery = Trail.recovery(id)
+	add_child(wave)
+	wave.configure(id)
 	# The first target is in range on a new island. Follow the others
 	# along the paths towards landmarks and animal clearings.
 	for offset in [Vector2(-4.92, -3.15), Vector2(5.84, -9.2), Vector2(-3., -17.2)]:
@@ -67,9 +69,13 @@ func _place(world, near: Vector2):
 	targets.append(t)
 
 
+func distance_limit(world) -> float:
+	return reach + world.skill.amount("aim")
+
+
 func closest(world) -> Target:
 	var best: Target
-	var distance := reach * reach
+	var distance := pow(distance_limit(world), 2.)
 	for t in targets:
 		if t.broken > 0.:
 			continue
@@ -134,7 +140,7 @@ func approach(world, best: Target) -> bool:
 func _ready_to_hit(world, t: Target) -> bool:
 	return (
 		t.broken <= 0.
-		and world.at.distance_to(t.center) <= reach
+		and world.at.distance_to(t.center) <= distance_limit(world)
 		and world.ground.trails._straight(world.at, t.center, .06)
 	)
 
@@ -161,10 +167,11 @@ func strike(world, target: Target = null) -> bool:
 		point = world.actor.position + to_friend * .48 + Vector3.UP
 		world.care.say("Bir arkadaşın var!  ·  Düelloya çağır")
 	else:
-		point = world.actor.position + Vector3(sin(heading) * reach, 1.27, cos(heading) * reach)
+		var distance := distance_limit(world)
+		point = world.actor.position + Vector3(sin(heading) * distance, 1.27, cos(heading) * distance)
 		world.care.say(Gesture.move_name(world.actor) + "  ·  Hedefe yaklaş", 1.33)
-	origin = world.actor.head.global_position
-	world.app.audio.effect("call" if world.actor.style == Book.Friend.BONCUK else "swoosh", world.actor.kind)
+	wave.clear()
+	world.app.audio.strike(world.actor.kind)
 	return true
 
 
@@ -186,7 +193,7 @@ func reset(world):
 	selected = null
 	aimed = null
 	greeter = null
-	wave.hide()
+	wave.clear()
 	world.actor.gesture.attack(0.)
 
 
@@ -215,15 +222,8 @@ func tick(world, dt: float):
 	a.gesture.attack(time)
 	if (selected or greeter) and time < .35:
 		a.rotation.y = rotate_toward(a.rotation.y, heading, dt * 16.)
-	if time <= .21:
-		origin = a.head.global_position
-	wave.visible = not calm and time > .154 and time < IMPACT
-	if wave.visible:
-		var progress := inverse_lerp(.154, IMPACT, time)
-		wave.position = origin.lerp(point, progress)
-		wave.rotation = Vector3(0, heading, time * 4.)
-		wave.scale = Vector3.ONE * (.428 + progress * 1.12)
-	if previous < IMPACT and time >= IMPACT:
+	wave.sample(a, point, inverse_lerp(.154, impact, time), calm)
+	if previous < impact and time >= impact:
 		if selected:
 			_break(world, selected)
 		elif greeter:
@@ -231,7 +231,9 @@ func tick(world, dt: float):
 			if not calm:
 				greeter.celebrate()
 			world.app.audio.note(3, -12)
-	if time >= RECOVERY:
+	if time >= recovery:
+		a.gesture.attack(0.)
+		wave.clear()
 		time = -1.
 		selected = null
 		greeter = null
@@ -241,6 +243,7 @@ func _break(world, t: Target):
 	t.art.hide()
 	t.broken = 36.
 	hits += 1
+	world.skill.event(world.care, "hit")
 	reward = 0.
 	world._burst(point, 13)
 	if not world.app.profile.reduced_motion:
@@ -254,5 +257,5 @@ func _break(world, t: Target):
 		world.care.say("Üç hedef!  ·  Yeteneğin hazır", 2.27)
 		world.app.audio.note(6, -8)
 	else:
-		world.care.say("Hedef kırıldı!   %d / 3" % (hits % 3))
+		world.care.say("%s   ·   %d / 3" % [Gesture.move_name(world.actor), hits % 3])
 	world.app.audio.effect("crunch")

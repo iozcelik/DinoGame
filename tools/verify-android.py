@@ -2,6 +2,7 @@
 
 import configparser
 import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -44,12 +45,15 @@ def compare_game_files(variant, universal, architectures, direct_launcher=False)
 def verify_diopedia(archive, paths):
     # A dynamically loaded card can work in the editor but be absent from
     # an offline export. Verify the remap and its payload for every animal.
-    resources = ["art/voice/diopedia.ogg"]
+    lines = Path(__file__).with_name("narration.tr.json")
+    resources = [f"art/voice/{key}.ogg" for key in json.loads(lines.read_text("utf-8"))]
     for index in range(54):
         resources.extend((
             f"art/guide/{index}.webp",
             f"art/voice/bilgi{index}.ogg",
             f"art/voice/animal{index}.ogg",
+            f"art/voice/skill{index}.ogg",
+            f"art/voice/hamle{index}.ogg",
             f"art/field/reply{index}.ogg",
         ))
     for name in resources:
@@ -59,7 +63,8 @@ def verify_diopedia(archive, paths):
         check(reference, f"Missing imported resource path for {name}")
         data = "assets/" + reference.group(1).decode("utf-8")
         check(data in paths and archive.getinfo(data).file_size > 0, f"Missing imported data for {name}")
-    for script in ["bestiary", "diopedia", "library", "ruler", "specimen", "anatomy", "limbs", "plates", "skulls"]:
+    for script in ("bestiary", "diopedia", "library", "ruler", "specimen", "anatomy", "limbs",
+                   "plates", "skulls", "rehearsal", "repertoire", "instinct", "strike_trail", "talent_cue"):
         check(f"assets/game/{script}.gdc" in paths, f"Missing guide script {script}")
 
 

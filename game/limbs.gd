@@ -192,4 +192,4 @@ static func wings(a, side: float):
 	_fan(rear, a, knee, heel, Vector3(-.051 * side, -.012, -.838), Vector3(side * .38, .023, -.044), 9)
 	for i in 3:
 		rear.rod(heel, heel + Vector3(side * .059 * i, -.048, -.313 + .021 * i), .041, .004, CLAW)
-	rear.attach_skin(a.torso, Vector3(side * .17, -.034, -.405))
+	a.hindwings.append(rear.attach_skin(a.torso, Vector3(side * .17, -.034, -.405)))

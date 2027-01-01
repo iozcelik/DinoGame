@@ -51,6 +51,7 @@ func _run():
 		await process_frame
 		_layout(w)
 		await _exercise(w, id)
+		_talent(w, id)
 		await _meals(w, id)
 		_targets(w)
 		await _invite(w)
@@ -190,6 +191,39 @@ func _exercise(w, id: int):
 	await process_frame
 
 
+func _talent(w, id: int):
+	var info: Dictionary = Book.FRIENDS[id]
+	var hud = game.screen
+	w.cooldown = 3.
+	var before: Vector3 = w.care.meters
+	w.care.meters = Vector3(.21, .24, .27)
+	var normal: float = w.practice.distance_limit(w)
+	_finger(hud.skill_center)
+	check(w.skill.remaining > 0. and hud.skill_label.text == info.skill, "tap real skill %d" % id)
+	check(game.audio.played == "skill%d" % id, "species skill clip %d" % id)
+	check(is_equal_approx(w.practice.distance_limit(w) - normal, info.effects.get("aim", .0)), "reach %d" % id)
+	if info.effects.has("restore"):
+		var meter: int = w.skill.METER[info.effects.restore]
+		check(is_equal_approx(w.care.meters[meter], 1.), "instant refill %d" % id)
+	if info.effects.has("hint"):
+		check(w.cooldown == 0., "fresh hint")
+	if info.effects.get("scout") == "family":
+		check(w.tracked >= Atlas.SIGHTS, "directed to family")
+	elif info.effects.get("scout") == "place":
+		check(w.tracked >= 0 and w.tracked < Atlas.SIGHTS, "directed to landmark")
+	_field_time(w, 8)
+	check(w.actor.exertion > .8 and w.talent_cue.visible != game.profile.reduced_motion, "skill cue %d" % id)
+	var left: float = w.skill.remaining
+	_finger(hud.skill_center)
+	check(w.skill.remaining == left, "cooldown prevents second tap")
+	w.skill.tick(40.)
+	w.cooldown = .0
+	_field_time(w, 5)
+	check(not w.talent_cue.visible and is_equal_approx(normal, w.practice.distance_limit(w)), "bonus ends")
+	w.care.meters = before
+	w.travel_to(-1)
+
+
 func _meals(w, id: int):
 	var initial: Vector2 = w.at
 	var c = w.care
@@ -255,6 +289,7 @@ func _targets(w):
 	_field_time(w, 6)
 	check(p.hits == 0 and w.actor.gesture.strike > .5, "windup before a single impact")
 	check(p.wave.visible != game.profile.reduced_motion, "reduced motion hides rings")
+	check(p.wave.pose == w.skill.info.pose and p.wave.arc == w.skill.info.arc, "matching trajectory")
 	_field_time(w, 12)
 	check(p.hits == 1 and not p.targets[0].art.visible, "one target only")
 	for id in [1, 2]:

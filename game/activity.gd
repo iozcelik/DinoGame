@@ -95,7 +95,7 @@ func display(controller):
 		return
 	_question()
 	if key == "listen":
-		_demo(3.33 if app.profile.sound and app.profile.narration else 0.54)
+		_demo(_after_voice("listen", .54, .16))
 
 
 func _save_puzzle():
@@ -249,6 +249,14 @@ func replay():
 		_demo(0.31)
 
 
+# Let the last word finish before the first sound in the listening puzzle.
+func _after_voice(clip: String, silent: float, delay := .0) -> float:
+	if not app.profile.sound or not app.profile.narration:
+		return silent
+	var stream: AudioStream = load("res://art/voice/%s.ogg" % clip)
+	return delay + stream.get_length() + .24
+
+
 func _demo(wait: float):
 	locked = true
 	feedback.text = "Önce izle ve dinle…"
@@ -300,7 +308,7 @@ func pick(i: int):
 		app.audio.say("again")
 		feedback.text = "Birlikte tekrar deneyelim."
 		if key == "listen":
-			_demo(1.68 if app.profile.sound and app.profile.narration else 0.39)
+			_demo(_after_voice("again", .39))
 		elif guided or tries >= 2 + level:
 			var hint: Button = buttons[choices.find(answers[index])]
 			for node in buttons:

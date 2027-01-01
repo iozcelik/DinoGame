@@ -12,6 +12,7 @@ var joints := {}
 var legs := []
 var limbs := []
 var tips := []
+var hindwings := []
 var base_y: float
 var eye_y: float
 
@@ -42,6 +43,8 @@ func _init(model):
 		limbs.append(root.get_path_to(limb))
 	for tip in model.tips:
 		tips.append(root.get_path_to(tip))
+	for wing in model.hindwings:
+		hindwings.append(root.get_path_to(wing))
 	if template.pack(root) == OK:
 		cache[model.kind] = self
 		if model.kind >= 9:
@@ -68,3 +71,5 @@ func build(model):
 		model.limbs.append(root.get_node(path))
 	for path in tips:
 		model.tips.append(root.get_node(path))
+	for path in hindwings:
+		model.hindwings.append(root.get_node(path))

@@ -35,6 +35,7 @@ var jaw: Node3D
 var limbs: Array[Node3D] = []
 var legs := []
 var tips := []
+var hindwings: Array[MeshInstance3D] = []
 var tail: Node3D
 var end_tail: Node3D
 var accessory: Node3D
@@ -818,19 +819,8 @@ func _pose(dt: float):
 		sin(t * 1.24) * 0.134 + bank * 0.21 + watch * attention,
 		sin(t * 1.49) * 0.041
 	)
-	if exertion > 0:
-		match style:
-			Kind.BONCUK:
-				# Sniff into the air, then sweep from side to side while tracking.
-				head.rotation.x -= (.134 + .067 * cos(t * 9.2)) * exertion
-				head.rotation.y += sin(t * 2.95) * exertion * .231
-				torso.rotation.x -= (.104 - motion * .125) * exertion
-			Kind.MINNOS:
-				torso.rotation.x -= .238 * exertion
-				head.rotation.x -= .264 * exertion
-			Kind.POFUDUK:
-				torso.rotation.x += .176 * exertion
-				head.rotation.x += .367 * exertion
+	if exertion > 0.:
+		gesture.talent(self, exertion)
 	eyes.scale.y = clampf(absf(fmod(t, 4.04) - 1.81) * 12.1, 0.07, 1.0)
 	eyes.position.y = (1.0 - eyes.scale.y) * eye_y
 	if tail:
@@ -856,7 +846,8 @@ func _pose(dt: float):
 			for leg in legs:
 				_plant(leg, torso.position.y - base_y)
 			for i in limbs.size():
-				limbs[i].rotation.x = sin(stride + PI * i) * motion * 0.25
+				limbs[i].rotation = Vector3(sin(stride + PI * i) * motion * 0.25, .0, .0)
+				gesture.arm(self, i)
 		Book.Habitat.AIR:
 			torso.rotation.z += bank
 			# Short bursts of wingbeats alternate with gliding.
@@ -903,6 +894,7 @@ func _plant(leg: Dictionary, bounce: float):
 	var step_y := sin(progress * PI) * swing * (.327 if biped else .191) * (.79 + .21 * swing)
 	var hip: Vector3 = leg.thigh.position
 	var target := hip + Vector3(0, -reach + step_y + stretch * 0.088, arc * length_fwd)
+	target += gesture.step(self, leg)
 	if biped:
 		target.y += stretch * .139
 		target.z -= stretch * .106

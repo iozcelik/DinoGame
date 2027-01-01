@@ -21,6 +21,8 @@ check_godot() {
 check_godot "" --editor --import
 check_godot "PASS interaction" --fixed-fps 60 --script tests/interaction.gd
 check_godot "PASS diopedia" --fixed-fps 60 --script tests/diopedia.gd
+check_godot "PASS signatures" --fixed-fps 60 --script tests/signatures.gd
+check_godot "PASS framing" --fixed-fps 60 --script tests/framing.gd
 check_godot "PASS actions" --fixed-fps 60 --script tests/actions.gd
 check_godot "PASS partners" --fixed-fps 60 --script tests/partners.gd
 check_godot "PASS outdoors" --fixed-fps 60 --script tests/outdoors.gd

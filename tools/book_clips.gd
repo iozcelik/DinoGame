@@ -2,7 +2,7 @@ extends SceneTree
 
 # Export the runtime data verbatim for tools/guide_voice.py. No text file
 # with a second, potentially stale, copy of the 54 cards goes into the APK.
-const Guide = preload("res://game/bestiary.gd")
+const Book = preload("res://game/catalog.gd")
 
 
 func _initialize():
@@ -16,6 +16,10 @@ func _initialize():
 		printerr("Could not write the card data")
 		quit(1)
 		return
-	file.store_string(JSON.stringify(Guide.PAGES))
+	var rows: Array = Book.Guide.PAGES.duplicate(true)
+	for i in Book.COUNT:
+		for key in ["skill", "use", "attack", "how"]:
+			rows[i][key] = Book.FRIENDS[i][key]
+	file.store_string(JSON.stringify(rows))
 	file.close()
 	quit()

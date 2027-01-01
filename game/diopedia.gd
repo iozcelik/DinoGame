@@ -20,6 +20,7 @@ var span: float
 var results: Control
 var search: LineEdit
 var view: Studio
+var info: Panel
 var sound_button: Button
 var speaking := ""
 var favorite: Button
@@ -62,7 +63,7 @@ func _shelf():
 	search = LineEdit.new()
 	search.name = "Search"
 	search.text = index.query
-	search.placeholder_text = "Adını ara"
+	search.placeholder_text = "Tür veya hamle ara"
 	search.clear_button_enabled = true
 	search.max_length = 44
 	search.add_theme_font_override("font", FontBold)
@@ -141,7 +142,7 @@ func _refresh():
 	if index.shown.is_empty():
 		var empty := index.filter == Library.Filter.FAVORITES and not index.query
 		glyph("star" if empty else "book", mid + Vector2(0, -56), 80, HONEY, results)
-		var tip := "Bir kart açıp yıldıza dokun." if empty else "Bir de kısa adıyla ara."
+		var tip := "Bir kart açıp yıldıza dokun." if empty else "Kısa adını ya da bir hamlesini ara."
 		label(tip, mid + Vector2(0, 23), 32, PAPER, 0, results)
 		pill("Hepsini göster", "book", mid + Vector2(0, 113), Vector2(317, 72), _filter.bind(0), HONEY, 26, results)
 	_footer()
@@ -158,8 +159,13 @@ func _paper(id: int) -> Color:
 	return Color("ebefdd")
 
 
+func _open_entry(id: int):
+	index.moves = index.move_labels.has(id)
+	app.read_card(id)
+
+
 func _tile(id: int, at: Vector2, extent: Vector2):
-	var tile := button(at, extent, app.read_card.bind(id), _paper(id), false, results)
+	var tile := button(at, extent, _open_entry.bind(id), _paper(id), false, results)
 	tile.name = "Entry%d" % id
 	for state in ["normal", "hover", "pressed"]:
 		tile.get_theme_stylebox(state).set_corner_radius_all(24)
@@ -168,7 +174,13 @@ func _tile(id: int, at: Vector2, extent: Vector2):
 	var mode: int = Book.FRIENDS[id].mode
 	var tint := BLUE if mode == Book.Habitat.SEA else TEAL
 	glyph(["land", "air", "sea"][mode], Vector2(32, 29), 32, tint, tile)
-	label(Guide.length_text(id), Vector2(w - 54, 29), 21, tint, 0, tile, FontBold)
+	if index.move_labels.has(id):
+		var move: String = index.move_labels[id]
+		var badge := panel(Vector2(w - 120, 25), Vector2(211, 36), HONEY, 18, 0, tile)
+		badge.name = "Match"
+		label(move, Vector2(105, 18), fit_size(move, 189., 21, FontBold), INK, 0, badge, FontBold).name = "Move"
+	else:
+		label(Guide.length_text(id), Vector2(w - 54, 29), 21, tint, 0, tile, FontBold)
 	var margin := 91 if mode == Book.Habitat.AIR or Guide.PAGES[id].group == Guide.Group.NECK else 69
 	portrait(id, Vector2(w * .5, h * .5 - 8), Vector2(w - margin, h - 63), tile)
 	var name := Guide.title(id)
@@ -228,10 +240,11 @@ func _entry(id: int):
 	var holder := panel(Vector2(left + w * .5, mid.y - 4.), Vector2(w, h), _paper(id), 32, 4)
 	holder.name = "Diorama"
 	_model(id, holder)
-	var info := panel(Vector2(left + span - w * .5, mid.y - 4.), Vector2(w, h), PEARL, 32, 4)
-	_story(id, info)
+	info = panel(Vector2(left + span - w * .5, mid.y - 4.), Vector2(w, h), PEARL, 32, 4)
+	info.name = "Guide"
+	_contents(id)
 	var base := mid.y + h * .5 + 52.
-	_listen("bilgi%d" % id, Vector2(left + 108, base))
+	_listen(_entry_clip(id), Vector2(left + 108, base))
 	pill("Sesini duy", "call", Vector2(left + 361, base), Vector2(248, 73), _call.bind(id), FERN, 24).name = "Call"
 	if is_instance_valid(app.world):
 		var meeting := Library.meeting(app.world, id)
@@ -310,9 +323,85 @@ func _model(id: int, holder: Panel):
 
 func _turn(event: InputEvent):
 	if event is InputEventScreenDrag or (event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+		view.cancel_demo()
 		view.turn(event.relative.x * .011)
 		if profile.reduced_motion:
 			view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _contents(id: int):
+	for child in info.get_children():
+		info.remove_child(child)
+		child.queue_free()
+	var w := info.size.x
+	var intro := (w - 44.) * .36
+	var play := w - 44. - intro
+	var moves: bool = index.moves
+	pill("Bilgiler", "book", Vector2(17 + intro * .5, 47), Vector2(intro, 60), _section.bind(false),
+		PAPER if moves else FERN, 23, info).name = "Facts"
+	pill("Yetenek ve saldırı", "attack", Vector2(w - 17 - play * .5, 47), Vector2(play, 60), _section.bind(true),
+		FERN if moves else Color("f8dc9f"), 24, info).name = "Moves"
+	if moves:
+		_moves(id, info)
+	else:
+		_story(id, info)
+
+
+func _entry_clip(id: int) -> String:
+	return ("hamle%d" if index.moves else "bilgi%d") % id
+
+
+func _section(moves: bool):
+	if moves == index.moves:
+		return
+	app.audio.stop_voice()
+	speaking = ""
+	index.moves = moves
+	view.cancel_demo()
+	_contents(app.tab)
+	_listen(_entry_clip(app.tab), sound_button.position + sound_button.size * .5)
+
+
+func _moves(id: int, holder: Panel):
+	var row: Dictionary = Book.FRIENDS[id]
+	var width := holder.size.x - 36.
+	var height := (holder.size.y - 144.) * .5
+	var span_y := height + 13.
+	for i in 2:
+		var special := i == 0
+		var ink := TEAL if special else Color("84491e")
+		var paper := Color("e1eddd") if special else Color("f9e6c9")
+		var box_at := Vector2(holder.size.x * .5, 92. + height * .5 + span_y * i)
+		var tile := panel(box_at, Vector2(width, height), paper, 21, 0, holder)
+		tile.name = "Talent" if special else "Strike"
+		var tint := MINT if special else HONEY
+		var y := height * .284
+		var pad := panel(Vector2(53, y), Vector2.ONE * 72, tint, 36, 0, tile)
+		glyph(row.icon if special else "attack", Vector2(36, 36), 47, INK, pad)
+		var seconds := str(snappedf(row.duration, .1)).trim_suffix(".0").replace(".", ",")
+		var tag := "YETENEK  ·  %s sn" % seconds if special else "SALDIRI  ·  Saldır tuşu"
+		var heading := label(tag, Vector2(0, y - 21), 18, ink, 0, tile, FontBold)
+		heading.position.x = 103
+		var caption: String = row.skill if special else row.attack
+		var title_label := label(caption, Vector2(0, y + 11), fit_size(caption, width - 267., 36, Display), DARK, 0, tile, Display)
+		title_label.position.x = 102
+		title_label.name = "Title"
+		pill("Dene", "play", Vector2(width - 83, y), Vector2(137, 64), _demo.bind(not special), FERN if special else HONEY, 23, tile).name = "Try"
+		var explanation: String = row.use if special else row.how
+		var details := paragraph(explanation, Vector2(width * .5, height * .74),
+			Vector2(width - 35., height * .473), 27 if height > 224 else 24, tile)
+		details.name = "Description"
+		details.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var footer := "Oyunda hedef kır, dostunla yıldız topla!"
+	label(footer, Vector2(holder.size.x * .5, holder.size.y - 21), fit_size(footer, width, 21), TEAL, 0, holder)
+
+
+func _demo(strike: bool):
+	if strike:
+		app.audio.strike(app.tab)
+	elif not speaking:
+		app.audio.say("skill%d" % app.tab)
+	view.demonstrate(strike, app.profile.reduced_motion)
 
 
 func _story(id: int, holder: Panel):
@@ -320,32 +409,25 @@ func _story(id: int, holder: Panel):
 	var w := holder.size.x
 	var h := holder.size.y
 	var period := "%s   ·   Yaklaşık %d milyon yıl önce" % [row.period, row.mya]
-	var banner := panel(Vector2(w * .5, 47.), Vector2(w - 36, 61), FERN, 21, 0, holder)
-	label(period, banner.size * .5, fit_size(period, w - 63, 23), PEARL, 0, banner)
 	var x := w * .5
-	var body_height := h - 262.
+	label(period, Vector2(x, 105.), fit_size(period, w - 52, 22), TEAL, 0, holder, FontBold)
+	var body_height := h - 289.
 	var lead := paragraph(
-		row.clue,
-		Vector2(x, 86. + body_height * .235),
-		Vector2(w - 67, body_height * .47),
-		30 if body_height > 285 else 27,
-		holder
+		row.clue, Vector2(x, 123. + body_height * .21), Vector2(w - 54., body_height * .42),
+		29 if body_height > 257. else 25, holder
 	)
 	lead.name = "Clue"
 	lead.add_theme_font_override("font", FontBlack)
 	lead.add_theme_color_override("font_color", TEAL)
 	var note := paragraph(
-		row.note,
-		Vector2(x, 86. + body_height * .728),
-		Vector2(w - 67, body_height * .531),
-		27 if body_height > 285 else 23,
-		holder
+		row.note, Vector2(x, 123. + body_height * .71), Vector2(w - 52., body_height * .58),
+		26 if body_height > 257. else 22, holder
 	)
 	note.name = "Note"
 	var terms := [Guide.measurement(id), "Besini", "Fosilin bulunduğu yer", "Okunuşu"]
 	var values := [Guide.length_text(id), row.food, row.place, row.spoken]
 	for i in 4:
-		var p := Vector2((i % 2 + .5) * x, h - 133. + (i / 2) * 78.)
+		var p := Vector2((i % 2 + .5) * x, h - 123. + (i / 2) * 71.)
 		panel(p - Vector2(0, 39), Vector2(x - 43, 2), Color("dae1cf"), 1, 0, holder)
 		label(terms[i], p - Vector2(0, 16), 19, TEAL, 0, holder, FontBold)
 		label(values[i], p + Vector2(0, 13), fit_size(values[i], x - 26, 25), DARK, 0, holder)
@@ -381,7 +463,9 @@ func _say(key: String, at: Vector2):
 	_listen(key, at)
 
 
-func _process(_dt):
+func _process(dt):
+	if view and view.demo:
+		view.demo.sample(view, dt)
 	if speaking and app.audio.pending.is_empty() and not app.audio.voice.playing:
 		var key := speaking
 		speaking = ""
@@ -389,6 +473,7 @@ func _process(_dt):
 
 
 func _call(id: int):
+	view.cancel_demo()
 	_enable()
 	app.audio.stop_voice()
 	app.audio.effect("reply%d" % id, id)
@@ -396,10 +481,11 @@ func _call(id: int):
 	if not profile.reduced_motion:
 		view.animal.reply_time = 1.14
 		view.animal.reply_yaw = -.24
-	_listen("bilgi%d" % id, sound_button.position + sound_button.size * .5)
+	_listen(_entry_clip(id), sound_button.position + sound_button.size * .5)
 
 
 func _ask():
+	index.moves = false
 	index.question()
 	app.go("guess")
 	app.audio.say("animal%d" % index.answer, .17)

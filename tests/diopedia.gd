@@ -31,6 +31,7 @@ func _run():
 	index = game.library
 	await process_frame
 	_catalog()
+	_narration()
 	_records()
 	if failed:
 		return
@@ -90,7 +91,8 @@ func _catalog():
 			"art/voice/bilgi%d.ogg" % id,
 			"art/voice/animal%d.ogg" % id,
 			"art/field/reply%d.ogg" % id,
-			"art/voice/skill%d.ogg" % info.style,
+			"art/voice/skill%d.ogg" % id,
+			"art/voice/hamle%d.ogg" % id,
 			"art/voice/trial%d.ogg" % info.style
 		]
 		for path in paths:
@@ -117,10 +119,33 @@ func _catalog():
 			check(options.shown.size() > 5, "filter %d" % i)
 	options.filter = Library.Filter.ALL
 	for id in Book.COUNT:
-		for term in [Guide.PAGES[id].spoken, Guide.PAGES[id].genus.to_upper(), Guide.scientific(id)]:
+		for term in [Guide.PAGES[id].spoken, Guide.PAGES[id].genus.to_upper(), Guide.scientific(id),
+				Book.FRIENDS[id].skill, Book.FRIENDS[id].attack]:
 			options.query = term
 			options.refresh(game.profile)
 			check(id in options.shown, "lookup " + term)
+
+
+func _narration():
+	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/narration.tr.json"))
+	var keys := lines.keys()
+	for id in Book.COUNT:
+		for prefix in ["animal", "bilgi", "skill", "hamle"]:
+			keys.append(prefix + str(id))
+	var digests := {}
+	for key in keys:
+		var path := "res://art/voice/%s.ogg" % key
+		var speech := load(path) as AudioStreamOggVorbis
+		check(speech and not speech.loop and speech.get_length() > .2, "single spoken line " + key)
+		if not speech:
+			return
+		var hash := FileAccess.get_sha256(path)
+		check(not hash.is_empty() and not digests.has(hash), "unique recording " + key)
+		digests[hash] = key
+		if key in ["attack", "defense"]:
+			check(speech.get_length() < 1., "prompt fits the fastest duel " + key)
+	var files := Array(DirAccess.get_files_at("res://art/voice")).filter(func(f): return f.ends_with(".ogg"))
+	check(files.size() == keys.size(), "all narration clips accounted for")
 
 
 func _records():
@@ -234,6 +259,16 @@ func _browse():
 	game.screen.search.text_changed.emit("T.REX")
 	await process_frame
 	check(index.shown == [Book.S.TYRANNOSAURUS], "punctuation and case")
+	game.screen.search.text = "GUR KUKREME"
+	game.screen.search.text_changed.emit(game.screen.search.text)
+	await process_frame
+	check(index.shown == [Book.S.TYRANNOSAURUS], "unaccented attack search")
+	var badge = game.screen.get_node("Cards/Entry3/Match/Move")
+	check(badge.text == "Gür kükreme", "show why a species matched")
+	_visible()
+	await _tap("Cards/Entry3")
+	check(index.moves and game.screen.has_node("Guide/Strike"), "move search opens the matching section")
+	await _tap("Back")
 	await _tap("Cards/Filter0")
 	var all := {}
 	for n in index.pages():
@@ -276,6 +311,29 @@ func _browse():
 			copy.free()
 			check(Rig.cache.size() <= Rig.MAX_TEMPLATES, "bounded geometry cache")
 			all[id] = true
+			await _tap("Guide/Moves")
+			_visible()
+			var card: Dictionary = Book.FRIENDS[id]
+			if id == 53:
+				await _tap("Listen")
+				check(game.audio.played == "hamle53" and game.screen.speaking == "hamle53", "read both moves")
+			for section in ["Talent", "Strike"]:
+				var panel := game.screen.get_node("Guide/" + section) as Panel
+				var ability: bool = section == "Talent"
+				check(panel.get_node("Title").text == (card.skill if ability else card.attack), section + " name")
+				check(panel.get_node("Description").text == (card.use if ability else card.how), section + " text")
+				await _tap("Guide/" + section + "/Try")
+				check(view.demo.active and view.demo.striking != ability, "book demo %d" % id)
+				check(not view.demo.trail.visible and not view.demo.cue.visible, "reduced motion static demo")
+			check(game.tab == id and game.world == null, "card rehearsals do not start games")
+			if id == 53:
+				check(game.screen.speaking == "hamle53", "demonstrations respect the reader")
+				await _tap("Call")
+				check(not view.demo.active and not game.audio.voice.playing, "call cancels narration and demo")
+				await _tap("Listen")
+			await _tap("Guide/Facts")
+			check(not game.audio.voice.playing and not game.audio.pending, "no narration across sections")
+			check(not view.demo.active and not index.moves, "demo stops on page change")
 			if id == 53:
 				await _tap("Star")
 				await _tap("Listen")
@@ -348,18 +406,32 @@ func _selector():
 		check(game.page == "choose" and game.tab == Book.MENU[6 * page], "select page %d" % page)
 		for j in 6:
 			var id: int = Book.MENU[page * 6 + j]
-			check(game.screen.find_child("Select%d" % id, true, false) != null, "selectable " + Guide.title(id))
+			var tile := game.screen.find_child("Select%d" % id, true, false) as Button
+			check(tile != null, "selectable " + Guide.title(id))
+			if game.tab != id:
+				tap_button(tile)
+				await process_frame
+			check(game.tab == id, "choose " + Guide.title(id))
+			_visible()
+			if failed:
+				return
 		if page < 8:
 			await _tap("NextSet")
-	tap_button(game.screen.find_child("Select53", true, false))
-	await process_frame
 	check(game.tab == 53, "last thumbnail")
+	await _tap("MoveCard")
+	check(game.page == "entry" and game.tab == 53 and index.moves, "move shortcut")
+	await _tap("Next")
+	check(game.tab == Book.MENU.front() and game.screen.has_node("Guide/Strike"), "browse moves")
+	await _tap("Back")
+	game.back()
+	await process_frame
+	check(game.page == "choose" and game.tab == 53, "return to selected species")
 	await _tap("SpeciesCard")
 	await _tap("Compare")
 	check(game.screen.has_node("Row53"), "longest name in comparison")
 	await _tap("Row53")
 	await _tap("Diopedia")
-	check(game.page == "entry" and game.tab == 53, "shortcut")
+	check(game.page == "entry" and game.tab == 53 and not index.moves, "facts shortcut")
 	await _tap("Diorama/Ruler")
 	check(game.page == "measure" and index.compare_with == Book.S.TYRANNOSAURUS, "same-scale comparison")
 	_visible()

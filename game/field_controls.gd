@@ -104,7 +104,7 @@ func update(wildlife: bool):
 	var playing: bool = world.practice.time >= 0.
 	pulse.visible = playing
 	if playing:
-		pulse.size.x = maxf(1., 91. * world.practice.time / world.practice.RECOVERY)
+		pulse.size.x = maxf(1., 91. * world.practice.time / world.practice.recovery)
 	attack_pad.scale = Vector2.ONE * (.931 if playing else 1.)
 	attack_pad.modulate = Color("c9b599") if playing else Color.WHITE
 	if counter:

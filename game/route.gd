@@ -13,15 +13,7 @@ const STEPS := [
 const PUZZLES := ["rainbow", "pearl", "listen", "fossils", "river"]
 const FOLLOW := ["pals", "shoal", "invite"]
 const ORDERED := ["bridge", "fly", "lights", "trial", "tracks", "watch", "escort"]
-const TRIALS := ["Yapraklara uzan", "Rüzgârda süzül", "Dibe dal", "Kokuyla iz bul", "Kütükleri it", "Akıntıyı aş"]
-const PROMPTS := [
-	"Yüksek dal düğmesine dokun",
-	"Yükselmek için Süzül düğmesine dokun",
-	"Usta dalış düğmesine dokun",
-	"Koku izi düğmesine dokun",
-	"Güçlü itiş düğmesine dokun",
-	"Kuyruk gücü düğmesine dokun",
-]
+const TRIALS := ["Yapraklara uzan", "Rüzgârda süzül", "Dibe dal", "Gizli izleri bul", "Kütükleri it", "Akıntıyı aş"]
 const TASKS := {
 	"flowers": ["Çiçekleri aç", "flower"],
 	"pals": ["Arkadaşlarını bul", "land"],
