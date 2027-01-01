@@ -18,7 +18,7 @@
 
 **Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino70.apk` tam olarak **52.375.818 bayt** (49,9 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
 
-Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Fiziksel Galaxy Tab A9+ üzerinde 0.7.0 kurulumu henüz doğrulanmadı.
+Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. [Android 16 emülatöründe 0.6.1 üzerinden güncelleme ve Diopedia denemesi](docs/diopedia.md#android-16-denemesi) tamamlandı. Fiziksel Galaxy Tab A9+ üzerinde 0.7.0 kurulumu henüz doğrulanmadı.
 
 <details>
 <summary>Önceki sürüm 0.6.1’in Android 16 ve albüm denemeleri</summary>

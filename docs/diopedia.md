@@ -43,6 +43,42 @@ Kartların Türkçe metinleri bu oyun için yazıldı. Adlar, dönemler, besinle
 
 Çocuklarla birlikte incelemek için ilgili araştırmalar arasında [Microraptor’un dört kanadı](https://doi.org/10.1038/nature01342), [Velociraptor’un kol kemiğindeki tüy izleri](https://doi.org/10.1126/science.1145076), [Yutyrannus’un tüyleri](https://doi.org/10.1038/nature10906), [Sinosauropteryx’in renkleri](https://doi.org/10.1038/nature08740) ve [Spinosaurus’un kuyruğu](https://doi.org/10.1038/s41586-020-2190-3) var.
 
+## Android 16 denemesi
+
+0.6.1 kurulu bir Android 16 emülatörüne ADB ile imzalı ARM64 sürümünü güncelleme olarak yükledik. Emülatör x86_64 üzerinde ARM64 çevirisi kullanıyordu. Kurulumdan önce ve sonra uygulama kimliği, ilk kurulum tarihi ve veri klasörleri aynı kaldı. Kurulu APK’yı cihazdan geri alarak GitHub’daki dosyayla karşılaştırdık. İkisi birebir eşleşti.
+
+832×520 yatay ekranda **Diopedia** listesini ve **Dinozorlar** filtresini açtık. Spinosaurus’a yıldız ekledik, **Dinle** düğmesini ve dokunarak döndürmeyi denedik. Cetvelde yaklaşık 14 metrelik Spinosaurus ile 12 metrelik T. rex arasındaki fark 2 metre çıktı.
+
+| 50 dinozor filtresi | Yıldızlı kart ve sesli okuma |
+| --- | --- |
+| ![Dinozorlar filtresinde 50 kart](oyun/android70-diopedia.png) | ![Ekranda parmakla döndürülen Spinosaurus ve Durdur düğmesi](oyun/android70-spino.png) |
+
+![Android 16’da iki dinozorun ortak ölçekteki boy cetveli](oyun/android70-cetvel.png)
+
+Karttaki **Birlikte oyna** ile Spinosaurus’u seçtik. Mercan Krallığı’nda serbest gezmeye başladık. Çantada **1/54** yazıyordu. Güncellemeden önce Yeşil Vadi’de çekilmiş Stegosaurus fotoğrafı tam boy açıldı. Fotoğrafın üstündeki **Diopedia** kısayolundan ilgili karta girdik. **Aileyi bul** ile aynı gezi sürdü ve Spinosaurus seçilen aileye doğru ilerledi.
+
+| Mercan Krallığı’nda Spinosaurus | Çantadaki Diopedia ve albüm |
+| --- | --- |
+| ![Spinosaurus’la serbest gezi](oyun/android70-mercan.png) | ![Çantanın fotoğraf bölümünde bir kayıt](oyun/android70-canta.png) |
+| **Eski albümden açılan fotoğraf** | **Fotoğraftan ulaşılan kart** |
+| ![Yeşil Vadi’deki Stegosaurus fotoğrafı](oyun/android70-album.png) | ![Stegosaurus kartındaki Aileyi bul düğmesi](oyun/android70-stego.png) |
+
+![Spinosaurus aynı adada Stegosaurus ailesine yöneliyor](oyun/android70-aile.png)
+
+Keşif çantasından Diopedia’ya döndüğümüzde okunan iki kartın sayacı ve Spinosaurus’un yıldızı yerindeydi. Türkçe okunuşla `tireks` araması tek sonuç verdi.
+
+| Okunan kartlar ve yıldız | Okunuşla arama |
+| --- | --- |
+| ![İki okunmuş kartın sayacı ve Spinosaurus yıldızı](oyun/android70-yildiz.png) | ![Tireks yazarak bulunan T. rex kartı](oyun/android70-arama.png) |
+
+**Hangisi?** oyununda önce farklı bir resme dokunduk. Oyun o canlının adını verdi, sonra aynı soruyu yeniden yanıtlayabildik.
+
+| İlk deneme | Doğru yanıt |
+| --- | --- |
+| ![Archelon sorusunda Diplodocus seçildiğinde gelen ipucu](oyun/android70-ipucu.png) | ![Archelon bulununca üç türün adı da görünüyor](oyun/android70-yanit.png) |
+
+Emülatör açılırken sistem arayüzü bir süre yanıt vermedi. İlk kurulum bağlantısının kesilmesinin ardından ADB ile yeniden bağlandık. Güncelleme tamamlandı. Emülatördeki süreler fiziksel cihaz performansını göstermez. Galaxy Tab A9+ üzerinde dosyaya dokunarak kurulum henüz doğrulanmadı.
+
 ## Geliştiriciler için
 
 - [bestiary.gd](../game/bestiary.gd) kartların ve kalıcı tür numaralarının kaynağıdır. Kayıtları korumak için yeni türleri sona ekleyin. Liste ve sayfa sırası kayıt numaralarından bağımsızdır.
