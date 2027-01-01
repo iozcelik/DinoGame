@@ -6,7 +6,7 @@
 
 **[Dino61.apk dosyasını indir · ARM64 · 41,5 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/e4cd3c6f45e1271405670c86f0b61aaf1c40e6d7/Dino61.apk)**
 
-[Keşif çantasını izle · 1 dakika](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/canta.mp4) · [10 etkinliğin rehberi](#keşif-çantası) · [Android kurulum yardımı](tools/android-check/README.md)
+[Keşif çantasını izle · 1 dakika](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/canta.mp4) · [10 etkinliğin rehberi](#keşif-çantası) · [Android kurulum yardımı](tools/android-check/README.md) · [Sürüm notları](https://github.com/iozcelik/DinoGame/releases/tag/v0.6.1-test)
 
 1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve **Dino61.apk** dosyasının inmesini bekle. Tek dosya yeterli.
 2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino61.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
@@ -19,6 +19,18 @@
 **Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino61.apk` tam olarak **41.545.296 bayt** (39,6 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
 
 Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Fiziksel Galaxy Tab A9+ üzerinde 0.6.1 kurulumu henüz doğrulanmadı.
+
+<details>
+<summary>Android 16’da güncelleme ve albüm denemesi</summary>
+
+GitHub’dan indirilen `Dino61.apk` iki Android 16 emülatöründe sınandı. İki emülatör de x86_64 üzerinde ARM64 çevirisi kullandı. Her iki güncellemede de uygulamanın kimliği ve veri dizinleri korundu.
+
+- **Dosyalar uygulaması** üzerinden 0.4.3’ten 0.6.0’a, ardından 0.6.1’e [güncelleme tamamlandı](docs/oyun/android-kurulum-061.png). Android’in kurduğu APK ile indirilen dosya bayt bayt aynıydı.
+- **İkinci emülatörde** 0.5.1’den 0.6.0’a, ardından 0.6.1’e geçildi. 0.6.0’da Yeşil Vadi’de çekilen Stegosaurus fotoğrafı, güncellemeden ve yeniden başlatmadan sonra [Keşif çantası](docs/oyun/android-canta-061.png) içindeki [albümde](docs/oyun/android-album-061.png) açıldı. Yatay ekranda (832 × 520) hem türün hem adanın adı çerçevenin üstünde okunuyor.
+
+İkinci emülatörde bir Android sistem hizmeti zaman aşımına uğrayınca emülatör yeniden başlatıldı. Oyun açılana kadar sistem arayüzü ve oyun için “yanıt vermiyor” uyarıları görüldü. Bu deneme fiziksel tabletteki hızı veya kurulum sonucunu göstermez.
+
+</details>
 
 32 bit ARM cihazlar için [önceki 0.4.3 sürümü](https://github.com/iozcelik/DinoGame/releases/tag/v0.4.3-test) kullanılabilir. [Dino Kontrol](tools/android-check/README.md) yalnızca eski `Dino43.apk` dosyasını karşılaştıran isteğe bağlı bir araçtır. Oyun için gerekli değildir.
 
