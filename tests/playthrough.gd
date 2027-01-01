@@ -1,6 +1,7 @@
 extends SceneTree
 # End-to-end deterministic traversal. The player is steered with the same
 # movement and action code as the HUD. Never teleport or award a pickup.
+const Book = preload("res://game/catalog.gd")
 const Game = preload("res://main.tscn")
 const Profile = preload("res://game/profile.gd")
 const Route = preload("res://game/route.gd")
@@ -98,8 +99,9 @@ func _run():
 	game.choose_level(2)
 	expect(game.page == "map" and game.profile.difficulty == 2, "mode picker")
 	game.go("home")
+	var count := Book.COUNT if OS.get_environment("DINO_ALL") == "1" else Book.ABILITIES.size()
 	for tier in [1, 2, 0]:
-		for id in 6:
+		for id in count:
 			var data := Profile.new("")
 			data.sound = false
 			data.set_difficulty(tier)
@@ -150,11 +152,11 @@ func _run():
 				total += 1
 			expect(data.gems.count(true) == 5 and data.festival_open(), "campaign")
 			print("RUN ", tier, " / ", id, " complete ", total)
-	expect(total == 90 and height_gates > 200, "matrix")
+	expect(total == count * 15 and height_gates > 200, "matrix")
 	for tier in 3:
 		var samples: Array = timed_runs[tier]
 		var mean: float = samples.reduce(func(a, b): return a + b) / samples.size()
-		expect(samples.size() == 30 and mean >= 266. and mean <= 334., "five-minute walks")
+		expect(samples.size() == count * 5 and mean >= 266. and mean <= 334., "five-minute walks")
 		print(
 			"PASS pace ",
 			tier,

@@ -101,7 +101,7 @@ func display(controller):
 		elif route.on_trail():
 			_trail(task)
 		elif game.trial:
-			var symbol: String = ["leaf", "air", "scallop", "track", "push", "sea"][game.actor.kind]
+			var symbol: String = ["leaf", "air", "scallop", "track", "push", "sea"][game.actor.style]
 			trial_pin = _pad(Vector2.ZERO, 66, INK)
 			glyph(symbol, Vector2.ONE * 33, 43, HONEY, trial_pin)
 			glyph("down", Vector2(33, 79), 31, HONEY, trial_pin)
@@ -271,7 +271,7 @@ func _project_trial():
 	var id: int = game.hint
 	if id < 0 or not game.goals.has(id) or game.tracking():
 		return
-	if game.actor.kind == Book.Friend.BONCUK and game.skill.remaining <= 0.:
+	if game.actor.style == Book.Friend.BONCUK and game.skill.remaining <= 0.:
 		return
 	if not game.show_path() or game.at.distance_to(game.goal_at(id)) > 22.:
 		return
@@ -361,7 +361,7 @@ func _project_marks():
 func _instruction():
 	var text: String = INSTRUCTIONS.get(game.cue, "")
 	if game.trial and text.is_empty() and game.skill.remaining <= 0.:
-		text = ("Yeteneğin yenileniyor" if game.skill.recharge > 0. else Route.PROMPTS[game.actor.kind])
+		text = ("Yeteneğin yenileniyor" if game.skill.recharge > 0. else Route.PROMPTS[game.actor.style])
 	if game.route.on_trail() and game.hint >= 0 and text.is_empty():
 		var d: float = game.at.distance_to(game.goal_at(game.hint))
 		if game.route.meeting(game.hint) and d < 29.:
@@ -385,7 +385,7 @@ func _instruction():
 			"Koku izini takip et",
 			"Bir kütüğe doğru ilerle",
 			"Akıntıyı aş"
-		][game.actor.kind]
+		][game.actor.style]
 	elif text.is_empty() and not game.route.guided and game.route.step != "roam":
 		if game.scan > 0:
 			text = "İzleri takip et"

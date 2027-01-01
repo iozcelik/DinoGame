@@ -26,7 +26,7 @@ func prepare(world):
 	home = route.points.back()
 	var kind: int = route.family_species(route.count - 1)
 	if route.habitat == Habitat.AIR:
-		kind = Book.Friend.KANAT
+		kind = world.actor.kind
 		# Flying families reunite at glide height above the same meadow.
 		parent = Friend.new(kind)
 		world.add_child(parent)

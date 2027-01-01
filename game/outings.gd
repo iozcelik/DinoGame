@@ -56,7 +56,12 @@ func going() -> bool:
 
 
 func key() -> int:
-	return (w.route.level * 6 + w.actor.kind) * 5 + w.route.zone
+	# Original records occupy 0..89. Add a separate level-major block for
+	# each new species, so future additions never move an existing record.
+	var id: int = w.actor.kind
+	if id < 6:
+		return (w.route.level * 6 + id) * 5 + w.route.zone
+	return 90 + (id - 6) * 15 + w.route.level * 5 + w.route.zone
 
 
 static func watch(seconds: float) -> String:
@@ -149,7 +154,7 @@ func _nearby(count: int, distance: float):
 
 func _mark(p: Vector2, angle: float):
 	var habitat: int = w.route.habitat
-	var kind: String = ["print" if w.actor.kind == Book.Friend.BONCUK else "pad", "feather", "bubble"][habitat]
+	var kind: String = ["print" if w.actor.style == Book.Friend.BONCUK else "pad", "feather", "bubble"][habitat]
 	var tint: Color = [Color("e2b777"), Color("ebfaf7"), Color("80fbff")][habitat]
 	var pos: Vector3 = w._v3(p, w._base_height() + [.092, 1.21, .81][habitat])
 	var m := Props.make(self, kind, pos, tint, [1.66, 1.47, 1.56][habitat])

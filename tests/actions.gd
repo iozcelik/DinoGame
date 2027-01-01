@@ -25,13 +25,14 @@ func _run():
 	await process_frame
 	await process_frame
 	_jaws()
-	for id in Book.ORDER:
+	var roster := Book.MENU if OS.get_environment("DINO_ALL") == "1" else Book.ORDER
+	for id in roster:
 		if failed:
 			return
 		game.profile.set_difficulty(id % 3)
 		game.profile.friend = id
-		game.profile.reduced_motion = id in [2, 4]
-		var zone: int = [3, 1, 2, 0, 4, 2][id]
+		game.profile.reduced_motion = id in [2, 4] or (id >= 6 and id % 7 == 0)
+		var zone: int = [3, 1, 2, 0, 4, 2][id] if id < 6 else id % 5
 		if zone == 4:
 			game.profile.gems.fill(true)
 		game.visit(zone)
@@ -198,7 +199,7 @@ func _meals(w, id: int):
 		check(c.state == option, "action %d" % option)
 		if option == Care.SLEEP:
 			check(game.page == "nap" and not w.practice.visible, "quiet view")
-			check(is_instance_valid(c.item) == (id == Book.Friend.KANAT), "perch only for winged animal")
+			check(is_instance_valid(c.item) == (w.route.habitat == Book.Habitat.AIR), "perch only for winged animal")
 		else:
 			check(c.item.get_parent() == w.actor.head, "food and drink at jaw")
 			var key: String = Care.FOOD_MODEL[id] if option == 0 else "drink"
@@ -223,7 +224,7 @@ func _meals(w, id: int):
 		if option == Care.SLEEP:
 			_field_time(w, 32)
 		else:
-			var tip: float = Care.SNOUT[id].x
+			var tip: float = Care.SNOUT[id].x if id < Care.SNOUT.size() else w.actor.snout.x
 			check(c.item.visible and c.item.position.z > tip, "offer the meal in front of the snout")
 			_field_time(w, 10)
 			if game.profile.reduced_motion:

@@ -1,13 +1,10 @@
 extends RefCounted
 
-# Non-playable animals. The walkers use the same ground contact solver as the
+# The three original island visitors are also playable. The walkers use the same ground contact solver as the
 # playable quadrupeds. The shell, dorsal plates and crest move with their bones.
 const Sculpt = preload("res://game/skin.gd")
 const Clay = preload("res://game/clay.gd")
 const Wilds = preload("res://game/wilds.gd")
-const PALETTES := [
-	[Color("7e7855"), Color("484833")], [Color("ae7952"), Color("4d3833")], [Color("73948a"), Color("243f40")]
-]
 
 
 static func walker(animal, body) -> Array:

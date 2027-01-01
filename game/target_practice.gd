@@ -34,7 +34,7 @@ var greeter: Node3D
 
 func setup(world):
 	reach = [8.74, 7.46, 6.12][world.route.level]
-	wave = Props.make(self, "wave", Vector3.ZERO, TINT[world.actor.kind])
+	wave = Props.make(self, "wave", Vector3.ZERO, TINT[world.actor.style])
 	wave.hide()
 	# The first target is in range on a new island. Follow the others
 	# along the paths towards landmarks and animal clearings.
@@ -162,9 +162,9 @@ func strike(world, target: Target = null) -> bool:
 		world.care.say("Bir arkadaşın var!  ·  Düelloya çağır")
 	else:
 		point = world.actor.position + Vector3(sin(heading) * reach, 1.27, cos(heading) * reach)
-		world.care.say(Gesture.ATTACK[world.actor.kind] + "  ·  Hedefe yaklaş", 1.33)
+		world.care.say(Gesture.move_name(world.actor) + "  ·  Hedefe yaklaş", 1.33)
 	origin = world.actor.head.global_position
-	world.app.audio.effect("call" if world.actor.kind == Book.Friend.BONCUK else "swoosh", world.actor.kind)
+	world.app.audio.effect("call" if world.actor.style == Book.Friend.BONCUK else "swoosh", world.actor.kind)
 	return true
 
 

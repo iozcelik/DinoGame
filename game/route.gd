@@ -440,7 +440,7 @@ const MARINE := {
 
 func task_info() -> Array:
 	if step == "trial":
-		return [TRIALS[profile.friend], Book.FRIENDS[profile.friend].icon]
+		return [TRIALS[Book.FRIENDS[profile.friend].style], Book.FRIENDS[profile.friend].icon]
 	if habitat == Book.Habitat.AIR and AERIAL.has(step):
 		return AERIAL[step]
 	if habitat == Book.Habitat.SEA and MARINE.has(step):
@@ -450,7 +450,7 @@ func task_info() -> Array:
 
 func task_voice() -> String:
 	if step == "trial":
-		return "trial%d" % profile.friend
+		return "trial%d" % Book.FRIENDS[profile.friend].style
 	if habitat == Book.Habitat.AIR and AERIAL.has(step):
 		return "air_" + step
 	if habitat == Book.Habitat.SEA and MARINE.has(step):

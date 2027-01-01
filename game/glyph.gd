@@ -369,6 +369,12 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 			c.draw_arc(v, 20, 0, TAU, 48, tint, 3, true)
 			c.draw_colored_polygon([Vector2(0, -17), Vector2(-8, 4), Vector2(0, 1), Vector2(8, 4)], Color("e96436"))
 			c.draw_colored_polygon([Vector2(0, 17), Vector2(-8, 4), Vector2(0, 6), Vector2(8, 4)], tint)
+		"ruler":
+			c.draw_set_transform(center, -.423, Vector2.ONE * d / 48.)
+			c.draw_rect(Rect2(-21,-10,42,20),tint,false,3.5,true)
+			for i in range(-2,3):
+				var x := 7. * i
+				c.draw_line(Vector2(x,-10),Vector2(x,1 if i % 2 == 0 else -4),tint,2.6,true)
 		"level":
 			for i in 3:
 				var x := -15 + i * 15

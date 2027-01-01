@@ -4,7 +4,7 @@ extends "res://game/ui.gd"
 # finger can attack or toggle a run without taking over the camera.
 const Book = preload("res://game/catalog.gd")
 const Wilds = preload("res://game/wilds.gd")
-const FOOD_ICON := ["leaf", "fish_print", "fish_print", "meal", "leaf", "fish_print"]
+const FOOD_ICON := {"fronds": "leaf", "fish": "fish_print", "snack": "meal"}
 const METER := [Color("b5da85"), Color("7edaf0"), Color("f7d080")]
 const ORANGE := Color("ed9a57")
 var world
@@ -38,7 +38,7 @@ func display(hud):
 		var card := panel(center, Vector2(103, 96), GLASS, 23)
 		card.add_theme_stylebox_override("panel", box(GLASS, 23, Color("eee8ce90"), 2, Color("0b241d47"), 3))
 		card.name = ["Eat", "Drink", "Sleep"][i]
-		var key: String = [FOOD_ICON[world.actor.kind], "drop", "moon"][i]
+		var key: String = [FOOD_ICON[Book.FRIENDS[world.actor.kind].meal], "drop", "moon"][i]
 		glyph(key, Vector2(51.5, 28), 39, METER[i], card)
 		label(["Yemek", "Su", "Uyku"][i], Vector2(51.5, 60), 21, PAPER, 0, card)
 		var rail := panel(Vector2(51.5, 82), Vector2(72, 6), Color("55716b"), 3, 0, card)
@@ -52,7 +52,7 @@ func display(hud):
 	pulse = panel(attack_center + Vector2(0, 66), Vector2(91, 7), ORANGE, 4)
 	pulse.position.x = attack_center.x - 45.5
 	var what: String = ["Zıpla", "Yüksel", "Dal"][world.route.habitat]
-	if land and world.actor.kind != Book.Friend.BONCUK:
+	if land and world.actor.style != Book.Friend.BONCUK:
 		what = "Aş"
 	jump_tag = _tag(hud.jump_center + Vector2(0, 81), what)
 	if land:
@@ -98,7 +98,7 @@ func update(wildlife: bool):
 		bars[i].size.x = maxf(1., 72. * world.care.meters[i])
 		care_buttons[i].scale = Vector2.ONE * (.935 if world.care.state == i else 1.)
 	if run_pad:
-		run_label.text = "Yürü" if world.running else ("Hızlan" if world.actor.kind == Book.Friend.MINNOS else "Koş")
+		run_label.text = "Yürü" if world.running else ("Hızlan" if world.actor.style == Book.Friend.MINNOS else "Koş")
 		run_pad.get_theme_stylebox("panel").bg_color = JADE if world.running else GLASS
 		run_icon.modulate = Color("283633") if world.running else Color.WHITE
 	var playing: bool = world.practice.time >= 0.
@@ -110,11 +110,7 @@ func update(wildlife: bool):
 	if counter:
 		counter.text = "%d/3" % (3 if world.practice.reward > 0. else world.practice.hits % 3)
 	var kind: int = world.journey.sighting
-	var habitat: int = (
-		Book.FRIENDS[kind].mode
-		if kind >= 0 and kind < Book.FRIENDS.size()
-		else (Book.Habitat.SEA if kind == Wilds.TURTLE else Book.Habitat.LAND)
-	)
+	var habitat: int = Book.FRIENDS[kind].mode if kind >= 0 else -1
 	invite.visible = wildlife and habitat == world.route.habitat
 	if duel:
 		var trip = world.kit.trip

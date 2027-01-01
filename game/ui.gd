@@ -79,6 +79,21 @@ func paragraph(caption: String, at: Vector2, extent: Vector2, pt := 28, parent: 
 	return put(item, at, extent, parent)
 
 
+static func fit_size(caption: String, width: float, pt: int, font: Font = FontBlack) -> int:
+	var actual := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, pt).x
+	return mini(pt, floori(pt * width / maxf(1.,actual)))
+
+
+func portrait(id: int, at: Vector2, extent: Vector2, parent: Node = self) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = load("res://art/guide/%d.webp" % id)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.mouse_filter = MOUSE_FILTER_IGNORE
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return put(picture, at, extent, parent)
+
+
 func glyph(key: String, at: Vector2, d: float, tint := Color.WHITE, parent: Node = self):
 	return put(Glyph.new(key, tint), at, Vector2.ONE * d, parent)
 

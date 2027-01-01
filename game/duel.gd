@@ -57,6 +57,9 @@ func setup(controller, guest: int):
 			node.hide()
 			hidden.append(node)
 	rivals = ROSTER[world.route.habitat].duplicate()
+	for id in range(Wilds.TURTLE + 1, Book.COUNT):
+		if Book.FRIENDS[id].mode == world.route.habitat:
+			rivals.append(id)
 	if rivals.size() > 1 and guest != world.actor.kind:
 		rivals.erase(world.actor.kind)
 	opponent = rivals.find(guest) if guest in rivals else world.route.zone % rivals.size()
@@ -114,7 +117,7 @@ func change():
 
 
 func _frame():
-	var tall: bool = actors[0].kind == Kind.MINNOS or actors[1].kind == Kind.MINNOS
+	var tall: bool = actors[0].style == Kind.MINNOS or actors[1].style == Kind.MINNOS
 	var y: float = [2.23 if tall else 1.29, 1.28, 2.43][world.route.habitat]
 	var focus: Vector3 = world._v3(Atlas.SPAWN, y)
 	var aspect := get_viewport().get_visible_rect().size.aspect()
@@ -123,7 +126,7 @@ func _frame():
 	# underneath the scoreboard on the mountain island.
 	if tall:
 		for i in 2:
-			if actors[i].kind == Kind.MINNOS:
+			if actors[i].style == Kind.MINNOS:
 				focus.y = maxf(focus.y, world.ground.rise(_spot(i)) + 2.17)
 	var tilt := 3.04 if world.route.habitat != Habitat.AIR else 5.77
 	view.look_at_from_position(focus + Vector3(0, tilt, distance), focus)
@@ -207,7 +210,7 @@ func _resolve(mask: int):
 	if not local:
 		source = 0 if success and cue == ATTACK else 1
 	var kind: int = actors[source].kind
-	app.audio.effect("call" if kind == Kind.BONCUK else "swoosh", kind)
+	app.audio.effect("call" if actors[source].style == Kind.BONCUK else "swoosh", kind)
 	_exchange()
 
 

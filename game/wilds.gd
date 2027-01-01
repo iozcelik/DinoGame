@@ -8,26 +8,29 @@ const BOUNDS := Vector2(250, 200)
 const FAMILIES := 16
 const PLACES := FAMILIES * 2
 const CHAPTERS := ["tracks", "watch", "escort"]
-const STEGO := 6
-const PARA := 7
-const TURTLE := 8
+const S = Book.S
+const STEGO := S.STEGOSAURUS
+const PARA := S.PARASAUROLOPHUS
+const TURTLE := S.ARCHELON
+
+# Four open islands, each with eleven new ground families, plus the original
+# five. The festival repeats favourites. Gliders use the moving flocks.
 const LAND := [
-	STEGO,
-	Kind.MINNOS,
-	Kind.BONCUK,
-	PARA,
-	Kind.POFUDUK,
-	STEGO,
-	Kind.MINNOS,
-	PARA,
-	Kind.BONCUK,
-	Kind.POFUDUK,
-	STEGO,
-	PARA,
-	Kind.MINNOS,
-	Kind.POFUDUK,
-	Kind.BONCUK,
-	PARA
+	[STEGO, Kind.MINNOS, Kind.BONCUK, PARA, Kind.POFUDUK, S.ALLOSAURUS, S.VELOCIRAPTOR,
+	 S.DIPLODOCUS, S.ANKYLOSAURUS, S.STYRACOSAURUS, S.IGUANODON, S.CERATOSAURUS,
+	 S.APATOSAURUS, S.MAIASAURA, S.COMPSOGNATHUS, S.KENTROSAURUS],
+	[PARA, Kind.POFUDUK, STEGO, Kind.MINNOS, Kind.BONCUK, S.CARNOTAURUS, S.YUTYRANNUS,
+	 S.DEINONYCHUS, S.ARGENTINOSAURUS, S.PACHYRHINOSAURUS, S.EDMONTONIA, S.PACHYCEPHALOSAURUS,
+	 S.AMARGASAURUS, S.CHASMOSAURUS, S.ACROCANTHOSAURUS, S.COELOPHYSIS],
+	[Kind.MINNOS, PARA, Kind.BONCUK, Kind.POFUDUK, STEGO, S.SPINOSAURUS, S.BARYONYX,
+	 S.OURANOSAURUS, S.GALLIMIMUS, S.SALTASAURUS, S.SAUROPELTA, S.PROTOCERATOPS,
+	 S.EDMONTOSAURUS, S.CAMARASAURUS, S.CORYTHOSAURUS, S.GIGANOTOSAURUS],
+	[Kind.POFUDUK, STEGO, PARA, Kind.BONCUK, Kind.MINNOS, S.DILOPHOSAURUS, S.THERIZINOSAURUS,
+	 S.SINOSAUROPTERYX, S.OVIRAPTOR, S.MAMENCHISAURUS, S.HUAYANGOSAURUS, S.EUOPLOCEPHALUS,
+	 S.SCELIDOSAURUS, S.CENTROSAURUS, S.PSITTACOSAURUS, S.LAMBEOSAURUS],
+	[Kind.BONCUK, PARA, Kind.MINNOS, STEGO, Kind.POFUDUK, S.SPINOSAURUS, S.ANKYLOSAURUS,
+	 S.THERIZINOSAURUS, S.CARNOTAURUS, S.VELOCIRAPTOR, S.STYRACOSAURUS, S.LAMBEOSAURUS,
+	 S.AMARGASAURUS, S.YUTYRANNUS, S.PACHYCEPHALOSAURUS, S.OURANOSAURUS]
 ]
 const SEA := [
 	TURTLE,
@@ -47,28 +50,8 @@ const SEA := [
 	Kind.MAVIS,
 	Kind.KOPUK
 ]
-const NAMES := [
-	"Brachiosaurus",
-	"Pteranodon",
-	"Plesiosaurus",
-	"T. rex",
-	"Triceratops",
-	"Mosasaurus",
-	"Stegosaurus",
-	"Parasaurolophus",
-	"Archelon"
-]
-const DETAILS := [
-	"Uzun boynuyla yüksek dallara ulaşırdı.",
-	"Geniş kanatlarıyla havada süzülürdü.",
-	"Dört yüzgecini kürek gibi kullanırdı.",
-	"Kuyruğu yürürken dengede kalmasına yardım ederdi.",
-	"Üç boynuzu ve kemikten bir yakası vardı.",
-	"Güçlü kuyruğunu sağa sola sallayarak yüzerdi.",
-	"Sırtında iki sıra kemik levha vardı.",
-	"Başındaki uzun ibiğin içi boştu. Belki de bu ibikle ses çıkarıyordu.",
-	"Bu dev deniz kaplumbağası ön yüzgeçleriyle yol alırdı."
-]
+static var NAMES := Book.FRIENDS.map(func(a): return a.title)
+static var DETAILS := Book.Guide.PAGES.map(func(a): return a.clue)
 const THEMES := [
 	["Yuva yolu", "Sürü geçidi", "Yuvaya dönüş"],
 	["Zirve izleri", "Dağ sakinleri", "Vadiye iniş"],
@@ -79,7 +62,7 @@ const THEMES := [
 
 
 static func species(zone: int, sea: bool, family: int) -> int:
-	return (SEA if sea else LAND)[posmod(family + 3 * zone, FAMILIES)]
+	return SEA[posmod(family + 3 * zone, FAMILIES)] if sea else LAND[zone][family]
 
 
 static func point(zone: int, id: int) -> Vector2:

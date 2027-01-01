@@ -6,7 +6,7 @@ const Book = preload("res://game/catalog.gd")
 const Kind = Book.Friend
 const Props = preload("res://game/props.gd")
 enum { NONE = -1, FOOD, WATER, SLEEP }
-const FOOD_MODEL := ["fronds", "fish", "fish", "snack", "fronds", "fish"]
+static var FOOD_MODEL := Book.FRIENDS.map(func(a): return a.meal)
 # Length and height of each snout in the local frame of the head.
 const SNOUT := [
 	Vector2(.72, -.11),
@@ -16,7 +16,7 @@ const SNOUT := [
 	Vector2(.785, -.154),
 	Vector2(1.068, -.127)
 ]
-const DIET := ["Yaprak", "Balık", "Balık", "Et", "Yaprak", "Balık"]
+const DIET := {"fronds": "Yaprak", "fish": "Balık", "snack": "Et"}
 
 var state := NONE
 var meters := Vector3(.71, .68, .74)
@@ -138,7 +138,7 @@ func tick(world, dt: float):
 		amount *= .79
 	item.scale = Vector3.ONE * maxf(.002, amount * (1. if calm else ease * bite))
 	# Follow the moving gap between the jaws as the mouth takes a bite.
-	var tip: Vector2 = SNOUT[a.kind]
+	var tip: Vector2 = SNOUT[a.kind] if a.kind < SNOUT.size() else a.snout
 	var upper := Vector3(0., tip.y, tip.x * lerpf(.64, 1., bite))
 	var lower: Vector3 = a.jaw.transform * (upper - a.jaw.position)
 	var dip := .264 if state == WATER else .088
@@ -159,7 +159,7 @@ func tick(world, dt: float):
 
 func cue(kind: int) -> String:
 	if state == FOOD:
-		return DIET[kind] + " yiyorsun"
+		return DIET[FOOD_MODEL[kind]] + " yiyorsun"
 	if state == WATER:
 		return "Su içiyorsun"
 	return message if notice > 0. else ""

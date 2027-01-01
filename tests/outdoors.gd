@@ -437,7 +437,7 @@ func _storage():
 	b.records[89] = 120056
 	var sample := Image.create_empty(1920, 1200, false, Image.FORMAT_RGB8)
 	sample.fill(Color("3398be"))
-	check(not b.capture(9, 0, sample) and not b.capture(0, -1, sample), "invalid index")
+	check(not b.capture(Wilds.NAMES.size(), 0, sample) and not b.capture(0, -1, sample), "invalid index")
 	check(b.capture(3, 2, sample), "photo storage")
 	check(b.capture(3, 4, sample) and b.photos.size() == 1, "replace existing")
 	check(not b.capture(3, 0, null) and b.photos[3] == 4, "failed capture retained")

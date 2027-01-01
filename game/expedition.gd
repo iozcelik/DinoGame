@@ -10,7 +10,7 @@ const Kind = Book.Friend
 const Biome = Book.Habitat
 const Atlas = preload("res://game/atlas.gd")
 const BOUNDS = Atlas.BOUNDS
-const TRAVEL_SPEED := Book.TRAVEL_SPEED
+static var TRAVEL_SPEED := Book.TRAVEL_SPEED
 const CAMERA_ARM := Vector3(0, 2.377, 11.97)
 const GOAL_TINT := Color("ffdb3c")
 const PAL_RADIUS := 1.16
@@ -123,7 +123,7 @@ func setup(controller, free_play := false, outing := false):
 			)
 		)
 	marker = Props.make(self, "ring", Vector3.ZERO, GOAL_TINT)
-	if actor.kind == Kind.BONCUK:
+	if actor.style == Kind.BONCUK:
 		for i in 23:
 			var mote := Props.make(self, "light", Vector3.ZERO, Color("f7ce79"), .571)
 			mote.hide()
@@ -174,7 +174,7 @@ func _pal_angle(id: int) -> float:
 
 func goal_height(id: int) -> float:
 	if trial:
-		return trial.height(actor.kind)
+		return trial.height(actor.style)
 	if not route.elevated(id):
 		return _base_height()
 	return [1.02, 2.71, 0.06][route.habitat]
@@ -530,7 +530,7 @@ func _move(dt: float):
 		# The long-neck takes longer steps. A rex or a Triceratops can
 		# sprint. Do not multiply the animal's existing boost twice.
 		if running:
-			var dash := 1.62 if actor.kind == Kind.BONCUK else (1.44 if actor.kind == Kind.POFUDUK else 1.27)
+			var dash := 1.62 if actor.style == Kind.BONCUK else (1.44 if actor.style == Kind.POFUDUK else 1.27)
 			multiplier = maxf(multiplier, dash)
 		var grade := ground.slope_at(at)
 		multiplier *= clampf(1.0 + 0.68 * dir.dot(Vector2(grade.x, grade.z)), 0.73, 1.18)
@@ -631,7 +631,7 @@ func _move(dt: float):
 func _position_actor():
 	var height := lift
 	if route.habitat == Biome.LAND:
-		height *= .82 if actor.kind == Kind.BONCUK else .347
+		height *= .82 if actor.style == Kind.BONCUK else .347
 	actor.position = _v3(at, _base_height() + height)
 	shadow.position = _surface(at) + Vector3.UP * 0.071
 	var normal := ground.slope_at(at)
@@ -764,7 +764,7 @@ func _camera(immediate: bool, dt := 0.0):
 			return
 		immediate = immediate or was_at_eyes
 	var y := _base_height() + (1.927 if route.habitat == Biome.LAND else 1.413)
-	if actor.kind == Book.Friend.MINNOS:
+	if actor.style == Book.Friend.MINNOS:
 		y += .369
 	if route.habitat != Biome.LAND:
 		y += lift * 0.56
@@ -780,7 +780,7 @@ func _camera(immediate: bool, dt := 0.0):
 	var arm := CAMERA_ARM.rotated(Vector3.RIGHT, -pitch).rotated(Vector3.UP, route.yaw)
 	draw_back += journey.overlook * .618 - .074 * journey.shoulder
 	if not app.profile.reduced_motion:
-		draw_back += (.284 if actor.kind == Kind.KANAT else .071) * skill.strength()
+		draw_back += (.284 if actor.style == Kind.KANAT else .071) * skill.strength()
 	var next := focus + arm * draw_back
 	next.y = maxf(next.y, ground.floor_at(Vector2(next.x, next.z)) + 1.11)
 	if not immediate and not app.profile.reduced_motion:
@@ -912,7 +912,7 @@ func _update_guide():
 func _cue():
 	cue = ""
 	if trial and hint >= 0 and at.distance_to(goal_at(hint)) < 7. and not trial.ready(self):
-		cue = "trial%d" % actor.kind
+		cue = "trial%d" % actor.style
 	elif blocked:
 		cue = "trail"
 	elif hint < 0:
@@ -1014,7 +1014,7 @@ func action(held: bool):
 	if skill.active(Kind.KANAT) or skill.active(Kind.KOPUK):
 		skill.remaining = 0.
 	if route.habitat == Biome.LAND and lift <= 0:
-		hop = 6.63 if actor.kind == Kind.BONCUK else 6.17
+		hop = 6.63 if actor.style == Kind.BONCUK else 6.17
 		app.audio.note(4, -12)
 	elif route.habitat != Biome.LAND:
 		stroke = 0.4
@@ -1026,7 +1026,7 @@ func ability():
 	if care.state != care.NONE or not skill.trigger():
 		return
 	actor.skill_time = skill.remaining
-	if actor.kind == Kind.MAVIS:
+	if actor.style == Kind.MAVIS:
 		# A tail beat provides thrust even after tap-to-swim has braked
 		# at a bubble ring. A stationary swimmer moves in its facing direction.
 		var thrust := (
@@ -1043,8 +1043,8 @@ func ability():
 			_burst(actor.position - Vector3(thrust.x, 0., thrust.y) * 1.782, 9)
 	if route.step == "roam" and not tracking() and skill.reveals() and not (kit and kit.trip.active()):
 		select_nearest()
-	app.audio.say("skill%d" % actor.kind)
-	if actor.kind == Kind.BONCUK:
+	app.audio.say("skill%d" % actor.style)
+	if actor.style == Kind.BONCUK:
 		app.audio.sniff()
 	else:
 		app.audio.movement(route.habitat, 2)
@@ -1078,9 +1078,9 @@ func observing() -> bool:
 
 func collection_radius() -> float:
 	if trial:
-		if actor.kind == Kind.POFUDUK:
+		if actor.style == Kind.POFUDUK:
 			return 9.
-		if actor.kind == Kind.MAVIS:
+		if actor.style == Kind.MAVIS:
 			return 3.8
 		return (2.22 if not route.expert else 1.719) + skill.range_bonus()
 	if hint >= 0 and route.meeting(hint):
@@ -1119,7 +1119,7 @@ func _check_pickup(dt: float):
 		var kind: int = route.family_species(hint)
 		app.profile.discover(route.zone, Atlas.SIGHTS + route.family(hint))
 		if route.step == "escort" and route.habitat == Biome.AIR:
-			kind = Kind.KANAT
+			kind = actor.kind
 		journey.identify(self, kind, not route.complete_step())
 	trust = 0.0
 	var id := hint
@@ -1267,7 +1267,7 @@ func toggle_run():
 	if route.habitat != Biome.LAND or care.state != care.NONE:
 		return
 	running = not running
-	var text := "Hızlı adım" if actor.kind == Kind.MINNOS else "Koşu"
+	var text := "Hızlı adım" if actor.style == Kind.MINNOS else "Koşu"
 	care.say(text + "  ·  Yön çubuğunu kullan" if running else "Yürüyüş")
 	app.audio.note(4 if running else 2, -12)
 
@@ -1322,7 +1322,7 @@ func _steps(dt: float, distance: float):
 	else:
 		var tint := Color("635138") if route.zone != Book.Island.FOREST else Color("454366")
 		imprint = Props.make(
-			self, "print" if actor.kind == Book.Friend.BONCUK else "pad", _surface(pos) + Vector3.UP * 0.055, tint
+			self, "print" if actor.style == Book.Friend.BONCUK else "pad", _surface(pos) + Vector3.UP * 0.055, tint
 		)
 		var align := Basis(Quaternion(Vector3.UP, ground.slope_at(pos)))
 		imprint.basis = align * Basis(Vector3.UP, actor.rotation.y)

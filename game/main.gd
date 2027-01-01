@@ -9,6 +9,7 @@ const Nap = preload("res://game/nap.gd")
 const Duel = preload("res://game/duel.gd")
 const DuelHUD = preload("res://game/duel_hud.gd")
 const FieldMap = preload("res://game/field_map.gd")
+const Diopedia = preload("res://game/diopedia.gd")
 const Safari = preload("res://game/safari.gd")
 const Excavation = preload("res://game/excavation.gd")
 const Activity = preload("res://game/activity.gd")
@@ -27,6 +28,8 @@ var level_from := "home"
 var greeted := false
 var departure_id := 0
 var bag_intro := false
+var library := preload("res://game/library.gd").new()
+var album_page := 0
 
 
 func _ready():
@@ -68,6 +71,10 @@ func _redraw():
 		screen.hide()
 		screen.queue_free()
 	match page:
+		"measure":
+			screen = preload("res://game/ruler.gd").new()
+		"diopedia", "entry", "guess", "fossils":
+			screen = Diopedia.new()
 		"pack", "weather", "nursery", "start_trip", "museum":
 			screen = preload("res://game/backpack.gd").new()
 		"album", "portrait", "photo":
@@ -126,13 +133,50 @@ func go(key: String, option := -1):
 	audio.note(1, -15)
 	_redraw()
 	if page == "species":
-		audio.say("species%d" % tab, .23)
+		audio.say(("species%d" if tab < Book.ABILITIES.size() else "bilgi%d") % tab, .23)
 	elif changed and page in ["choose", "map", "closed"]:
 		audio.say(page, 0.18)
 
 
+func compare(id: int):
+	library.compare_with = Book.S.SPINOSAURUS if id == Book.S.TYRANNOSAURUS else Book.S.TYRANNOSAURUS
+	library.comparison_page = Book.MENU.find(library.compare_with) / library.PER_PAGE
+	go("measure",id)
+
+
+func open_book(id := -1):
+	var focus := (tab if page == "choose" else -1) if id < 0 else id
+	library.begin(page,tab,profile,focus)
+	if id < 0:
+		go("diopedia")
+		audio.say("diopedia",.28)
+	else:
+		read_card(id)
+
+
+func read_card(id: int):
+	profile.open_card(id)
+	if id in library.shown:
+		library.page = library.shown.find(id) / library.PER_PAGE
+	go("entry",id)
+
+
 func back():
 	match page:
+		"measure":
+			go("entry",tab)
+		"entry":
+			if library.return_to_quiz:
+				library.return_to_quiz = false
+				go("guess")
+			else:
+				library.refresh(profile)
+				go("diopedia")
+		"guess", "fossils":
+			library.refresh(profile)
+			go("diopedia")
+		"diopedia":
+			go(library.origin, library.origin_tab)
 		"pack":
 			go("play")
 		"portrait":
@@ -198,7 +242,7 @@ func toggle(key: String):
 
 
 func fact(id: int):
-	audio.say("fact%d" % id)
+	audio.say(("fact%d" if id < Book.ABILITIES.size() else "bilgi%d") % id)
 
 
 func help():

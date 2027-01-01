@@ -1,6 +1,6 @@
 extends "res://game/fieldbook.gd"
 
-const Friend = preload("res://game/friend.gd")
+const Studio = preload("res://game/specimen.gd")
 const TITLES := [
 	"Gece keşfi", "Hava", "İz bırak", "Seslen", "Dino gözü", "Fotoğraf", "Yuvam", "Fosil kazısı", "Parkur", "İki kişi"
 ]
@@ -26,17 +26,18 @@ func display(controller):
 
 func _cards():
 	header("Keşif çantası", "bag")
-	pill("Albüm", "lens", q + Vector2(246, -278), Vector2(218, 72), app.go.bind("album"), PAPER, 28)
-	pill("Müze", "ammonite", q + Vector2(477, -278), Vector2(218, 72), app.go.bind("museum", zone), PAPER, 28)
+	pill("Diopedia", "book", q + Vector2(38, -278), Vector2(242, 72), app.open_book, HONEY, 26)
+	pill("Albüm", "lens", q + Vector2(274, -278), Vector2(197, 72), app.go.bind("album"), PAPER, 26)
+	pill("Müze", "ammonite", q + Vector2(487, -278), Vector2(197, 72), app.go.bind("museum", zone), PAPER, 26)
 	var nest = kit.nest
 	var sky = kit.sky
 	var status := [
 		"%d/5 ada" % book.count(book.nights),
 		sky.conditions()[sky.sky_choice],
 		"%d m" % book.longest if book.longest else "İzini takip et",
-		"%d/9 ses" % book.count(book.echoes),
+		"%d/%d ses" % [book.count(book.echoes), Book.COUNT],
 		"Dışarıdan bak" if kit.eyes else "İçeriden bak",
-		"%d/9 tür" % book.photos.size(),
+		"%d/%d tür" % [book.photos.size(), Book.COUNT],
 		(
 			nest.nickname()
 			if nest.hatched()
@@ -308,25 +309,11 @@ func _youngster(at: Vector2, species: int):
 	frame.mouse_filter = MOUSE_FILTER_IGNORE
 	frame.stretch = true
 	put(frame, at, Vector2(530, 313))
-	var view := SubViewport.new()
-	view.own_world_3d = true
-	view.transparent_bg = true
+	var view := Studio.new()
 	frame.add_child(view)
-	var child := Friend.new(species)
-	view.add_child(child)
-	child.head.scale *= 1.132
-	child.rotation.y = .39 if species == 1 else 1.17
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42, -31, 0)
-	view.add_child(sun)
-	var camera := Camera3D.new()
-	view.add_child(camera)
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 5.73 if species == 0 else (4.28 if species == Wilds.TURTLE else 4.83)
-	var focus := Vector3(-.35 if species in [0, 3] else 0., child.base_y + (.982 if species == 0 else .083), 0.)
-	camera.look_at_from_position(focus + Vector3(0, 4.97 if species in [1, Wilds.TURTLE] else 1.91, 10), focus)
+	view.display(species,app.profile.reduced_motion)
+	view.animal.head.scale *= 1.132
 	if app.profile.reduced_motion:
-		child.set_process(false)
 		view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 

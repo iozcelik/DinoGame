@@ -12,8 +12,8 @@ var recharge := 0.
 
 
 func _init(id: int):
-	kind = id
 	info = Book.FRIENDS[id]
+	kind = info.style
 
 
 func tick(dt: float):

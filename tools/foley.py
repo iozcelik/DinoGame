@@ -153,9 +153,41 @@ def expedition_effects():
         export(name, samples[:-RATE])
 
 
+def new_calls():
+    """Fictional contact calls. Keep the first nine recordings unchanged."""
+    global RNG
+    # Adult size and body plan guide pitch and air noise. The three entries
+    # in each tuple are fundamental frequency, length and number of pulses.
+    sounds = [
+        (160, .73, 1), (184, .70, 2), (130, .86, 2), (187, .71, 1),
+        (136, .93, 1), (303, .62, 2), (201, .67, 1), (153, .81, 2), (204, .90, 3),
+        (425, .58, 3), (364, .69, 2), (642, .46, 2), (517, .46, 3), (371, .63, 2),
+        (279, .62, 3), (214, .75, 1), (573, .47, 2), (406, .58, 2),
+        (124, .89, 2), (133, .92, 1), (176, .83, 2), (111, .96, 1),
+        (152, .85, 1), (128, .92, 3), (161, .67, 1),
+        (227, .68, 2), (243, .61, 1), (153, .62, 3), (169, .83, 1),
+        (192, .77, 2), (185, .79, 1), (224, .64, 2),
+        (169, .89, 2), (195, .77, 2), (318, .65, 3), (175, .63, 2),
+        (181, .92, 1), (346, .57, 2), (234, .79, 2), (215, .88, 2),
+        (276, .84, 1), (219, .68, 2), (286, .91, 2), (257, .65, 3), (308, .59, 2)
+    ]
+    for i, (hz, span, beats) in enumerate(sounds, 9):
+        RNG = np.random.default_rng(705432 + i)
+        t = seconds(span)
+        u = t / span
+        drift = np.sin(2 * np.pi * (beats * u + .23 * u**2))
+        sound = (1.12 - .27*u + .09*drift + .03*np.sin(t*(24 + i)))
+        phase = sound.cumsum() * hz * 2 * np.pi / RATE
+        noise = band(t, hz*.77, hz*3.64)
+        voice = np.sin(phase) + .39*np.sin(2*phase + u) + .12*np.sin(3*phase)
+        env = np.sin(np.pi*u)**1.21 * (.27 + .73 * np.sin(np.pi*beats*u)**2)
+        export(f"reply{i}", (voice + noise * (.21 if hz < 300 else .1)) * env)
+
+
 if __name__ == "__main__":
     short_effects()
     habitats()
     sniff()
     play_effects()
     expedition_effects()
+    new_calls()

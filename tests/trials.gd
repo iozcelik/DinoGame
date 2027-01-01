@@ -43,7 +43,9 @@ func _run():
 
 
 func journey():
-	for kind in Book.FRIENDS.size():
+	var count := Book.COUNT if OS.get_environment("DINO_ALL") == "1" else Book.ABILITIES.size()
+	for kind in count:
+		var style: int = Book.FRIENDS[kind].style
 		app.profile.friend = kind
 		for zone in 5:
 			var label := (
@@ -68,10 +70,10 @@ func journey():
 				if index == 0:
 					world.scan_path()
 					check(not world.at_height(), label + " no free completion")
-					if kind == Book.Friend.BONCUK:
+					if style == Book.Friend.BONCUK:
 						world._animate_goals()
 						check(not world.goals[index].get_node("Goal").visible, label + " clue without scent")
-					if kind == Book.Friend.MAVIS:
+					if style == Book.Friend.MAVIS:
 						world.at = target
 						world.walking = false
 						world.velocity = Vector2.ZERO
@@ -81,7 +83,7 @@ func journey():
 					var distance: float = world.at.distance_to(target)
 					if distance < 16. and world.skill.recharge <= 0.:
 						world.ability()
-					if world.blocked and kind != Book.Friend.POFUDUK:
+					if world.blocked and style != Book.Friend.POFUDUK:
 						world.action(true)
 					if tick % 15 == 0 and not world.blocked and distance > 1.:
 						world.tap_goal(index)

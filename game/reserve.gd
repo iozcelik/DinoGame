@@ -13,6 +13,14 @@ var groups := []
 var fliers := []
 
 
+static func scale_for(id: int) -> float:
+	if id < SIZES.size():
+		return SIZES[id]
+	# Compress the length range so tiny animals can still be seen and
+	# photographed beside the trees. The guide reports actual estimates.
+	return clampf(.496 + .211 * sqrt(Book.MEASURES[id]), .63, 1.434)
+
+
 func _init(world):
 	for family in Wilds.FAMILIES:
 		var center := Wilds.clearing(world.zone, family)
@@ -28,8 +36,8 @@ func _init(world):
 		groups.append(group)
 		var count := 2 if kind == Kind.BONCUK or family % 3 != 1 else 3
 		for i in count:
-			var animal := _spawn(world, kind, SIZES[kind] * [1., .574, .724][i])
-			animal.grazing = not world.submerged and kind != Kind.BONCUK
+			var animal := _spawn(world, kind, scale_for(kind) * [1., .574, .724][i])
+			animal.grazing = Book.FRIENDS[kind].meal == "fronds"
 			group.animals.append(animal)
 		_place(world, group, 0.)
 		_habitat(world, center, family, kind)
@@ -44,10 +52,14 @@ func _init(world):
 		var kind: int = (
 			[Kind.MAVIS, Wilds.TURTLE, Kind.KOPUK][(i + world.zone + 1) % 3] if world.submerged else Kind.KANAT
 		)
+		if not world.submerged and (i in [1, 5] or (world.zone == Book.Island.FOREST and i == 0)):
+			kind = Book.S.MICRORAPTOR
 		if not world.submerged and i % 2 == 0:
-			var browser: int = [Wilds.STEGO, Wilds.PARA, Kind.MINNOS, Kind.POFUDUK, Kind.BONCUK][(i + world.zone) % 5]
-			var walker := _spawn(world, browser, 1.064)
-			walker.grazing = browser != Kind.BONCUK
+			var browser: int = [Wilds.STEGO, Wilds.PARA, Kind.MINNOS, Kind.POFUDUK, Kind.BONCUK][world.zone]
+			if i > 0:
+				browser = Wilds.species(world.zone, false, 5 + i)
+			var walker := _spawn(world, browser, 1.064 if i == 0 else scale_for(browser))
+			walker.grazing = Book.FRIENDS[browser].meal == "fronds"
 			walker.position = world.xyz(_safe_spot(world, p))
 			walker.rotation.y = -1.147 + sin(i * 2.61)
 			world.grazers.append(world._pasture(walker))

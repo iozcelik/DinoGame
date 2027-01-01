@@ -17,13 +17,25 @@ var sleep := 0.
 var sprint := 0.
 
 
+static func move_name(a) -> String:
+	if a.group == Book.G.ARMOR or a.kind == Book.S.PARASAUROLOPHUS:
+		return "Kuyruk dalgası" if a.group == Book.G.ARMOR else "Ses dalgası"
+	if a.group == Book.G.DOME or a.group == Book.G.BEAK:
+		return "Baş hamlesi"
+	if a.style == Kind.POFUDUK and a.kind not in [Kind.POFUDUK,Book.S.CENTROSAURUS,Book.S.CHASMOSAURUS,Book.S.STYRACOSAURUS]:
+		return "Güçlü itiş"
+	return ATTACK[a.style]
+
+
 func attack(t: float):
 	draw = smoothstep(.0, .135, t) * (1. - smoothstep(.135, .276, t))
 	strike = smoothstep(.117, .282, t) * (1. - smoothstep(.315, .674, t))
 
 
 func pose(a, browse: float):
-	var kind: int = a.kind
+	var kind: int = a.kind if a.kind <= Wilds.TURTLE else a.style
+	if a.group == Book.G.ARMOR:
+		kind = Wilds.STEGO
 	var breath := .012 * (1. + sin(a.clock * 2.03))
 	var bite := .5 + .5 * cos(14.4 * a.clock)
 	var gape: float = GAP[kind] + breath + .134 * browse + .027 * a.motion + .127 * a.mood

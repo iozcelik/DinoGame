@@ -20,10 +20,13 @@ check_godot() {
 
 check_godot "" --editor --import
 check_godot "PASS interaction" --fixed-fps 60 --script tests/interaction.gd
+check_godot "PASS diopedia" --fixed-fps 60 --script tests/diopedia.gd
 check_godot "PASS actions" --fixed-fps 60 --script tests/actions.gd
 check_godot "PASS partners" --fixed-fps 60 --script tests/partners.gd
 check_godot "PASS outdoors" --fixed-fps 60 --script tests/outdoors.gd
 check_godot "PASS treks" --fixed-fps 60 --script tests/treks.gd
 check_godot "PASS exploration" --script tests/exploration.gd
 check_godot "PASS trials" --script tests/trials.gd
-check_godot "PASS 90 islands" --script tests/playthrough.gd
+expected=90
+if [[ "${DINO_ALL:-}" == 1 ]]; then expected=810; fi
+check_godot "PASS $expected islands" --script tests/playthrough.gd

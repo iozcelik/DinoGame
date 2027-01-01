@@ -3,6 +3,10 @@ extends RefCounted
 # Bake each unpainted skeleton once. Only geometry and materials are shared.
 # Every animal still has its own joints, stride, expression and accessories.
 static var cache := {}
+# Always retain the original nine. Limit additional templates on tablets.
+const MAX_TEMPLATES := 28
+static var recent := []
+var snout: Vector2
 var template := PackedScene.new()
 var joints := {}
 var legs := []
@@ -25,6 +29,7 @@ func _init(model):
 	_own(root, root)
 	base_y = model.base_y
 	eye_y = model.eye_y
+	snout = model.snout
 	for key in ["head", "eyes", "jaw", "tail", "end_tail"]:
 		if model.get(key):
 			joints[key] = root.get_path_to(model.get(key))
@@ -39,6 +44,10 @@ func _init(model):
 		tips.append(root.get_path_to(tip))
 	if template.pack(root) == OK:
 		cache[model.kind] = self
+		if model.kind >= 9:
+			recent.append(model.kind)
+		if cache.size() > MAX_TEMPLATES:
+			cache.erase(recent.pop_front())
 
 
 func build(model):
@@ -47,6 +56,7 @@ func build(model):
 	model.add_child(root)
 	model.base_y = base_y
 	model.eye_y = eye_y
+	model.snout = snout
 	for key in joints:
 		model.set(key, root.get_node(joints[key]))
 	for spec in legs:

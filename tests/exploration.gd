@@ -265,7 +265,8 @@ func _run():
 	# The novice route remains age-appropriate. Explorers can use a skill
 	# without losing a hint or skipping an entire puzzle.
 	var labels := []
-	for kind in Book.FRIENDS.size():
+	# Test the shared movement rules once each. All variants run in trials.gd.
+	for kind in Book.ABILITIES.size():
 		app.profile.friend = kind
 		app.start(0)
 		var w = app.world

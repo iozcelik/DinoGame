@@ -2,6 +2,7 @@ extends "res://tests/interaction.gd"
 
 # Drive the same walk, flight, dive and jump commands as the touch controls.
 # No teleporting from gate to gate. Log every stuck route with both points.
+const Book = preload("res://game/catalog.gd")
 var rounds := 0
 var course_keys := {}
 var kind := 0
@@ -17,11 +18,13 @@ func _run():
 	game.profile = Profile.new("")
 	game.profile.sound = false
 	root.add_child(game)
+	var actors := Book.MENU if OS.get_environment("DINO_ALL") == "1" else Book.ORDER
+	var expected := actors.size() * 15
 	for level in [1, 2, 0]:
 		tier = level
 		game.profile.set_difficulty(level)
 		game.profile.gems = [true, true, true, true, false]
-		for actor in [3, 1, 5, 4, 2, 0]:
+		for actor in actors:
 			kind = actor
 			game.profile.friend = kind
 			for island in 5:
@@ -43,8 +46,8 @@ func _run():
 				rounds += 1
 				game.go("map")
 				await process_frame
-			print("TREKS %d/90" % rounds)
-	check(course_keys.size() == 90 and game.profile.collection.records.size() == 90, "per-course records")
+			print("TREKS %d/%d" % [rounds,expected])
+	check(course_keys.size() == expected and game.profile.collection.records.size() == expected, "per-course records")
 	check(game.profile.collection.nights == 31, "lights on all five islands")
 	game.queue_free()
 	await process_frame

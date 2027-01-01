@@ -1,6 +1,7 @@
 extends "res://game/fieldbook.gd"
 
 # This is a view of the island. No device camera, public storage or network.
+const PER_PAGE := 9
 var subjects: Array[Node3D] = []
 var original := {}
 var cursor := 0
@@ -111,6 +112,7 @@ func _select(step: int):
 	target.show()
 	var name_tag: String = kit.nest.nickname() if kit.nest.visible else Wilds.NAMES[target.kind]
 	caption.text = "%s     %d/%d" % [name_tag, cursor + 1, subjects.size()]
+	caption.add_theme_font_size_override("font_size",fit_size(caption.text,439,29))
 	confirm = false
 	status.text = "Albümde var" if book.photos.has(target.kind) else "Kaydır ve kadrajı seç"
 	# Measure the posed model, including the wings and tail, rather than
@@ -205,20 +207,28 @@ func _take():
 	if not book.capture(kind, zone, image):
 		status.text = "Kaydedilemedi"
 		return
+	app.album_page = kind / PER_PAGE
 	app.profile.save()
-	status.text = "Albüme eklendi  ·  %d/9" % book.photos.size() if app.profile.saved else "Kayıt alanını kontrol et"
+	status.text = "Albüme eklendi  ·  %d/%d" % [book.photos.size(),Book.COUNT] if app.profile.saved else "Kayıt alanını kontrol et"
 	app.audio.note(5, -14)
 
 
 func _album():
 	dim(.74)
-	header("Fotoğraf albümüm", "lens")
+	header("Albümüm", "lens")
 	pill("Fotoğraf çek", "lens", q + Vector2(444, -278), Vector2(284, 73), app.go.bind("photo"), HONEY, 26)
-	label("%d / 9" % book.photos.size(), q + Vector2(202, -278), 30, PAPER)
+	label("%d / %d" % [book.photos.size(),Book.COUNT], q + Vector2(-114, -278), 30, HONEY)
+	var pages := ceili(Book.COUNT / float(PER_PAGE))
+	label("%d / %d" % [app.album_page + 1,pages], q + Vector2(113,-278),27,PAPER)
+	circle("back",q + Vector2(13,-278),_turn_page.bind(-1),PAPER,68).name = "Previous"
+	circle("next",q + Vector2(213,-278),_turn_page.bind(1),PAPER,68).name = "Next"
 	if book.echoes:
 		app.audio.say("kit_hello", .14)
-	for id in 9:
-		var at := q + Vector2((id % 3 - 1) * 388, (id / 3 - 1) * 178 + 42)
+	for cell in PER_PAGE:
+		var id: int = app.album_page * PER_PAGE + cell
+		if id >= Book.COUNT:
+			break
+		var at := q + Vector2((cell % 3 - 1) * 388, (cell / 3 - 1) * 178 + 42)
 		var texture: Texture2D = book.load_photo(id, true)
 		var tile := button(at, Vector2(368, 161), app.go.bind("portrait", id), PAPER if texture else Color("24443f"))
 		tile.name = "Tür%d" % id
@@ -230,11 +240,16 @@ func _album():
 			tile.disabled = true
 			var mode := _habitat(id)
 			glyph(["land", "air", "sea"][mode], Vector2(184, 52), 55, MINT, tile)
-			label(Wilds.NAMES[id], Vector2(184, 104), 24, PAPER, 0, tile)
+			fit(Wilds.NAMES[id], Vector2(184, 104), 218, 24, PAPER, tile)
 			label(Book.HABITATS[mode], Vector2(184, 134), 18, MINT, 0, tile)
 		if book.echoes & (1 << id):
 			# An animal can answer the call before the child takes its picture.
 			circle("sound", at + Vector2(-133, 30), _hear.bind(id), HONEY, 67).name = "Ses%d" % id
+
+
+func _turn_page(direction: int):
+	app.album_page = posmod(app.album_page + direction, ceili(Book.COUNT / float(PER_PAGE)))
+	app.go("album")
 
 
 func _hear(id: int):
@@ -244,9 +259,7 @@ func _hear(id: int):
 
 
 func _habitat(id: int) -> int:
-	if id < Book.FRIENDS.size():
-		return Book.FRIENDS[id].mode
-	return Book.Habitat.SEA if id == Wilds.TURTLE else Book.Habitat.LAND
+	return Book.FRIENDS[id].mode
 
 
 func _portrait(id: int):
@@ -259,7 +272,9 @@ func _portrait(id: int):
 	if not texture:
 		label("Fotoğraf bulunamadı", q, 32, PAPER)
 		return
-	label(Book.NAMES[book.photos[id]], q + Vector2(387, header_offset), 30, PAPER)
+	pill("Diopedia","book",q + Vector2(163,header_offset), Vector2(221,68),app.open_book.bind(id),HONEY,24)
+	var island: String = Book.NAMES[book.photos[id]]
+	label(island, q + Vector2(438, header_offset), fit_size(island,295,30), PAPER)
 	var area := Rect2(54., 155., size.x - 108., size.y - 200.)
 	var extent := texture.get_size()
 	extent *= minf(area.size.x / extent.x, area.size.y / extent.y)

@@ -5,6 +5,7 @@ const Mandible = preload("res://game/mandible.gd")
 const Rex = preload("res://game/rex.gd")
 const Sculpt = preload("res://game/skin.gd")
 const Wilds = preload("res://game/wilds.gd")
+const Anatomy = preload("res://game/anatomy.gd")
 const Visitors = preload("res://game/visitors.gd")
 const Rig = preload("res://game/rig.gd")
 const Book = preload("res://game/catalog.gd")
@@ -18,6 +19,11 @@ const HORN := Color("ad9d77")
 const CLAW := Color("4a4032")
 
 var kind: int
+var style: int
+var group: int
+var accent: Color
+var snout := Vector2(.74, -.13)
+var biped := false
 var mode: int
 var skin: Color
 var spot: Color
@@ -58,12 +64,13 @@ var gesture := preload("res://game/gesture.gd").new()
 
 func _init(id: int, paint := 0, hat := -1):
 	kind = id
-	var visitor := id >= Wilds.STEGO
-	if visitor:
-		mode = Book.Habitat.SEA if kind == Wilds.TURTLE else Book.Habitat.LAND
-	else:
-		mode = Book.FRIENDS[id].mode
-	var colors: Array = Visitors.PALETTES[id - Wilds.STEGO] if visitor else Book.palette(kind, paint)
+	var visitor := id in [Wilds.STEGO, Wilds.PARA, Wilds.TURTLE]
+	style = Book.FRIENDS[id].style
+	group = Book.Guide.PAGES[id].group
+	mode = Book.FRIENDS[id].mode
+	biped = style == Kind.BONCUK
+	accent = Book.HUES[id][2]
+	var colors := Book.palette(kind, paint)
 	skin = colors[0]
 	spot = colors[1]
 	ivory = (CREAM if mode != Book.Habitat.SEA else Color("b6cec0")).lerp(skin, 0.41)
@@ -77,6 +84,8 @@ func _init(id: int, paint := 0, hat := -1):
 		torso.add_child(head)
 		head.add_child(eyes)
 		match kind:
+			_ when kind > Wilds.TURTLE:
+				Anatomy.build(self)
 			Wilds.TURTLE:
 				Visitors.turtle(self)
 			Kind.KANAT:
@@ -87,7 +96,8 @@ func _init(id: int, paint := 0, hat := -1):
 				_walker()
 		if visitor:
 			Visitors.face(self)
-		else:
+			snout = [Vector2(.70, -.138), Vector2(.93, -.206), Vector2(.592, -.15)][id - Wilds.STEGO]
+		elif id < Wilds.STEGO:
 			_face()
 		if paint == 0:
 			Rig.new(self)
@@ -370,7 +380,11 @@ func _leg(end: float, side: float):
 	var fore := end > 0
 	var hip := Vector3(side * 0.47, 0.136 * end, 0.674 * end)
 	var radius := 0.247 if fore else 0.296
-	if rex:
+	if kind > Wilds.TURTLE:
+		var measure := Anatomy.shoulder(self, fore)
+		hip = Vector3(side * measure.x, measure.y, measure.z)
+		radius = measure.w
+	elif rex:
 		hip = Vector3(side * .439, .011, -.324)
 		radius = .389
 	elif kind in [Wilds.STEGO, Wilds.PARA]:
@@ -460,6 +474,8 @@ func _leg(end: float, side: float):
 		for j in range(-1, 2):
 			var toe := Vector3(.116 * j, -ankle + .065, .241 - absf(j) * .036)
 			foot.ball(toe, Vector3(.062, .061, .078), CLAW.lerp(HORN, .51), Vector3(0, j * .31, 0), 10)
+	if fore and kind == Book.S.IGUANODON:
+		foot.rod(Vector3(-side * .12, .03, .11), Vector3(-side * .25, .36, .24), .079, .005, HORN)
 	var paw := foot.attach_skin(shin, Vector3(0, -lower, 0))
 	legs.append(
 		{
@@ -478,7 +494,7 @@ func _leg(end: float, side: float):
 
 func _tail(root: Vector3, length: float, r: float):
 	var marine := mode == Book.Habitat.SEA
-	var fall := -0.136 if marine else (-0.203 if kind == Kind.BONCUK else -0.423)
+	var fall := -0.136 if marine else (-0.203 if biped else -0.423)
 	var base := Sculpt.new()
 	base.contour(
 		[
@@ -495,6 +511,8 @@ func _tail(root: Vector3, length: float, r: float):
 	)
 	if kind == Wilds.STEGO:
 		Visitors.tail_plates(base)
+	if kind > Wilds.TURTLE:
+		Anatomy.Plates.tail_base(self, base, length, r, fall)
 	tail = base.attach_skin(torso, root)
 	var tip := Sculpt.new()
 	var fluke := kind == Kind.MAVIS
@@ -529,6 +547,8 @@ func _tail(root: Vector3, length: float, r: float):
 		)
 	if kind == Wilds.STEGO:
 		Visitors.tail_tip(tip)
+	if kind > Wilds.TURTLE:
+		Anatomy.Plates.tail_tip(self, tip, length)
 	end_tail = tip.attach_skin(tail, Vector3(0, fall, -length * 0.524))
 
 
@@ -724,8 +744,10 @@ func wear(id: int):
 				gift.rod(Vector3(sin(a) * 0.351, 0.512, cos(a) * 0.351), peak, 0.179, 0.022, LEMON)
 				gift.dot(peak, 0.064, CORAL)
 	accessory = gift.attach(head)
-	accessory.scale *= [0.67, 0.565, 0.61, 0.88, 0.81, 0.677][kind]
-	accessory.position.y = [0.051, 0.026, 0.013, 0.04, 0.056, 0.016][kind]
+	accessory.scale *= [0.67, 0.565, 0.61, 0.88, 0.81, 0.677][style]
+	accessory.position.y = [0.051, 0.026, 0.013, 0.04, 0.056, 0.016][style]
+	if kind > Wilds.TURTLE:
+		accessory.position += Anatomy.crown_offset(self, id)
 	if id == 1:
 		accessory.position.z = 0.026
 
@@ -752,7 +774,7 @@ func step_length() -> float:
 	# The stride lengthens as the animal picks up speed. A sprint should
 	# extend the stride rather than cycle the legs several times faster.
 	var pace := smoothstep(.13, 1.32, speed)
-	match kind:
+	match style:
 		Kind.BONCUK:
 			return lerpf(1.19, 2.982, pace)
 		Kind.POFUDUK:
@@ -774,7 +796,7 @@ func _process(dt: float):
 	mood = maxf(0.0, mood - dt)
 	motion = lerpf(motion, speed, 1.0 - exp(-dt * 11.0))
 	if not driven:
-		var advance := dt * motion * (9.22 if kind == Kind.BONCUK else 10.91)
+		var advance := dt * motion * (9.22 if biped else 10.91)
 		stride = fposmod(stride + advance, TAU * 100.)
 		tail_phase = fposmod(tail_phase + advance * (.44 if mode == Book.Habitat.SEA else .21), TAU)
 	_pose(dt)
@@ -785,7 +807,7 @@ func _pose(dt: float):
 	var joy := mood if not dancing else 1.0
 	var t := clock
 	var breath := sin(t * 2.03) * 0.021
-	var bounce := (-cos(stride * 2.0) * 0.057 if kind == Kind.BONCUK else sin(stride * 2.0) * 0.026) * motion
+	var bounce := (-cos(stride * 2.0) * 0.057 if biped else sin(stride * 2.0) * 0.026) * motion
 	torso.position.y = base_y + breath + bounce + absf(sin(t * 7.0)) * joy * 0.113
 	torso.rotation = Vector3(tilt - stretch * 0.166, sin(stride) * motion * 0.032, sin(t * 5.1) * joy * 0.111)
 	var browse := smoothstep(0.21, 0.93, sin(t * 0.914)) if grazing else 0.0
@@ -797,7 +819,7 @@ func _pose(dt: float):
 		sin(t * 1.49) * 0.041
 	)
 	if exertion > 0:
-		match kind:
+		match style:
 			Kind.BONCUK:
 				# Sniff into the air, then sweep from side to side while tracking.
 				head.rotation.x -= (.134 + .067 * cos(t * 9.2)) * exertion
@@ -872,16 +894,16 @@ func _plant(leg: Dictionary, bounce: float):
 	# The planted toe travels at ground speed in torso space. Shorten the
 	# stance interval at a run so that the ankle stays within IK reach.
 	var span := step_length()
-	var contact := minf(span * 1.11, reach * (1.254 if kind == Kind.BONCUK else .843))
+	var contact := minf(span * 1.11, reach * (1.254 if biped else .843))
 	var stance := contact / span
 	var portion := fposmod(phase / PI - .50, 2.0)
 	var progress := clampf((portion - stance) / (2. - stance), 0., 1.)
 	var length_fwd := contact * .5 * smoothstep(0., .33, swing)
 	var arc := 1. - 2. * portion / stance if portion < stance else 2. * smoothstep(0., 1., progress) - 1.
-	var step_y := sin(progress * PI) * swing * (.327 if kind == Kind.BONCUK else .191) * (.79 + .21 * swing)
+	var step_y := sin(progress * PI) * swing * (.327 if biped else .191) * (.79 + .21 * swing)
 	var hip: Vector3 = leg.thigh.position
 	var target := hip + Vector3(0, -reach + step_y + stretch * 0.088, arc * length_fwd)
-	if kind == Kind.BONCUK:
+	if biped:
 		target.y += stretch * .139
 		target.z -= stretch * .106
 	elif leg.fore:

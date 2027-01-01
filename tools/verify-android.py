@@ -41,6 +41,28 @@ def compare_game_files(variant, universal, architectures, direct_launcher=False)
                     check(block == actual.read(len(block)), f"{variant} has different data in {name}")
 
 
+def verify_diopedia(archive, paths):
+    # A dynamically loaded card can work in the editor but be absent from
+    # an offline export. Verify the remap and its payload for every animal.
+    resources = ["art/voice/diopedia.ogg"]
+    for index in range(54):
+        resources.extend((
+            f"art/guide/{index}.webp",
+            f"art/voice/bilgi{index}.ogg",
+            f"art/voice/animal{index}.ogg",
+            f"art/field/reply{index}.ogg",
+        ))
+    for name in resources:
+        pointer = f"assets/{name}.import"
+        check(pointer in paths, f"Missing Diopedia asset {name}")
+        reference = re.search(rb'^path="res://([^"]+)"', archive.read(pointer), re.MULTILINE)
+        check(reference, f"Missing imported resource path for {name}")
+        data = "assets/" + reference.group(1).decode("utf-8")
+        check(data in paths and archive.getinfo(data).file_size > 0, f"Missing imported data for {name}")
+    for script in ["bestiary", "diopedia", "library", "ruler", "specimen", "anatomy", "limbs", "plates", "skulls"]:
+        check(f"assets/game/{script}.gdc" in paths, f"Missing guide script {script}")
+
+
 def verify(apk, architectures, expected, tablet=False, direct_launcher=False):
     subprocess.run(["zipalign", "-c", "-P", "16", "4", apk], check=True)
     signatures = subprocess.check_output(["apksigner", "verify", "--print-certs", apk], text=True)
@@ -97,6 +119,7 @@ def verify(apk, architectures, expected, tablet=False, direct_launcher=False):
             for library in ("libgodot_android.so", "libc++_shared.so"):
                 check(f"lib/{abi}/{library}" in paths, f"{apk} is missing {library} for {abi}")
         check("assets/project.binary" in paths, f"{apk} has no Godot project")
+        verify_diopedia(archive, paths)
     digest(apk)
     return certificate.group(1)
 

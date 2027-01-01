@@ -50,9 +50,14 @@ func display(profile, id: int, aspect: float):
 		model.position.y += .408
 	angle = -.518 if mode == Biome.AIR else -1.133
 	model.rotation.y = angle
-	var y: float = [2.112, 1.303, 1.143, 1.37, 1.03, 1.024][id]
-	var focus: Vector3 = model.position + Vector3([.341, .217, -.16, .493, .082, .374][id], y, 0)
-	var distance: float = [12.95, 12.672, 10.981, 11.552, 11.233, 10.913][id]
+	var bounds := preload("res://game/specimen.gd").measure(model)
+	var offset: Vector3 = model.basis * bounds.get_center()
+	var focus: Vector3 = model.position + Vector3(clampf(offset.x,-1.,1.),offset.y,0.)
+	var distance := maxf(10.5,maxf(bounds.size.y * 2.986, bounds.size.z * 2.749 / aspect))
+	if id < Catalog.ABILITIES.size():
+		var y: float = [2.112, 1.303, 1.143, 1.37, 1.03, 1.024][id]
+		focus = model.position + Vector3([.341, .217, -.16, .493, .082, .374][id], y, 0)
+		distance = [12.95, 12.672, 10.981, 11.552, 11.233, 10.913][id]
 	distance *= maxf(1., 1.324 / aspect)
 	view.look_at_from_position(focus + Vector3(0, 1.878 if mode != Biome.AIR else 4.11, distance), focus)
 	var patch := Props.make(self, "shade", xyz(center) + Vector3.UP * .119, Color.WHITE)

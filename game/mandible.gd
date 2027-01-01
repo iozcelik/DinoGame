@@ -16,7 +16,7 @@ func snout(upper, profile: Array, animal):
 	var beak: bool = animal.kind == Kind.KANAT
 	# Keep the high arch of the sauropod from folding under its cheek.
 	var planes := []
-	if animal.kind == Kind.MINNOS:
+	if animal.kind == Kind.MINNOS or animal.kind > Book.S.ARCHELON:
 		planes.resize(profile.size())
 		planes.fill(0.)
 	shell.contour(profile, animal.skin, animal.ivory, animal.spot, 32, 3, .82, planes)
@@ -48,6 +48,10 @@ func snout(upper, profile: Array, animal):
 		if animal.kind in [Kind.KOPUK, Kind.MAVIS] and edge.z > .19 and edge.x > .049:
 			var length := .084 if animal.kind == Kind.MAVIS else .055
 			teeth(upper, prior, edge, length)
+		elif animal.group == Book.G.HUNTER and animal.kind != Kind.BONCUK and edge.z > .21 and edge.x > .042:
+			teeth(upper, prior, edge, .078 if animal.kind in [Book.S.SPINOSAURUS, Book.S.BARYONYX] else .089)
+		elif animal.kind in [Book.S.VELOCIRAPTOR, Book.S.DEINONYCHUS] and edge.z > .25 and edge.x > .045:
+			teeth(upper, prior, edge, .048)
 
 
 func line_mouth(upper, a: Vector3, b: Vector3):

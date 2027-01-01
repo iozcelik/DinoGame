@@ -7,8 +7,10 @@ const LEVELS := ["Minik", "Kaşif", "Usta"]
 enum Level { LITTLE, EXPLORER, EXPERT }
 
 var friend := Catalog.Friend.BONCUK
-var paints := [0, 0, 0, 0, 0, 0]
-var hats := [-1, -1, -1, -1, -1, -1]
+var paints := []
+var hats := []
+var favorites := 0
+var read_pages := 0
 var sound := true
 var narration := true
 var reduced_motion := false
@@ -31,11 +33,17 @@ var collection := preload("res://game/collection.gd").new()
 
 func _init(path := PATH):
 	storage_path = path
+	paints.resize(Catalog.COUNT)
+	paints.fill(0)
+	hats.resize(Catalog.COUNT)
+	hats.fill(-1)
 	var data := ConfigFile.new()
 	var loaded := not path.is_empty() and data.load(path) == OK
 	collection.read(data if loaded else ConfigFile.new(), path)
 	if not loaded:
 		return
+	favorites = _bookmarks(data, "stars")
+	read_pages = _bookmarks(data, "read")
 	for key in ["sound", "narration", "reduced_motion"]:
 		set(key, bool(data.get_value("prefs", key, get(key))))
 	friend = clampi(data.get_value("play", "friend", 0), 0, paints.size() - 1)
@@ -66,7 +74,7 @@ func _init(path := PATH):
 			"island": clampi(data.get_value(section, "island", 0), 0, 4), "gems": badges, "checkpoints": valid
 		}
 	_open_book()
-	for i in 30:
+	for i in Catalog.COUNT * 5:
 		badges[i] = clampi(int(data.get_value("talents", str(i), 0)), 0, 3)
 	for i in 10:
 		sightings[i] = clampi(int(data.get_value("atlas", str(i), 0)), 0, (1 << Atlas.TOTAL) - 1)
@@ -77,6 +85,24 @@ func _init(path := PATH):
 		var id := clampi(data.get_value("hats", str(i), -1), -1, 4)
 		if unlocked(id):
 			hats[i] = id
+
+
+# All 54 flags fit in a signed Godot integer. Reject corrupt values.
+func _bookmarks(data: ConfigFile, key: String) -> int:
+	var flags = data.get_value("diopedia", key, 0)
+	return flags if flags is int and flags >= 0 and flags < (1 << Catalog.COUNT) else 0
+
+
+func star(id: int):
+	if id >= 0 and id < Catalog.COUNT:
+		favorites ^= 1 << id
+		save()
+
+
+func open_card(id: int):
+	if id >= 0 and id < Catalog.COUNT and not (read_pages & (1 << id)):
+		read_pages |= 1 << id
+		save()
 
 
 func _store():
@@ -115,6 +141,8 @@ func save():
 	if storage_path.is_empty():
 		return
 	var data := ConfigFile.new()
+	data.set_value("diopedia", "stars", favorites)
+	data.set_value("diopedia", "read", read_pages)
 	for key in ["sound", "narration", "reduced_motion", "difficulty"]:
 		data.set_value("prefs", key, get(key))
 	for tier in _books:
@@ -125,13 +153,16 @@ func save():
 		data.set_value(section, "island", book.island)
 		data.set_value(section, "checkpoints", book.checkpoints)
 	for i in paints.size():
-		data.set_value("paint", str(i), paints[i])
-		data.set_value("hats", str(i), hats[i])
+		if paints[i] > 0:
+			data.set_value("paint", str(i), paints[i])
+		if hats[i] >= 0:
+			data.set_value("hats", str(i), hats[i])
 	data.set_value("play", "friend", friend)
 	for i in sightings:
 		data.set_value("atlas", str(i), sightings[i])
 	for i in badges:
-		data.set_value("talents", str(i), badges[i])
+		if badges[i]:
+			data.set_value("talents", str(i), badges[i])
 	for i in camps:
 		data.set_value("camp", str(i), camps[i])
 	collection.write(data)

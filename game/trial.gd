@@ -10,7 +10,7 @@ var log_target: Array = []
 
 
 func point(world, id: int) -> Vector2:
-	if world.actor.kind == Kind.POFUDUK:
+	if world.actor.style == Kind.POFUDUK:
 		# Choose a real fallen trunk still on the trail, even if a child
 		# already pushed another one out of the way on the journey here.
 		var distance := INF
@@ -32,7 +32,7 @@ func height(kind: int) -> float:
 func model(parent: Node, world) -> Node3D:
 	var root := Node3D.new()
 	parent.add_child(root)
-	match world.actor.kind:
+	match world.actor.style:
 		Kind.MINNOS:
 			var frond := MeshInstance3D.new()
 			frond.mesh = Foliage.get_model("cycad")
@@ -74,11 +74,11 @@ func model(parent: Node, world) -> Node3D:
 
 
 func ready(world) -> bool:
-	if world.actor.kind == Kind.POFUDUK:
+	if world.actor.style == Kind.POFUDUK:
 		return not log_target.is_empty() and log_target not in world.ground.logs
 	if world.skill.remaining <= 0.:
 		return false
-	match world.actor.kind:
+	match world.actor.style:
 		Kind.KANAT:
 			return world.lift > 4.38
 		Kind.KOPUK:
@@ -89,7 +89,7 @@ func ready(world) -> bool:
 
 
 func animate(world, item: Node3D, dt: float):
-	match world.actor.kind:
+	match world.actor.style:
 		Kind.BONCUK:
 			item.visible = world.skill.remaining > 0.
 		Kind.KANAT:

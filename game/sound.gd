@@ -1,5 +1,7 @@
 extends Node
 
+const Book = preload("res://game/catalog.gd")
+
 var profile
 var voice := AudioStreamPlayer.new()
 var chime := AudioStreamWAV.new()
@@ -31,7 +33,7 @@ func _ready():
 	breath.volume_db = -13.
 	add_child(breath)
 	var names := ["munch", "sip", "swoosh", "call", "crunch", "camera", "sweep"]
-	for kind in 9:
+	for kind in Book.COUNT:
 		names.append("reply%d" % kind)
 	for key in names:
 		var player := AudioStreamPlayer.new()
@@ -72,6 +74,15 @@ func say(id: String, wait := 0.0, then := ""):
 		pending = id
 		delay = wait
 		follow_up = then
+
+
+# A tap on Dinle requests a single clip even with automatic narration off.
+func read_aloud(id: String):
+	stop_voice()
+	if profile.sound:
+		played = id
+		pending = id
+		delay = 0.
 
 
 func _next_voice():
