@@ -252,12 +252,16 @@ func _habitat(id: int) -> int:
 func _portrait(id: int):
 	dim(.91)
 	var texture: Texture2D = book.load_photo(id)
-	header(Wilds.NAMES[id], "lens")
+	# The viewport grows vertically on 16:10 and 4:3 tablets. Anchor the
+	# whole header to the top and fit the uncropped photograph below it.
+	var header_offset := 82. - q.y
+	header(Wilds.NAMES[id], "lens", header_offset)
 	if not texture:
 		label("Fotoğraf bulunamadı", q, 32, PAPER)
 		return
-	label(Book.NAMES[book.photos[id]], q + Vector2(387, -278), 30, PAPER)
+	label(Book.NAMES[book.photos[id]], q + Vector2(387, header_offset), 30, PAPER)
+	var area := Rect2(54., 155., size.x - 108., size.y - 200.)
 	var extent := texture.get_size()
-	extent *= minf((size.x - 124.) / extent.x, (size.y - 183.) / extent.y)
-	panel(q + Vector2(0, 48), extent + Vector2(20, 20), PAPER, 21)
-	picture(texture, q + Vector2(0, 48), extent)
+	extent *= minf(area.size.x / extent.x, area.size.y / extent.y)
+	panel(area.get_center(), extent + Vector2(20, 20), PAPER, 21)
+	picture(texture, area.get_center(), extent)

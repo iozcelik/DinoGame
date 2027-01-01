@@ -55,16 +55,40 @@ func _run():
 			await _tracks()
 			await _eggs()
 			await _race()
+		if i == 4:
+			check(book.photos.is_empty(), "no generated photos headless")
+			await _photo_layout()
 		game.go("map")
 		await process_frame
 	check(book.fossils == 31, "all five fossils")
-	check(book.photos.is_empty(), "no generated photos headless")
 	game.queue_free()
 	await process_frame
 	await process_frame
 	if not failed:
 		print("PASS outdoors %d checks %s" % [assertions, root.size])
 	quit(1 if failed else 0)
+
+
+func _photo_layout():
+	# A saved photo may have a different aspect ratio than today's window.
+	# Use the longest animal and island names and reopen through the album.
+	for dims in [Vector2i(416, 260), Vector2i(320, 240), Vector2i(480, 216)]:
+		var sample := Image.create_empty(dims.x, dims.y, false, Image.FORMAT_RGB8)
+		check(book.capture(7, 1, sample), "album fixture")
+		await _tap("Albüm")
+		await _tap("Tür7")
+		var frames: Array[Node] = game.screen.find_children("*", "Panel", false, false)
+		check(game.page == "portrait" and frames.size() == 1, "open framed photo")
+		var frame: Rect2 = frames[0].get_global_rect()
+		check(usable.encloses(frame), "frame inside viewport")
+		var photo_size := frame.size - Vector2(20, 20)
+		check(is_equal_approx(photo_size.aspect(), Vector2(dims).aspect()), "original photo proportions")
+		for control in game.screen.get_children():
+			if control is Label or control is Button:
+				var area: Rect2 = control.get_global_rect()
+				check(usable.encloses(area) and area.end.y + 12. <= frame.position.y, "clear photo header")
+		await _tap("Back")
+		await _tap("Back")
 
 
 func _tap(key: String):
