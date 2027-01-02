@@ -18,6 +18,12 @@ static func draw_symbol(c: CanvasItem, key: String, center: Vector2, d: float, t
 	c.draw_set_transform(center, 0, Vector2.ONE * d / 48.0)
 	var v := Vector2.ZERO
 	match key:
+		"infinity":
+			var loop := PackedVector2Array()
+			for i in 81:
+				var t := i * TAU / 80.
+				loop.append(Vector2(21. * cos(t), 10.31 * sin(2. * t)))
+			_stroke(c, loop, 4.31, tint)
 		"bag":
 			c.draw_arc(Vector2(0, -12), 8, PI, TAU, 14, tint, 4, true)
 			c.draw_arc(Vector2(0, -1), 15, PI, TAU, 26, tint, 4, true)

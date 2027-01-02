@@ -19,6 +19,13 @@ check_godot() {
 }
 
 check_godot "" --editor --import
+check_godot "PASS speech" --script tests/speech.gd
+check_godot "PASS horizon_ground" --script tests/horizon_ground.gd
+check_godot "PASS horizon " --fixed-fps 60 --script tests/horizon.gd
+check_godot "PASS horizon_trek " --fixed-fps 60 --script tests/horizon_trek.gd
+if [[ "${DINO_ALL:-}" == 1 ]]; then
+    check_godot "PASS horizon_roster" --fixed-fps 60 --script tests/horizon_roster.gd
+fi
 check_godot "PASS interaction" --fixed-fps 60 --script tests/interaction.gd
 check_godot "PASS diopedia" --fixed-fps 60 --script tests/diopedia.gd
 check_godot "PASS signatures" --fixed-fps 60 --script tests/signatures.gd

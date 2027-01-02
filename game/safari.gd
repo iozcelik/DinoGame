@@ -20,6 +20,8 @@ var active := false
 
 func display(controller):
 	prepare(controller)
+	if w.endless:
+		zone = book.OUTSIDE
 	match app.page:
 		"photo":
 			_camera()
@@ -163,6 +165,8 @@ func _frame():
 			distance, d.dot(eye) + maxf(absf(d.dot(side)) / (size.aspect() * .81), absf(d.dot(up)) / .71) / k
 		)
 	var origin: Vector3 = center + eye * distance / zoom
+	if w.endless:
+		origin = w._clear_camera(origin, center)
 	origin.y = maxf(origin.y, w.ground.floor_at(Vector2(origin.x, origin.z)) + .61)
 	w.camera.look_at_from_position(origin, center)
 	w.ground.visibility_from(origin, target.position)
@@ -235,7 +239,7 @@ func _album():
 		if texture:
 			picture(texture, Vector2(108, 80), Vector2(200, 145), tile)
 			fit(Wilds.NAMES[id], Vector2(286, 62), 149, 22, INK, tile)
-			fit(Book.NAMES[book.photos[id]], Vector2(286, 100), 146, 17, TEAL, tile)
+			fit(_place_name(id), Vector2(286, 100), 146, 17, TEAL, tile)
 		else:
 			tile.disabled = true
 			var mode := _habitat(id)
@@ -258,6 +262,11 @@ func _hear(id: int):
 	app.audio.say("animal%d" % id, 1.17)
 
 
+func _place_name(id: int) -> String:
+	var origin: int = book.photos[id]
+	return "Sonsuz Dünya" if origin == book.OUTSIDE else Book.NAMES[origin]
+
+
 func _habitat(id: int) -> int:
 	return Book.FRIENDS[id].mode
 
@@ -273,7 +282,7 @@ func _portrait(id: int):
 		label("Fotoğraf bulunamadı", q, 32, PAPER)
 		return
 	pill("Diopedia","book",q + Vector2(163,header_offset), Vector2(221,68),app.open_book.bind(id),HONEY,24)
-	var island: String = Book.NAMES[book.photos[id]]
+	var island: String = _place_name(id)
 	label(island, q + Vector2(438, header_offset), fit_size(island,295,30), PAPER)
 	var area := Rect2(54., 155., size.x - 108., size.y - 200.)
 	var extent := texture.get_size()

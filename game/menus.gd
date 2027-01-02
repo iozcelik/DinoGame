@@ -89,7 +89,7 @@ func _home():
 	var left := maxf(76., size.x * .082)
 	var logo_height := minf(298., size.y * .391)
 	var logo_extent := Vector2(476, 282) * (logo_height / 282.)
-	var start := size.y * .48 - logo_height * .739
+	var start := size.y * .48 - logo_height * .739 - 51.
 	var logo = put(Logo.new(), Vector2(left, start) + logo_extent * .5, logo_extent)
 	logo.mouse_filter = MOUSE_FILTER_IGNORE
 	var go := pill(
@@ -104,6 +104,9 @@ func _home():
 	go.name = "Play"
 	pill("Diopedia", "book", Vector2(left + 421, start + logo_height + 83), Vector2(248, 86),
 		app.open_book, PAPER, 32)
+	var wild := pill("Sonsuz Dünya", "infinity", Vector2(left + 270, start + logo_height + 184),
+		Vector2(548, 82), app.choose_wild, Color("9bdebd"), 33)
+	wild.name = "Endless"
 	_level_button(Vector2(171, size.y - 65))
 	pill(
 		"Kaşif defteri",
@@ -147,7 +150,7 @@ func _choose():
 	card_link.name = "SpeciesCard"
 	pill("Diopedia", "book", Vector2(size.x - 485,67),Vector2(225,74),app.open_book,PAPER,26)
 	var x := maxf(56., size.x * .052)
-	var heading := label("Türünü seç", Vector2(0, 63), 32, PAPER, 0, self, FontBold)
+	var heading := label("Sonsuz Dünya  ·  Türünü seç" if app.wild_choice else "Türünü seç", Vector2(0, 63), 32, PAPER, 0, self, FontBold)
 	heading.position.x = 135
 	var base := maxf(132., main_area * .246)
 	var band := label(
@@ -178,7 +181,10 @@ func _choose():
 	var nameplate := label(info.attack, Vector2(0, 31), fit_size(info.attack, 244., 25), PAPER, 0, move)
 	nameplate.position.x = 65.
 	glyph("next", Vector2(334, 32), 28, HONEY, move)
-	var next := pill("Ada seç", "next", Vector2(x + 135, button_y), Vector2(270, 83), app.choose.bind(tab), HONEY, 33)
+	var onward := "Ada seç"
+	if app.wild_choice:
+		onward = "Başla" if profile.life_for(tab).nickname.is_empty() else "Devam et"
+	var next := pill(onward, "next", Vector2(x + 135, button_y), Vector2(270, 83), app.choose.bind(tab), HONEY, 33)
 	next.name = "Continue"
 	circle("sound", Vector2(x + 331, button_y), app.audio.read_aloud.bind("hamle%d" % tab), GLASS, 75, PAPER)
 	var rotate_hint := panel(Vector2(size.x - 159., main_area - 49.), Vector2(246, 50), GLASS, 24)
@@ -259,6 +265,8 @@ func _map():
 		GLASS,
 		fit_size(Book.FRIENDS[profile.friend].title,227,26)
 	)
+	pill("Sonsuz Dünya", "infinity", Vector2(size.x - 346, 67), Vector2(267, 74),
+		app.begin_wild.bind(profile.friend), Color("9bdebd"), 25).name = "Endless"
 	var count := Vector2(size.x - 115, 66)
 	panel(count, Vector2(162, 74), PAPER, 37, 5)
 	glyph("gem", count - Vector2(43, 0), 52, Color("12c998"))
@@ -463,10 +471,11 @@ func _settings():
 		["Sesler", "sound"],
 		["Türkçe anlatım", "narration"],
 		["Zorluk", "difficulty"],
-		["Daha az hareket", "reduced_motion"]
+		["Daha az hareket", "reduced_motion"],
+		["Akıcı görüntü", "economy"]
 	]
 	for i in options.size():
-		var y := q.y - 135 + i * 93
+		var y := q.y - 158 + i * 82
 		var option: String = options[i][1]
 		var line := label(options[i][0], Vector2(q.x - 85, y), 32)
 		line.position.x = q.x - 310
@@ -492,10 +501,10 @@ func _settings():
 			27
 		)
 	paragraph(
-		"Parmağını kaydırarak etrafına bakabilirsin.\nİlerleme bu cihazda otomatik kaydedilir.",
-		q + Vector2(0, 234),
-		Vector2(666, 90),
-		24
+		"Akıcı görüntü, ayrıntıları azaltıp tableti rahatlatır.\nİlerleme bu cihazda otomatik kaydedilir.",
+		q + Vector2(0, 249),
+		Vector2(680, 81),
+		22
 	)
 
 
@@ -538,7 +547,7 @@ func _pause():
 		"land",
 		size / 2 + Vector2(0, 135),
 		Vector2(401, 80),
-		_to.bind("choose", profile.friend),
+		app.choose_wild if app.world.endless else _to.bind("choose", profile.friend),
 		Color("9ee5ff")
 	)
 	circle("home", size / 2 + Vector2(-99, 239), _to.bind("home"), HONEY, 72)
@@ -629,7 +638,7 @@ func _species():
 		"Boyları karşılaştır", "book", Vector2(pos.x - 162, low), Vector2(368, 78), _to.bind("lengths", tab), GLASS, 27
 	)
 	compare.name = "Compare"
-	pill("Ada seç", "next", Vector2(pos.x + 177, low), Vector2(273, 78), app.choose.bind(tab), HONEY, 29)
+	pill("Keşfet" if app.wild_choice else "Ada seç", "next", Vector2(pos.x + 177, low), Vector2(273, 78), app.choose.bind(tab), HONEY, 29)
 
 
 func _lengths():

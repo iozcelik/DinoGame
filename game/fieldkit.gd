@@ -29,7 +29,8 @@ func setup(world):
 	for system in [sky, nest, trip]:
 		add_child(system)
 	sky.setup(w.ground)
-	nest.setup(w)
+	if not w.endless:
+		nest.setup(w)
 	trip.setup(w)
 	sign = Props.make(self, "wave", Vector3.ZERO, Color("97fff2"))
 	sign.hide()
@@ -56,7 +57,7 @@ func camera(immediate: bool, dt: float) -> bool:
 	# Keep the eye line level even while the animal is turning or flapping.
 	var a = w.actor
 	var up: float = a.base_y + a.head.position.y + a.eye_y * a.head.scale.y
-	var eye: Vector3 = a.position + Vector3.UP * maxf(.76, up)
+	var eye: Vector3 = a.position + Vector3.UP * maxf(.76, up * a.scale.y)
 	var direction := Vector3.FORWARD.rotated(Vector3.UP, w.route.yaw)
 	if not (immediate or swap or w.app.profile.reduced_motion):
 		eye.y = lerpf(w.camera.position.y, eye.y, 1. - exp(-dt * 8.))
@@ -119,7 +120,12 @@ func _sing(dt: float):
 	if voice_time < 0.:
 		return
 	voice_time += dt
+	if not is_instance_valid(speaker):
+		speaker = null
+		sign.hide()
 	if voice_time > 1.34:
+		while not queue.is_empty() and not is_instance_valid(queue[0]):
+			queue.pop_front()
 		if queue.is_empty():
 			voice_time = -1.
 			sign.hide()

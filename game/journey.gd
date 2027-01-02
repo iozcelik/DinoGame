@@ -16,6 +16,7 @@ var subject := Vector2.ZERO
 var wildlife := false
 var at_ground := false
 var sighting := -1
+var behavior := ""
 var notice := 0.
 
 
@@ -139,6 +140,8 @@ func motion(world, dt: float):
 
 func identify(world, kind: int, speak := true):
 	sighting = kind
+	if world.endless:
+		world.life.seen |= 1 << kind
 	notice = 6.1
 	if speak:
 		world.app.audio.say("animal%d" % kind, .149)
@@ -149,6 +152,7 @@ func identify(world, kind: int, speak := true):
 func inspect_animal(world, screen: Vector2) -> bool:
 	var nearest := 49.
 	var found := -1
+	var watching := ""
 	for animal in world.ground.wildlife:
 		if not animal.visible or animal.position.distance_squared_to(world.actor.position) > 27. * 27.:
 			continue
@@ -159,8 +163,10 @@ func inspect_animal(world, screen: Vector2) -> bool:
 		if d < nearest:
 			nearest = d
 			found = animal.kind
+			watching = animal.activity
 	if found < 0:
 		return false
+	behavior = watching
 	identify(world, found)
 	return true
 

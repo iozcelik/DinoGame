@@ -1,13 +1,13 @@
 # Android kurulumunu kontrol etme
 
-**[Dino80.apk · 64,0 MB · ARM64](https://raw.githubusercontent.com/iozcelik/DinoGame/ebf955bc43d8acff7b13fd467cd3615323abc223/Dino80.apk)** oyunun tamamını içerir. Dosyanın boyutu **63.960.510 bayt** (61,0 MiB). Aşağıdaki kontroller için dosyayı tekrar indirmen veya ek bir uygulama kurman gerekmez.
+**[Dino90.apk · 65,2 MB · ARM64](https://raw.githubusercontent.com/iozcelik/DinoGame/ced569a5d5fe74915f18fc6db6fc455159e04b2f/Dino90.apk)** oyunun tamamını içerir. Dosyanın boyutu **65.219.431 bayt** (62,2 MiB). Aşağıdaki kontroller için dosyayı tekrar indirmen veya ek bir uygulama kurman gerekmez.
 
 ## Dosyaya dokunur dokunmaz hata çıkıyorsa
 
 **Dino Keşif** adı ve **Yükle** düğmesi görünmeden ayrıştırma hatası çıkarsa Android kurulum için geçici dosya oluşturamamış olabilir. Android 16 dosyaya erişemediğinde veya dahili alanda yer ayıramadığında [aynı hata penceresini gösterebilir](https://github.com/aosp-mirror/platform_frameworks_base/blob/android16-release/packages/PackageInstaller/src/com/android/packageinstaller/InstallStaging.java#L126-L152). Samsung’un yükleyicisi farklı davranabilir.
 
 1. **Ayarlar → Cihaz bakımı → Depolama** ekranında dahili depolamadaki boş alana bak. Android kurulum için ayrıca geçici alan ayırır. SD karttaki boş alan bu amaçla kullanılamayabilir.
-2. Tableti yeniden başlat. **Dosyalarım → Dahili depolama → Download → Dino80.apk** yolunu dene. Dosyayı Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler** üzerinden de açabilirsin.
+2. Tableti yeniden başlat. **Dosyalarım → Dahili depolama → Download → Dino90.apk** yolunu dene. Dosyayı Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler** üzerinden de açabilirsin.
 3. Hâlâ aynı hatayı alıyorsan ve boş alan yeterliyse **Dosyalarım** içinde dosyaya basılı tut. **Kopyala → Dahili depolama → Documents → Buraya kopyala** yolunu izle. **Documents** klasöründeki kopyaya dokun.
 4. **Ayarlar → Güvenlik ve gizlilik → Otomatik Engelleyici** durumuna ve ekranda görünen uyarıya bak. Korumaları kapatma. Kurulu oyunu kaldırma.
 
@@ -24,7 +24,7 @@ Bu adım yalnızca kendi bilgisayarında **Android Platform Tools** kuruluysa ve
 adb -d shell -T sh < tablet.sh
 ```
 
-Araç tabletteki `Download` klasöründe yalnızca tam adı `Dino80.apk`, `Dino70.apk`, `Dino61.apk`, `Dino60.apk`, `Dino51.apk`, `Dino50.apk`, `Dino45.apk`, `Dino44.apk`, `Dino43.apk` veya `DinoKontrol.apk` olan dosyaların boyutunu ve SHA-256 değerini karşılaştırır. Örneğin `Dino80 (1).apk` kontrol edilmez. ARM64 desteğini ve dahili boş alanı gösterir. Son iki dakikanın Android yükleyici iletilerini cihazda süzer. Dosya veya ayar değiştirmez, internet kullanmaz ve ham günlükleri yazdırmaz.
+Araç tabletteki `Download` klasöründe yalnızca tam adı `Dino90.apk`, `Dino80.apk`, `Dino70.apk`, `Dino61.apk`, `Dino60.apk`, `Dino51.apk`, `Dino50.apk`, `Dino45.apk`, `Dino44.apk`, `Dino43.apk` veya `DinoKontrol.apk` olan dosyaların boyutunu ve SHA-256 değerini karşılaştırır. Örneğin `Dino80 (1).apk` kontrol edilmez. ARM64 desteğini ve dahili boş alanı gösterir. Son iki dakikanın Android yükleyici iletilerini cihazda süzer. Dosya veya ayar değiştirmez, internet kullanmaz ve ham günlükleri yazdırmaz.
 
 **Boyut veya içerik farklıysa o dosyayı kurma.** Eşleşme, indirilen dosyanın yayınla aynı olduğunu gösterir. Araç her hata türünün son görüldüğü saati gösterir. Başka bir kurulumun mesajları da çıkabileceği için dosyaya dokunduğun saate bak. Tanınan bir hata bulunmaması, kurulumun başarılı olduğunu kanıtlamaz.
 
@@ -41,10 +41,10 @@ Yardım alırken yalnızca özet satırlarını paylaş. Cihaz seri numarasına 
 
 Bu komut **oyunu kurar veya günceller**. Yalnızca kendi tabletin, önceden yetkilendirdiğin bilgisayar ve cihazda uygulama kurulumuna izin verildiği durumlar için uygundur. Bir güvenlik veya yönetici kısıtlaması görüyorsan burada dur.
 
-Yukarıdaki bağlantıdan bilgisayarına indirdiğin orijinal `Dino80.apk` dosyasının bulunduğu klasörde çalıştır.
+Yukarıdaki bağlantıdan bilgisayarına indirdiğin orijinal `Dino90.apk` dosyasının bulunduğu klasörde çalıştır.
 
 ```sh
-adb -d install -r Dino80.apk
+adb -d install -r Dino90.apk
 ```
 
 `Success` kurulumun tamamlandığını gösterir. `-r`, mevcut uygulama verilerini koruyarak güncelleme ister. `Failure` çıkarsa yalnızca köşeli parantez içindeki `INSTALL_FAILED_…` veya `INSTALL_PARSE_FAILED_…` kodunu paylaş. Eski sürümü silme.

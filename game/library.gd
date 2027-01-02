@@ -12,7 +12,7 @@ const S = Book.S
 # original quick slots. Both views use the same permanent species ids.
 const HIGHLIGHTS := [S.TYRANNOSAURUS, S.SPINOSAURUS, S.ANKYLOSAURUS, S.MICRORAPTOR, S.AMARGASAURUS, S.STYRACOSAURUS]
 static var ORDER := HIGHLIGHTS + Book.MENU.filter(func(id): return id not in HIGHLIGHTS)
-enum Filter { ALL, DINOSAURS, MEAT, PLANTS, AIR, SEA, FAVORITES }
+enum Filter { ALL, DINOSAURS, MEAT, PLANTS, AIR, SEA, FAVORITES, OBSERVED }
 const TABS := ["Tümü", "Dinozorlar", "Etçiller", "Otçullar", "Hava", "Su", "Yıldızlı"]
 const SYMBOLS := ["book", "track", "meal", "leaf", "air", "sea", "star"]
 var origin := "home"
@@ -76,6 +76,8 @@ func _matches(id: int, profile) -> bool:
 			return Book.FRIENDS[id].mode == Book.Habitat.AIR
 		Filter.SEA:
 			return Book.FRIENDS[id].mode == Book.Habitat.SEA
+		Filter.OBSERVED:
+			return (profile.observations() & (1 << id)) != 0
 		Filter.FAVORITES:
 			return (profile.favorites & (1 << id)) != 0
 	return true
@@ -128,7 +130,7 @@ func question():
 
 
 static func meeting(world, id: int) -> int:
-	if not is_instance_valid(world) or not world.kit or world.kit.trip.active():
+	if not is_instance_valid(world) or world.endless or not world.kit or world.kit.trip.active():
 		return -1
 	for i in Wilds.FAMILIES:
 		if Wilds.species(world.route.zone, world.ground.submerged, i) == id:

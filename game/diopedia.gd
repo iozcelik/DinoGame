@@ -52,13 +52,14 @@ func display(controller):
 func _shelf():
 	circle("back", Vector2(left + 35, 59), app.back, FERN, 72, PAPER)
 	label("Diopedia", Vector2(left + 207, 54), 60, PAPER, 0, self, Display)
-	var seen: int = profile.collection.count(profile.read_pages)
-	var center := Vector2(left + 425, 53)
-	label("%d / %d kart" % [seen, Book.COUNT], center, 25, PEARL)
-	panel(center + Vector2(0, 22), Vector2(147, 6), Color("f3eed839"), 3)
-	if seen:
-		var width := 147. * seen / Book.COUNT
-		panel(center + Vector2((width - 147.) * .5, 22), Vector2(width, 6), HONEY, 3)
+	if index.origin != "passport":
+		var seen: int = profile.collection.count(profile.read_pages)
+		var center := Vector2(left + 425, 53)
+		label("%d / %d kart" % [seen, Book.COUNT], center, 25, PEARL)
+		panel(center + Vector2(0, 22), Vector2(147, 6), Color("f3eed839"), 3)
+		if seen:
+			var width := 147. * seen / Book.COUNT
+			panel(center + Vector2((width - 147.) * .5, 22), Vector2(width, 6), HONEY, 3)
 	var right := left + span
 	search = LineEdit.new()
 	search.name = "Search"
@@ -112,6 +113,12 @@ func _refresh():
 	results.name = "Cards"
 	results.mouse_filter = MOUSE_FILTER_IGNORE
 	put(results, mid, size)
+	if index.origin == "passport":
+		var count: int = profile.collection.count(profile.observations())
+		var on: bool = index.filter == Library.Filter.OBSERVED
+		var toggle := Library.Filter.ALL if on else Library.Filter.OBSERVED
+		pill("Gördüklerim · %d" % count, "eye", Vector2(left + 463, 59), Vector2(258, 67),
+			_filter.bind(toggle), HONEY if on else FERN, 22, results).name = "Observed"
 	var factor := (span - 6. * 9.) / 1134.
 	var cursor := left
 	for i in Library.TABS.size():
@@ -143,6 +150,8 @@ func _refresh():
 		var empty := index.filter == Library.Filter.FAVORITES and not index.query
 		glyph("star" if empty else "book", mid + Vector2(0, -56), 80, HONEY, results)
 		var tip := "Bir kart açıp yıldıza dokun." if empty else "Kısa adını ya da bir hamlesini ara."
+		if index.filter == Library.Filter.OBSERVED and index.query.is_empty():
+			tip = "Gezide yakındaki bir hayvana dokun. Kartı burada görünsün!"
 		label(tip, mid + Vector2(0, 23), 32, PAPER, 0, results)
 		pill("Hepsini göster", "book", mid + Vector2(0, 113), Vector2(317, 72), _filter.bind(0), HONEY, 26, results)
 	_footer()

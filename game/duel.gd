@@ -24,6 +24,7 @@ enum Phase { READY, PREPARE, SIGNAL, EXCHANGE, FINISHED }
 var app
 var world
 var view := Camera3D.new()
+var arena := Atlas.SPAWN
 var actors: Array[Node3D] = []
 var hidden: Array[Node3D] = []
 var rivals := []
@@ -54,6 +55,11 @@ var rounds := 0
 func setup(controller, guest: int):
 	app = controller
 	world = app.world
+	if world.endless:
+		# A level patch beside a spring, independent of the slope the
+		# player happened to be on when they invited a sparring partner.
+		arena = world.Map.landmark(world.location, world.land.origin) + Vector2(0., 8.36)
+		world.land.match_active = true
 	for node in world.get_children():
 		if node is Node3D and node.visible and node != self and node != world.ground and node != world.camera:
 			node.hide()
@@ -92,7 +98,7 @@ func setup(controller, guest: int):
 
 
 func _spot(i: int) -> Vector2:
-	return Atlas.SPAWN + Vector2(-4.11 if i == 0 else 4.11, -.77)
+	return arena + Vector2(-4.11 if i == 0 else 4.11, -.77)
 
 
 func _rival():
@@ -124,7 +130,7 @@ func change():
 func _frame():
 	var tall: bool = actors[0].style == Kind.MINNOS or actors[1].style == Kind.MINNOS
 	var y: float = [2.23 if tall else 1.29, 1.28, 2.43][world.route.habitat]
-	var focus: Vector3 = world._v3(Atlas.SPAWN, y)
+	var focus: Vector3 = world._v3(arena, y)
 	var aspect := get_viewport().get_visible_rect().size.aspect()
 	var distance := maxf(13.77 if tall else 11.72, 23.23 / aspect)
 	# A high shoulder above the path can otherwise push the tall head
@@ -134,7 +140,10 @@ func _frame():
 			if actors[i].style == Kind.MINNOS:
 				focus.y = maxf(focus.y, world.ground.rise(_spot(i)) + 2.17)
 	var tilt := 3.04 if world.route.habitat != Habitat.AIR else 5.77
-	view.look_at_from_position(focus + Vector3(0, tilt, distance), focus)
+	var eye := focus + Vector3(0, tilt, distance)
+	if world.endless:
+		eye = world._clear_camera(eye, focus)
+	view.look_at_from_position(eye, focus)
 	world.ground.visibility_from(view.position, focus)
 
 
@@ -335,6 +344,8 @@ func close():
 	for node in hidden:
 		if is_instance_valid(node):
 			node.show()
+	if world.endless:
+		world.land.match_active = false
 	world.camera.make_current()
 	world._camera(true)
 	hide()

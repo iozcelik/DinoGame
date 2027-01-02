@@ -125,8 +125,7 @@ func tick(world, dt: float):
 		meters.z = move_toward(meters.z, 1., dt * .21)
 		if not rested and time > 1.8 and meters.z >= 1.:
 			rested = true
-			if world.kit:
-				world.kit.nest.bond(SLEEP)
+			world.nourished(SLEEP)
 			world.app.audio.note(4, -15)
 		return
 	var weight := ease * (1. - smoothstep(1.34, 1.87, time))
@@ -148,8 +147,7 @@ func tick(world, dt: float):
 		meters[state] = move_toward(meters[state], 1., dt * .793)
 	if time >= 1.89:
 		meters[state] = 1.
-		if world.kit:
-			world.kit.nest.bond(state)
+		world.nourished(state)
 		say("Dinçsin! Yetenek daha hızlı dolar" if refreshed() else ("Afiyet olsun!" if state == FOOD else "Su içtin!"))
 		finish(world)
 		if not calm:

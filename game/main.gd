@@ -14,6 +14,11 @@ const Safari = preload("res://game/safari.gd")
 const Excavation = preload("res://game/excavation.gd")
 const Activity = preload("res://game/activity.gd")
 const Expedition = preload("res://game/expedition.gd")
+const Voyage = preload("res://game/horizon/voyage.gd")
+var wild_choice := false
+var hatch_count := 0
+var draft_name := ""
+var suggested := 0
 var profile = Profile.new()
 var audio := Sound.new()
 var layer := CanvasLayer.new()
@@ -58,11 +63,15 @@ func _unhandled_key_input(event):
 
 func _redraw():
 	var dig_state = screen if screen is Excavation and page == "dig" else null
-	if OS.has_feature("mobile"):
-		# Keep controls and lettering at the native tablet resolution. Cap
-		# just the 3D buffer on screens above two megapixels.
-		var pixels := get_window().size.x * get_window().size.y
-		get_viewport().scaling_3d_scale = clampf(sqrt(2073600. / maxi(1, pixels)), .5, 1.)
+	# On tablets cap only the 3D pass. Lettering and touch hit boxes
+	# continue to use the window's native resolution.
+	var pixels := get_window().size.x * get_window().size.y
+	var budget := 1105920. if profile.economy else 2073600.
+	var render_scale := sqrt(budget / maxi(1, pixels)) if OS.has_feature("mobile") or profile.economy else 1.
+	get_viewport().scaling_3d_scale = clampf(render_scale, .4, 1.)
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if profile.economy else Viewport.MSAA_2X
+	if is_instance_valid(world) and world.endless:
+		world.land.economy = profile.economy
 	if is_instance_valid(screen):
 		if screen is HUD and is_instance_valid(world):
 			screen.reset()
@@ -71,6 +80,10 @@ func _redraw():
 		screen.hide()
 		screen.queue_free()
 	match page:
+		"birth", "name", "wild_loading":
+			screen = preload("res://game/horizon/birth.gd").new()
+		"passport", "wild_map", "quest":
+			screen = preload("res://game/horizon/notebook.gd").new()
 		"measure":
 			screen = preload("res://game/ruler.gd").new()
 		"diopedia", "entry", "guess", "fossils":
@@ -107,13 +120,19 @@ func go(key: String, option := -1):
 		option = Book.Friend.BONCUK if key == "choose" else 0
 	if key == "choose":
 		selection = option
+	if key in ["map", "home"]:
+		wild_choice = false
 	if key == "level" and page != "level":
 		level_from = page
 	if key == "journal" and page != "journal":
 		journal_from = page
 	if is_instance_valid(world) and world.kit:
 		world.kit.sky.listen(false)
+		if world.endless and world.land.spring:
+			world.land.spring.listen(false)
 	if is_instance_valid(world) and key in ["home", "map", "choose"]:
+		if world.endless:
+			world.save_position()
 		match_game = null
 		world.ground.reset_colors()
 		world.queue_free()
@@ -135,7 +154,7 @@ func go(key: String, option := -1):
 	if page == "species":
 		audio.say(("species%d" if tab < Book.ABILITIES.size() else "bilgi%d") % tab, .23)
 	elif changed and page in ["choose", "map", "closed"]:
-		audio.say(page, 0.18)
+		audio.say("wild_choose" if wild_choice and page == "choose" else page, 0.18)
 
 
 func compare(id: int):
@@ -164,6 +183,23 @@ func read_card(id: int):
 
 func back():
 	match page:
+		"birth", "name", "wild_loading":
+			if page == "name" and screen.board and screen.board.visible:
+				screen._close_keys()
+				return
+			if is_instance_valid(world):
+				go("passport")
+			else:
+				go("choose", profile.friend)
+		"quest":
+			go("passport" if tab == 1 else "play")
+		"wild_map", "passport":
+			if is_instance_valid(screen.prompt):
+				screen.prompt.queue_free()
+			else:
+				go("play")
+		"weather":
+			go("passport" if world.endless else "pack")
 		"measure":
 			go("entry",tab)
 		"entry":
@@ -182,8 +218,8 @@ func back():
 			go("play")
 		"portrait":
 			go("album")
-		"album", "photo", "dig", "museum", "nursery", "weather", "start_trip":
-			go("pack")
+		"album", "photo", "dig", "museum", "nursery", "start_trip":
+			go("passport" if world.endless else "pack")
 		"nap":
 			wake_up()
 		"home":
@@ -250,7 +286,69 @@ func help():
 	audio.say(("hint%d" if profile.guide else "help%d") % profile.mode())
 
 
+func choose_wild():
+	wild_choice = true
+	go("choose", profile.friend)
+
+
+func begin_wild(id: int):
+	if is_instance_valid(world) or page in ["birth", "name", "wild_loading"]:
+		return
+	wild_choice = true
+	profile.friend = id
+	profile.save()
+	var life = profile.life_for(id)
+	if life.nickname.is_empty():
+		hatch_count = 0
+		suggested = id % life.NAMES.size()
+		draft_name = life.NAMES[suggested]
+		go("birth", id)
+		audio.say("wild_birthsea" if live_birth() else "wild_birth", .14)
+	else:
+		launch_wild()
+
+
+func live_birth() -> bool:
+	return profile.friend in [Book.S.MOSASAURUS, Book.S.PLESIOSAURUS]
+
+
+func name_animal():
+	if page != "name":
+		return
+	var life = profile.life_for(profile.friend)
+	life.nickname = life.valid_name(draft_name)
+	if life.nickname.is_empty():
+		life.nickname = life.NAMES[suggested]
+	profile.save()
+	if is_instance_valid(world):
+		go("passport")
+	else:
+		launch_wild()
+
+
+func launch_wild():
+	if page == "wild_loading" or is_instance_valid(world):
+		return
+	departure_id += 1
+	var current := departure_id
+	go("wild_loading")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if page != "wild_loading" or current != departure_id:
+		return
+	audio.stage = 0
+	audio.habitat = profile.mode()
+	world = Voyage.new()
+	add_child(world)
+	world.setup(self)
+	go("play")
+	audio.say("wild_first" if world.hello else "wild_more", .38)
+
+
 func choose(id: int):
+	if wild_choice:
+		begin_wild(id)
+		return
 	profile.friend = id
 	profile.save()
 	go("map")
@@ -282,6 +380,11 @@ func visit(island: int):
 
 
 func open_survey():
+	if page == "play" and world.endless:
+		world.rest()
+		go("wild_map")
+		audio.say("wild_map", .14)
+		return
 	if page == "play":
 		if world.kit and world.kit.trip.active():
 			open_pack()
@@ -367,6 +470,9 @@ func start(island: int, free_play := false, outing := false):
 
 
 func task(reunited := false):
+	if world.endless:
+		go("play")
+		return
 	var id: String = world.route.step
 	go("puzzle" if id in world.Route.PUZZLES else "play")
 	if id == "roam" and not bag_intro:
@@ -396,6 +502,17 @@ func pause():
 	go("pause")
 
 
+func open_quest():
+	if page not in ["play", "passport"] or not world.endless:
+		return
+	var from_book := page == "passport"
+	world.rest()
+	world.care.finish(world)
+	world.practice.reset(world)
+	go("quest", int(from_book))
+	audio.say(world.trek.sound(), .16)
+
+
 func open_pack():
 	if page != "play" or not world.kit:
 		return
@@ -403,6 +520,10 @@ func open_pack():
 	world.practice.reset(world)
 	world.care.finish(world)
 	world._camera(true)
+	if world.endless:
+		go("passport")
+		audio.say("wild_life" if world.life.stage < 2 else "wild_more", .13)
+		return
 	go("pack")
 	audio.say("bag", .13)
 

@@ -8,6 +8,7 @@ const REGION := Rect2i(-EDGE, 2 * EDGE + Vector2i.ONE)
 var grid := AStarGrid2D.new()
 var obstacles := {}
 var loaded := false
+var open_world := false
 var bends := PackedVector2Array()
 var cursor := 0
 
@@ -42,6 +43,9 @@ func _map():
 				for x in range(floori(p.x - d), ceili(p.x + d) + 1):
 					if REGION.has_point(Vector2i(x, y)) and p.distance_squared_to(Vector2(x, y)) < d * d:
 						grid.set_point_solid(Vector2i(x, y))
+	loaded = true
+	if open_world:
+		return
 	# Fill only the parts of each row outside the playable ellipse.
 	for j in range(-EDGE.y, EDGE.y + 1):
 		var y := j / Atlas.BOUNDS.y
@@ -49,7 +53,6 @@ func _map():
 		if edge < EDGE.x:
 			grid.fill_solid_region(Rect2i(-EDGE.x, j, EDGE.x - edge, 1))
 			grid.fill_solid_region(Rect2i(edge + 1, j, EDGE.x - edge, 1))
-	loaded = true
 
 
 func clear(p: Vector2, margin := .0) -> bool:
@@ -64,10 +67,12 @@ func safe(p: Vector2, margin := .13) -> Vector2:
 	if clear(p, margin):
 		return p
 	for i in range(1, 1221):
-		var v := Atlas.limit(p + Vector2.from_angle(i * 2.39996) * .488 * sqrt(float(i)))
+		var v := p + Vector2.from_angle(i * 2.39996) * .488 * sqrt(float(i))
+		if not open_world:
+			v = Atlas.limit(v)
 		if clear(v, margin):
 			return v
-	return Atlas.SPAWN
+	return p if open_world else Atlas.SPAWN
 
 
 func slide(p: Vector2, motion: Vector2) -> Vector2:
@@ -81,7 +86,7 @@ func slide(p: Vector2, motion: Vector2) -> Vector2:
 		var tangent := normal.orthogonal()
 		var side := 1. if tangent.dot(motion) >= 0. else -1.
 		p += normal * (r - offset.length()) + tangent * side * motion.length() * .71
-	return Atlas.limit(p)
+	return p if open_world else Atlas.limit(p)
 
 
 # The nearest free grid point can be on the far side of a tree. Connect

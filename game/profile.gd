@@ -14,6 +14,7 @@ var read_pages := 0
 var sound := true
 var narration := true
 var reduced_motion := false
+var economy := OS.has_feature("mobile")
 var difficulty := Level.EXPLORER
 var guide: bool:
 	get:
@@ -28,6 +29,8 @@ var _books := {}
 var sightings := {}
 var camps := {}
 var badges := {}
+const Life = preload("res://game/horizon/life.gd")
+var lives := {}
 var collection := preload("res://game/collection.gd").new()
 
 
@@ -42,9 +45,18 @@ func _init(path := PATH):
 	collection.read(data if loaded else ConfigFile.new(), path)
 	if not loaded:
 		return
+	for id in Catalog.COUNT:
+		if not data.has_section_key("horizon", str(id)):
+			continue
+		var record = data.get_value("horizon", str(id))
+		if record is Dictionary:
+			var animal := Life.new()
+			animal.read(record)
+			if not animal.nickname.is_empty():
+				lives[id] = animal
 	favorites = _bookmarks(data, "stars")
 	read_pages = _bookmarks(data, "read")
-	for key in ["sound", "narration", "reduced_motion"]:
+	for key in ["sound", "narration", "reduced_motion", "economy"]:
 		set(key, bool(data.get_value("prefs", key, get(key))))
 	friend = clampi(data.get_value("play", "friend", 0), 0, paints.size() - 1)
 	for i in paints.size():
@@ -143,7 +155,7 @@ func save():
 	var data := ConfigFile.new()
 	data.set_value("diopedia", "stars", favorites)
 	data.set_value("diopedia", "read", read_pages)
-	for key in ["sound", "narration", "reduced_motion", "difficulty"]:
+	for key in ["sound", "narration", "reduced_motion", "economy", "difficulty"]:
 		data.set_value("prefs", key, get(key))
 	for tier in _books:
 		var section := "route%d" % tier
@@ -165,6 +177,10 @@ func save():
 			data.set_value("talents", str(i), badges[i])
 	for i in camps:
 		data.set_value("camp", str(i), camps[i])
+	for id in lives:
+		var animal: Life = lives[id]
+		if not animal.nickname.is_empty():
+			data.set_value("horizon", str(id), animal.record())
 	collection.write(data)
 	var temp := storage_path + ".new"
 	saved = data.save(temp) == OK
@@ -172,6 +188,19 @@ func save():
 		saved = DirAccess.rename_absolute(temp, storage_path) == OK
 	if not saved:
 		push_warning("İlerleme kaydedilemedi.")
+
+
+func life_for(id: int) -> Life:
+	if not lives.has(id):
+		lives[id] = Life.new()
+	return lives[id]
+
+
+func observations() -> int:
+	var combined := 0
+	for life: Life in lives.values():
+		combined |= life.seen
+	return combined
 
 
 func trial_progress(zone: int) -> int:

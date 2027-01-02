@@ -1,24 +1,24 @@
 # Dino Dünyası · Doğanın İzinde
 
-5–10 yaş için Türkçe, çevrimdışı bir 3B keşif oyunu. **T. rex** ile kokuları takip et, Pteranodon ile dağlardan süzül ya da Plesiosaurus ile mercanların arasına dal. Her adanın bulmacasını çözüp kristalini kazan. İlk dört kristal Dino Festivali’ni açar.
+5–10 yaş için Türkçe, çevrimdışı bir 3B keşif oyunu. **Sonsuz Dünya**’da bir yavruya ad ver ve onunla dilediğin kadar gez. T. rex ile iz sür, Pteranodon ile dağlardan süzül veya Plesiosaurus ile mercanlara dal. **Oyna** düğmesiyle beş adanın hikâyesine de devam edebilirsin.
 
-## Android için Dino Keşif 0.8.0
+## Android için Dino Keşif 0.9.0
 
-**[Dino80.apk dosyasını indir · ARM64 · 64,0 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/ebf955bc43d8acff7b13fd467cd3615323abc223/Dino80.apk)**
+**[Dino90.apk dosyasını indir · ARM64 · 65,2 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/ced569a5d5fe74915f18fc6db6fc455159e04b2f/Dino90.apk)**
 
-[Yeni Türkçe anlatımı dinle](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/turkce.mp3) · [Hamleleri ve düelloyu izle · 1 dk 2 sn](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/hamleler.mp4) · [54 türün yetenekleri](docs/hamleler.md) · [Android kurulum yardımı](tools/android-check/README.md) · [Sürüm notları](https://github.com/iozcelik/DinoGame/releases/tag/v0.8.0-test)
+[Sonsuz Dünya rehberi](docs/sonsuz-dunya.md) · [Türkçe anlatımı dinle](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/turkce.mp3) · [Hamleleri ve düelloyu izle · 1 dk 2 sn](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/hamleler.mp4) · [54 türün yetenekleri](docs/hamleler.md) · [Android kurulum yardımı](tools/android-check/README.md) · [Sürüm notları](https://github.com/iozcelik/DinoGame/releases/tag/v0.9.0-test)
 
-1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve **Dino80.apk** dosyasının inmesini bekle. Tek dosya yeterli.
-2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino80.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
+1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve **Dino90.apk** dosyasının inmesini bekle. Tek dosya yeterli.
+2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino90.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
 3. **Dino Keşif** için **Yükle** veya önceki sürüm kuruluysa **Güncelle** seçeneğine dokun. Kurulum tamamlanınca **Aç** düğmesini seç.
 
-**Oyunu silmeden güncelle.** Kaldırırsan cihazdaki kayıtlar silinebilir. 0.8.0, 0.7.0 ile aynı uygulama kimliğini ve imza anahtarını kullanır. Hikâye, rozet, yuva, parkur ve albüm kayıtlarını, Diopedia yıldızlarını ve okunan kartları korur.
+**Oyunu silmeden güncelle.** Kaldırırsan cihazdaki kayıtlar silinebilir. 0.9.0, 0.8.0 ile aynı uygulama kimliğini ve imza anahtarını kullanır. Hikâye, rozet, yuva, parkur ve albüm kayıtlarını, Diopedia yıldızlarını ve okunan kartları korur.
 
 0.3.0 kaydında adanın ilk görevini geçtiysen **Devam et** seni kaldığın aşamaya götürür. Yeni rotayı görmek için adayı bitirip **Tekrar oyna** seçeneğine dokun. İlk sürüm [Dino Dünyası 0.1.0](https://github.com/iozcelik/DinoGame/releases/tag/v0.1.0-test) ayrı bir uygulamadır ve kayıtları o uygulamada kalır.
 
-**Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino80.apk` tam olarak **63.960.510 bayt** (61,0 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
+**Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino90.apk` tam olarak **65.219.431 bayt** (62,2 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
 
-Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. [Android 16 emülatöründe 0.7.0 üzerinden güncelleme ve Diopedia denemesi](docs/diopedia.md#android-16-denemesi) tamamlandı. Fiziksel Galaxy Tab A9+ üzerinde 0.8.0 kurulumu henüz doğrulanmadı.
+Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Galaxy Tab A9+’ta önceki 0.8.0 sürümünün çalıştığı doğrulandı. 0.9.0 için fiziksel tabletteki hız ve uyumluluk henüz ölçülmedi.
 
 <details>
 <summary>Önceki sürüm 0.6.1’in Android 16 ve albüm denemeleri</summary>
@@ -34,6 +34,21 @@ GitHub’dan indirilen `Dino61.apk` iki Android 16 emülatöründe sınandı. İ
 
 32 bit ARM cihazlar için [önceki 0.4.3 sürümü](https://github.com/iozcelik/DinoGame/releases/tag/v0.4.3-test) kullanılabilir. [Dino Kontrol](tools/android-check/README.md) yalnızca eski `Dino43.apk` dosyasını karşılaştıran isteğe bağlı bir araçtır. Oyun için gerekli değildir.
 
+## Sonsuz Dünya
+
+![Taş kemerin önünde bir T. rex yavrusu ve yürüyen Triceratops ailesi](docs/oyun/sonsuz-kemer.webp)
+
+1. **Sonsuz Dünya → T. rex → Başla** yolunu izle. Yumurtaya üç kez dokun. Adını seçip **Keşfe başla** de.
+2. Sarı oka dokunarak ilk kemere git. Çevrendeki hayvanlara dokun. Gördüğün türler **Diopedia → Gördüklerim** listene eklenir.
+3. Sol üstte yavrunun adına dokun. Yemek, su ve uyku işaretlerini tamamla. Bir damga ve 300 metreyle genç, üç damga ve toplam 1.500 metreyle yetişkin olursun. Gençken üç bakım işini yeniden yap.
+4. **Dinozorum → Macera** bölümünde **Kaybolan Nehir** ile suyun yolunu aç. Yavruyu ailesine götür, kehribar hedefleri kır ve sürüye seslen. Bitirdiğin maceraların ardından yeni rotalar gelir.
+
+| Adını ve büyümeni gör | Üç sevdiğin yeri işaretle |
+| --- | --- |
+| ![Yavrunun özellikleri ve altı damga](docs/oyun/sonsuz-defter.webp) | ![Çevrendeki noktalar ve yuvaya dönüş](docs/oyun/sonsuz-harita.webp) |
+
+İlerledikçe önünde yeni bölgeler açılır. Her tür için ayrı bir yavru, büyüme kaydı, üç yer işareti ve son konum saklanır. Aynı türü seçip **Devam et** düğmesine dokunarak gezine geri dönebilirsin. [Altı damganın ipuçları ve aileler için rehber](docs/sonsuz-dunya.md)
+
 ## Her türün kendi yeteneği ve saldırısı var
 
 **Diopedia → T. rex → Yetenek ve saldırı** yolunu izle. Üstteki **Dene** ile koku izini, alttaki **Dene** ile kükremenin hedefine gidişini gör. **Dinle** ile iki hareketi Türkçe dinle. Oklarla başka bir canlıya geçince aynı sekme açık kalır. Tür seçerken saldırı adına dokunarak da buraya gelebilirsin. Diopedia aramasına `kükreme`, `dort tuy` veya `topuz` yazarak bir hayvanı hamlesiyle bulabilirsin.
@@ -44,7 +59,7 @@ GitHub’dan indirilen `Dino61.apk` iki Android 16 emülatöründe sınandı. İ
 
 - **Sarı yetenek düğmesi** gezide kullanılır. Velociraptor zıplarken havada yön değiştirebilir. Spinosaurus su çubuğunu doldurup hızlanır. Ankylosaurus kütükleri iterek gücünün süresini uzatır.
 - **Saldır** ile serbest gezide kehribar hedefleri kırabilir, düelloda yıldız kazanabilirsin. Hareketler oyun için tasarlandı. Hayvanlar yaralanmaz. [54 türün özel gücünü ve hamlesini karşılaştır.](docs/hamleler.md)
-- Kısa oyun yönlendirmeleri ve Diopedia anlatımı için iki farklı yapay Türkçe ses kullanılıyor. 372 ses dosyası çevrimdışı çalışır. **Ayarlar → Türkçe anlatım** kapalıyken de kartı **Dinle** ile okutabilirsin. **Daha az hareket** açıkken önizleme, hamleyi sabit bir duruşla gösterir.
+- Kısa oyun yönlendirmeleri ve Diopedia anlatımı için iki farklı yapay Türkçe ses kullanılıyor. 407 ses dosyası çevrimdışı çalışır. **Ayarlar → Türkçe anlatım** kapalıyken de kartı **Dinle** ile okutabilirsin. **Daha az hareket** açıkken önizleme, hamleyi sabit bir duruşla gösterir.
 
 ## Diopedia
 
@@ -253,13 +268,18 @@ Bash ve `godot` komutu olan bir ortamda testleri çalıştırabilirsin.
 ./tools/check.sh
 ```
 
-`DINO_SIZE=1920x1200 DINO_SEED=528921 ./tools/check.sh` ile ekran ölçüsü ve görev yerleşimi seçilebilir. Testler oyuncunun kayıt dosyasına yazmaz. Normal çalıştırmada Diopedia için 54 tür, tam gezi testlerinde ilk altı tür kullanılır. `DINO_ALL=1 ./tools/check.sh` ile hikâyeyi, özel görevleri, bakımı, düelloları ve çanta rotalarını 54 tür × 5 ada × 3 zorluk için çalıştırabilirsin.
+`DINO_SIZE=1920x1200 DINO_SEED=528921 ./tools/check.sh` ile ekran ölçüsü ve görev yerleşimi seçilebilir. Testler oyuncunun kayıt dosyasına yazmaz. Normal çalıştırmada Diopedia için 54 tür, ada gezilerinde ilk altı tür kullanılır. `DINO_LONG=1` Sonsuz Dünya maceralarını dokuz türle dener. Kesintisiz uzun yol testi için `godot --headless --fixed-fps 60 --script tests/horizon_distance.gd` komutunu çalıştırabilirsin. `DINO_ALL=1 ./tools/check.sh` ile hikâyeyi, özel görevleri, bakımı, düelloları ve çanta rotalarını 54 tür × 5 ada × 3 zorluk için çalıştırabilirsin.
 
 | Test | Kapsam |
 | --- | --- |
+| `tests/horizon_ground.gd` | Karada ve suda komşu arazilerin yükseklik, yüzey normali, renk ve bölge sürekliliği |
+| `tests/horizon.gd` | Eski kayıtla başlama, yumurta, Türkçe ad, büyüme, bakım, damgalar, Diopedia, işaretler, sürüler ve kayıt dönüşü |
+| `tests/horizon_trek.gd` | Dört macera, adımlar, geri dönüş, yavrunun ailesi ve kalıcı su kaynağı. `DINO_LONG=1` ile daha fazla tür ve rota |
+| `tests/horizon_roster.gd` | `DINO_ALL=1` ile tüm türler, uzak bölgelere geçiş, seçim değişimi ve 54 ayrı kayıt |
+| `tests/horizon_distance.gd` | Ayrı çalıştırılan uzun gezi denemesi. Üç farklı ortamda 12 km’den uzak bir hedefe kesintisiz yolculuk |
 | `tests/interaction.gd` | Tür seçimi, çoklu dokunma, harita, bulmacalar, sahnede yürüyen yavru ve yetişkin, bacak hareketleri ve duraklatma |
 | `tests/diopedia.gd` | 54 kart, türlere göre model ve ses dosyaları, arama, yıldızlar, döndürme, cetvel, sorular, ada bağlantısı ve eski kayıtlar |
-| `tests/speech.gd` | İsteğe bağlı ses denemesi. 372 kaydın tümünü oyun motoruyla açar, ses düzeyini ve boşlukları ölçer, verilen APK ile karşılaştırır. |
+| `tests/speech.gd` | 407 kaydın tümünü oyun motoruyla açar, ses düzeyini ve boşlukları ölçer, verilen APK ile karşılaştırır. |
 | `tests/signatures.gd` | 54 farklı etki birleşimi, gerçek yetenek sonuçları, saldırı duruşları, hedef yolları, ses sırası ve gösterimden çıkış |
 | `tests/framing.gd` | Dört kart boyutunda 30.672 pozun ve görünen tüm efektlerin kadraja sığması |
 | `tests/actions.gd` | 54 türün çene ve ağız yüzeyleri, renk kanalları, beslenme, uyku, koşu, zıplama, hedefler, davetler ve düellolar. `DINO_ALL=1` ile 324 düello turu |
@@ -326,7 +346,7 @@ Bu sürüm OpenJDK 21 (javac dahil), Android SDK Platform 36, Build Tools 36.1.0
 
 Betik `build/` dizinine genel, ARM64 ve iki ARM mimarisini de içeren tablet APK’larını yazar. `tools/export-tablet.py` iki ARM paketini dahili depolamaya kurulacak şekilde üretir. ARM64 sürümünde `tools/android-arm64/` içindeki geçici Gradle kaynaklarıyla doğrudan başlatılabilen bir Android etkinliği, uygulama adı ve tek bir WebP simgesi tanımlar. Önceki sürümün başlatıcı bileşeninin adı korunur. Derleme bitince betik Godot şablonunu geri yükler.
 
-Yayın paketleri v1, v2 ve v3 imzalarını taşır. `tools/verify-android.py` Diopedia kartlarının görsellerini, seslerini ve betiklerini, başlatıcıyı, imzaları, hizalamayı, işlemci mimarilerini ve sağlayıcı adreslerini denetler. Ayrıca oyun dosyalarını ve ARM64 kitaplıklarını genel paketle karşılaştırır.
+Yayın paketleri v1, v2 ve v3 imzalarını taşır. `tools/verify-android.py` Diopedia kartlarının görsellerini, seslerini ve betiklerini, başlatıcıyı, imzaları, hizalamayı, işlemci mimarilerini ve sağlayıcı adreslerini denetler. Ayrıca oyun dosyalarını ve ARM64 kitaplıklarını genel paketle karşılaştırır. Godot’un paralel dışa aktarımında dizin sırası değişebildiği için `assets.sparsepck` başlığını ve dizinin tüm kayıtlarını dosya adına göre karşılaştırır. `python3 tools/test_android_export.py` ile dizin karşılaştırmasını, `python3 tools/android-check/test/tablet_test.py` ile kurulum yardımcısını denetleyebilirsin.
 
 İmzalı sürüm için `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` ve `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` ortam değişkenlerini özel olarak ayarla ve `./tools/build-android.sh release` komutunu çalıştır. İmzalama anahtarlarını deponun dışında tut. Uygulama kimliği `com.iozcelik.dinodunyasi.kesif` olarak ayarlandı.
 
@@ -347,6 +367,7 @@ WebGL 2 ve güvenli tarayıcı ortamı gerekir. Bazı Android dosya görüntüle
 
 ### Dosyalar ve kaynaklar
 
+- `game/horizon/` dizininde `geography.gd` ile `tile.gd` araziyi üretir, `country.gd` yakındaki parçaları yükler. `voyage.gd` yürüyüşü ve kayıtları, `life.gd` büyümeyi, `herds.gd` sürüleri ve `trek.gd` maceraları yönetir.
 - `game/bestiary.gd` 54 kartın kaynağıdır. `game/diopedia.gd`, `game/library.gd` ve `game/ruler.gd` kartları, aramayı, soruları ve boy cetvelini yönetir. [Model, anlatım ve kaynak bilgileri](docs/diopedia.md) rehberde yer alır.
 - `game/friend.gd`, `game/rex.gd` ve `game/skin.gd` hayvanların geometrisini ve hareketlerini üretir. `game/repertoire.gd` her türün yetenek ve saldırısını tanımlar. `game/instinct.gd` ile `game/trial.gd` yetenekleri ve rozet görevlerini yönetir. `game/rehearsal.gd`, `game/talent_cue.gd` ve `game/strike_trail.gd` Diopedia’da ve adalarda hareketleri gösterir.
 - `game/mandible.gd` alt çeneyi ve ağız içini oluşturur. `game/gesture.gd` beslenme, dinlenme ve türlere özgü hareketleri canlandırır.
@@ -358,4 +379,4 @@ WebGL 2 ve güvenli tarayıcı ortamı gerekir. Bazı Android dosya görüntüle
 - `game/expedition.gd`, `game/route.gd` ve `game/hud.gd` hareketi, görevleri ve dokunmatik kontrolleri yönetir. `game/profile.gd` ilerlemeyi kaydeder.
 - Sesler projeye dahildir. `tools/foley.py` ortam ve hareket seslerini yeniden üretir. Bu araç için Python 3, NumPy, SciPy ve FFmpeg gerekir. [Türkçe seslerin üretim rehberi](docs/diopedia.md#türkçe-seslerin-üretimi) modelin kaynağını, lisansını ve kayıtları yenileme adımlarını içerir. Kapak, simge ve doku görselleri bu proje için üretildi.
 - [Godot ve bileşenlerinin lisansları](art/Godot-COPYRIGHT.txt), [Nunito](art/fonts/OFL.txt) ve [Barlow Condensed](art/fonts/OFL-BarlowCondensed.txt) yazı tipi lisansları APK’ya dahildir.
-- İmzalı `build/Dino-Kesif-ARM64.apk` dosyası [android-0.8.0](https://github.com/iozcelik/DinoGame/tree/android-0.8.0) dalında `Dino80.apk` adıyla yayımlanır. SHA-256 değeri `ec4ac22a492455883e131285b87445cde4899a61dc62440609a724e5d2a7cf57`.
+- İmzalı `build/Dino-Kesif-ARM64.apk` dosyası [android-0.9.0](https://github.com/iozcelik/DinoGame/tree/android-0.9.0) dalında `Dino90.apk` adıyla yayımlanır. SHA-256 değeri `5aadd5cf066ebd339c04398b30e73f139b9a216299b247144621ba60779550a5`.

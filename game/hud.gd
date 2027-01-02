@@ -31,6 +31,10 @@ var action_button: Control
 var star: Control
 var counter: Label
 var banner: Button
+var wild_title: Label
+var wild_detail: Label
+var quest_button: Button
+var quest_title: Label
 var arrow: Control
 var tip: Label
 var timer := 0.0
@@ -86,6 +90,14 @@ func display(controller):
 	banner = button(Vector2(137 + width / 2, 67), Vector2(width, 74), _prompt, GLASS)
 	if route.step == "roam":
 		banner.name = "Backpack"
+	if game.endless:
+		task = ["", "egg"]
+		wild_title = label("", Vector2.ZERO, 25, PAPER, 0, banner)
+		wild_title.position = Vector2(76, 4)
+		wild_title.size = Vector2(279, 34)
+		wild_detail = label("", Vector2.ZERO, 20, HONEY, 0, banner, FontBold)
+		wild_detail.position = Vector2(76, 37)
+		wild_detail.size = Vector2(279, 32)
 	var tint: Color = Book.GEMS[route.zone] if task[1] == "gem" else HONEY
 	if task[1] == "flower":
 		tint = PINK
@@ -151,7 +163,7 @@ func display(controller):
 	if route.on_trail():
 		heading = Wilds.THEMES[route.zone][Wilds.CHAPTERS.find(route.step)]
 	tip = label(heading, Vector2(size.x * .5, size.y - 83), 43, PAPER, 4, self, Display)
-	tip.visible = (route.phase == 0 or route.on_trail()) and route.found.is_empty()
+	tip.visible = not game.endless and (route.phase == 0 or route.on_trail()) and route.found.is_empty()
 	hint_panel = panel(Vector2(size.x * 0.5, size.y - 55), Vector2(533, 54), Color("112f34df"), 27, 0)
 	hint_label = label("", Vector2.ZERO, 25, Color.WHITE, 0, hint_panel)
 	hint_label.size = hint_panel.size
@@ -178,6 +190,14 @@ func display(controller):
 	animal_fact = paragraph("", Vector2(350, 67), Vector2(558, 55), 20, wildlife_card)
 	animal_fact.add_theme_color_override("font_color", PAPER)
 	wildlife_card.hide()
+	if game.endless:
+		quest_button = button(Vector2(size.x * .5, 154), Vector2(365, 65), app.open_quest, GLASS)
+		quest_button.name = "Adventure"
+		glyph("track", Vector2(42, 32), 38, HONEY, quest_button)
+		quest_title = label("", Vector2.ZERO, 24, PAPER, 0, quest_button)
+		quest_title.position = Vector2(68, 2)
+		quest_title.size = Vector2(279, 61)
+		quest_button.hide()
 	add_child(field)
 	field.display(self)
 	_process(0.0)
@@ -239,6 +259,8 @@ func _project_trail():
 func _top_limit() -> float:
 	if wildlife_card.visible:
 		return 263.
+	if quest_button and quest_button.visible:
+		return 239.
 	if (
 		navigation.visible
 		or site_notice.visible
@@ -395,6 +417,8 @@ func _instruction():
 			text = "Aynı simgeyi bul"
 		elif game.route.phase == 0 and timer > 7.0 and timer < 11.0 and absf(game.route.yaw) < 0.01:
 			text = "Etrafa bakmak için ekranı kaydır"
+	if game.endless and text.is_empty():
+		text = game.instruction()
 	var status: String = game.care.cue(game.actor.kind)
 	if game.kit and status.is_empty():
 		status = game.kit.trip.cue()
@@ -485,7 +509,19 @@ func _stop_tracking():
 
 func _badges():
 	var state = game.skill
-	map_count.text = "%d/%d" % [app.profile.visited(game.route.zone), Atlas.TOTAL]
+	if game.endless:
+		var life = game.life
+		map_count.text = "%d/6" % life.count()
+		var name_text: String = life.nickname + "  ·  " + life.STAGES[life.stage]
+		var detail_text: String = game.place(game.location) + "  ·  " + life.distance(life.meters)
+		if wild_title.text != name_text:
+			wild_title.text = name_text
+			wild_title.add_theme_font_size_override("font_size", fit_size(name_text, 271, 25))
+		if wild_detail.text != detail_text:
+			wild_detail.text = detail_text
+			wild_detail.add_theme_font_size_override("font_size", fit_size(detail_text, 268, 20, FontBold))
+	else:
+		map_count.text = "%d/%d" % [app.profile.visited(game.route.zone), Atlas.TOTAL]
 	skill_clock.visible = state.recharge > 0. and state.remaining <= 0.
 	skill_button.modulate = Color("697772") if skill_clock.visible else Color.WHITE
 	skill_icon.visible = not skill_clock.visible
@@ -509,13 +545,21 @@ func _badges():
 	if wildlife_card.visible and sight != last_seen:
 		last_seen = sight
 		animal_name.text = Wilds.NAMES[sight]
+		if game.endless and not game.journey.behavior.is_empty():
+			animal_name.text += "   ·   " + game.journey.behavior
 		animal_fact.text = Wilds.DETAILS[sight]
 	site_notice.visible = game.site_time > 0. and not wildlife_card.visible and not busy
 	if site_notice.visible:
-		site_text.text = "Yeni keşif  ·  " + game.site(game.site_id)[2]
+		site_text.text = ("Yeni damga  ·  " if game.endless else "Yeni keşif  ·  ") + game.site(game.site_id)[2]
 		site_text.size = Vector2(457, 68)
 		site_text.position = Vector2(67, 2)
 	navigation.visible = game.tracking() and not site_notice.visible and not wildlife_card.visible and not busy
+	if quest_button:
+		var route = game.trek
+		var offered: bool = game.life.count() > 0 or route.has_route()
+		quest_button.visible = offered and not navigation.visible and not wildlife_card.visible and not site_notice.visible
+		if quest_button.visible:
+			quest_title.text = route.title() if not route.active() else route.goal_text()
 	if dance_button:
 		dance_button.visible = (
 			not busy and not navigation.visible and not wildlife_card.visible and not site_notice.visible
@@ -587,10 +631,11 @@ func _process(dt):
 		not safe.has_point(stage)
 		or covered
 		or distance > 22.
+		or (game.endless and game.tracking() and distance >= 6.)
 		or ((game.trial or game.route.on_trail()) and distance > 4. and not game.tracking())
 	):
 		var direction: Vector2 = (stage - safe.get_center()).normalized()
-		if distance > 22.:
+		if distance > 22. or (game.endless and game.tracking()):
 			direction = (point - game.at).rotated(game.route.yaw).normalized()
 		var rad := (safe.size / 2) / (direction.abs() + Vector2.ONE * 0.0001)
 		var pos := safe.get_center() + direction * minf(rad.x, rad.y)

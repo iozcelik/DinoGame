@@ -38,6 +38,8 @@ func setup(world):
 	recovery = Trail.recovery(id)
 	add_child(wave)
 	wave.configure(id)
+	if world.endless:
+		return
 	# The first target is in range on a new island. Follow the others
 	# along the paths towards landmarks and animal clearings.
 	for offset in [Vector2(-4.92, -3.15), Vector2(5.84, -9.2), Vector2(-3., -17.2)]:
@@ -54,7 +56,7 @@ func setup(world):
 
 
 func _place(world, near: Vector2):
-	var p: Vector2 = world.ground.trails.safe(Atlas.limit(near), .83)
+	var p: Vector2 = world.ground.trails.safe(world._limit(near), .83)
 	var height: float = [1.635, 1.68, 1.47][world.route.habitat]
 	var t := Target.new()
 	t.center = p
@@ -74,6 +76,8 @@ func distance_limit(world) -> float:
 
 
 func closest(world) -> Target:
+	if world.endless and world.trek and world.trek.target and _ready_to_hit(world, world.trek.target):
+		return world.trek.target
 	var best: Target
 	var distance := pow(distance_limit(world), 2.)
 	for t in targets:

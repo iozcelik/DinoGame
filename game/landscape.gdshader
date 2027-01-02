@@ -3,6 +3,8 @@ render_mode ambient_light_disabled, cull_disabled, specular_disabled;
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D foliage : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec2 ground_offset = vec2(0.);
+const float RAD = 6.28318530718 / 4096.;
 uniform vec3 fog;
 uniform vec3 daylight;
 uniform vec3 leaf_tint;
@@ -23,16 +25,18 @@ void vertex(){
     COLOR = clamp(CUSTOM0, 0., 1.);
     vec3 origin = MODEL_MATRIX[3].xyz;
     p = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+    p.xz += ground_offset;
+    origin.xz += ground_offset;
     sky = mat3(VIEW_MATRIX) * vec3(0.,1.,0.);
-    value = fract(sin(dot(origin.xz,vec2(5.253,1.259))) * 1942.);
+    value = fract(sin(dot(mod(floor(origin.xz*4.),16384.)*.25,vec2(5.253,1.259))) * 1942.);
     vec3 n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
     weight = n*n;
     plant = float(leafy && UV.x >= 0.);
     if(!stone){
-        float phase = sin(TIME * 1.644*flow + p.x * .52 + p.z * .315);
+        float phase = sin(TIME * 1.644*flow + dot(p.xz, vec2(339.,205.)*RAD));
         float bend = leafy ? (1.-UV.y)*plant*.065 : .119*smoothstep(.0,1.2,VERTEX.y);
         VERTEX.x += phase*flow*bend;
-        VERTEX.z += flow*bend*.49*sin(TIME*1.13*flow+p.z);
+        VERTEX.z += flow*bend*.49*sin(TIME*1.13*flow+p.z*(652.*RAD));
     }
 }
 vec3 rock(vec2 coord){
@@ -67,12 +71,12 @@ void fragment(){
             if(h < -.1) NORMAL = -NORMAL;
             h = max(.07,abs(h));
         } else {
-            vec3 bark = rock(vec2((p.z+p.x)*.659,p.y*.138));
+            vec3 bark = rock(vec2((p.z+p.x)*(1350./2048.),p.y*.138));
             col *= mix(vec3(.239),vec3(1.681),bark.rrr);
         }
     }
     if(stone){
-        vec3 pos = p*vec3(.173,.227,.173);
+        vec3 pos = p*vec3(354./2048.,.227,354./2048.);
         vec3 stone_tex = rock(pos.zy)*weight.x + rock(pos.xz)*weight.y + rock(pos.xy)*weight.z;
         col *= (.186+2.03*stone_tex) * (.862+.256*value);
         if (h > .443) col = mix(col,col*leaf_tint,.41);

@@ -52,6 +52,9 @@ var dancing := false
 var eye_y := 0.0
 var motion := 0.0
 var grazing := false
+var mature_head := Vector3.ONE
+var mature_tail := Vector3.ONE
+var activity := ""
 var watch := 0.0
 var attention := 0.0
 var reply_time := 0.
@@ -102,9 +105,22 @@ func _init(id: int, paint := 0, hat := -1):
 			_face()
 		if paint == 0:
 			Rig.new(self)
+	mature_head = head.scale
+	if tail:
+		mature_tail = tail.scale
 	wear(hat)
 	clock = kind * 0.69
 	_pose(0.0)
+
+
+# Preserve the proportions and joint pivots of each species. Young
+# animals have proportionately larger heads and shorter tails. This also
+# works for a reduced-motion growth step and for borrowed herd skeletons.
+func develop(size: float, youth: float):
+	scale = Vector3.ONE * size
+	head.scale = mature_head * (1. + .158 * youth)
+	if tail:
+		tail.scale = mature_tail * Vector3(1., 1., 1. - youth * .171)
 
 
 func _face():

@@ -18,7 +18,8 @@ const PAL_RADIUS := 1.16
 var app
 var route
 var actor
-var ground := Island.new()
+var ground: Island
+var endless := false
 var camera := Camera3D.new()
 var shadow: MeshInstance3D
 var waypoint: Node3D
@@ -86,6 +87,15 @@ func prepare_kit():
 	kit.setup(self)
 
 
+func _prepare_terrain():
+	ground = Island.new()
+
+
+func nourished(action: int):
+	if kit:
+		kit.nest.bond(action)
+
+
 func setup(controller, free_play := false, outing := false):
 	app = controller
 	route = Route.new(app.profile, not free_play)
@@ -99,6 +109,7 @@ func setup(controller, free_play := false, outing := false):
 		route.trial()
 		trial = preload("res://game/trial.gd").new()
 		route.at = Atlas.SPAWN
+	_prepare_terrain()
 	at = _limit(route.at)
 	add_child(ground)
 	ground.build(route.zone, route.habitat, app.profile.reduced_motion)
@@ -619,7 +630,7 @@ func _move(dt: float):
 				app.audio.movement(0, foot_index)
 		actor.stretch = lift
 		var normal := ground.slope_at(at)
-		actor.tread(distance, normal)
+		actor.tread(distance / actor.scale.x, normal)
 		var forward := Vector3(sin(actor.rotation.y), 0, cos(actor.rotation.y))
 		actor.tilt = lerpf(actor.tilt, normal.dot(forward) * 0.68, 1.0 - exp(-dt * 8.0))
 	else:
@@ -648,7 +659,7 @@ func _position_actor():
 	shadow.position = _surface(at) + Vector3.UP * 0.071
 	var normal := ground.slope_at(at)
 	shadow.basis = Basis(Quaternion(Vector3.UP, normal)) * Basis(Vector3.UP, actor.rotation.y)
-	shadow.scale = Vector3(1.425, 1, 1.651) * (1.0 - absf(lift) * 0.059)
+	shadow.scale = Vector3(1.425, 1, 1.651) * (1.0 - absf(lift) * 0.059) * actor.scale.x
 
 
 func site(id: int) -> Array:
@@ -784,12 +795,17 @@ func _camera(immediate: bool, dt := 0.0):
 	var y := _base_height() + (1.927 if route.habitat == Biome.LAND else 1.413)
 	if actor.style == Book.Friend.MINNOS:
 		y += .369
+	if endless:
+		y *= lerpf(1., actor.scale.x, .83)
 	if route.habitat != Biome.LAND:
 		y += lift * 0.56
 	var offset := Vector3(2.31 * journey.shoulder, 0, -2.417)
 	var draw_back := 1.0
 	if get_viewport().get_visible_rect().size.aspect() < 1.45:
 		draw_back = 1.127
+	if endless:
+		draw_back *= lerpf(1., actor.scale.x, .72)
+		offset.z *= actor.scale.x
 	if dance_mode:
 		offset.z = -1.238
 		draw_back = 0.967
@@ -803,8 +819,21 @@ func _camera(immediate: bool, dt := 0.0):
 	next.y = maxf(next.y, ground.floor_at(Vector2(next.x, next.z)) + 1.11)
 	if not immediate and not app.profile.reduced_motion:
 		next = camera.position.lerp(next, 1.0 - exp(-dt * 7.23))
+	if endless:
+		next = _clear_camera(next, actor.position + Vector3.UP * .88 * actor.scale.x)
 	camera.look_at_from_position(next, focus)
 	ground.visibility_from(camera.position, actor.position)
+
+
+# Keep the entire sight line above the crest, also after camera smoothing.
+func _clear_camera(eye: Vector3, head: Vector3) -> Vector3:
+	for i in range(1, 11):
+		var t := i * .1
+		var p := head.lerp(eye, t)
+		var y := ground.floor_at(Vector2(p.x, p.z)) + .34 + .48 * t
+		if p.y < y:
+			eye.y += (y - p.y) / t
+	return eye
 
 
 func _follow(dt: float):
@@ -1327,7 +1356,7 @@ func _steps(dt: float, distance: float):
 	if distance <= 0.001:
 		return
 	stride_meters += distance
-	var interval: float = [actor.step_length(), 5.62, 2.32][route.habitat]
+	var interval: float = [actor.step_length() * actor.scale.x, 5.62, 2.32][route.habitat]
 	if stride_meters < interval or (route.habitat == Biome.LAND and lift > 0.2):
 		return
 	stride_meters = fposmod(stride_meters, interval)
@@ -1345,7 +1374,7 @@ func _steps(dt: float, distance: float):
 				footprints.append([ribbon, 1.5, ribbon.scale])
 		return
 	var side := 1.0 if foot_index % 2 == 0 else -1.0
-	var pos := at + Vector2(side * 0.37, -0.58).rotated(-actor.rotation.y)
+	var pos := at + Vector2(side * 0.37, -0.58).rotated(-actor.rotation.y) * float(actor.scale.x)
 	var imprint: MeshInstance3D
 	if route.habitat == Biome.SEA:
 		imprint = Props.make(self, "bubble", _v3(pos, _base_height() + lift + 0.92), Props.FOAM, 0.32)
@@ -1356,4 +1385,5 @@ func _steps(dt: float, distance: float):
 		)
 		var align := Basis(Quaternion(Vector3.UP, ground.slope_at(pos)))
 		imprint.basis = align * Basis(Vector3.UP, actor.rotation.y)
+	imprint.scale *= actor.scale.x
 	footprints.append([imprint, 2.61, imprint.scale])

@@ -2,6 +2,7 @@ extends RefCounted
 
 # Saved separately from story checkpoints. Indices never come from file paths.
 const Book = preload("res://game/catalog.gd")
+const OUTSIDE := 5
 const COURSES := 3 * 5 * Book.COUNT
 var supplies := []
 var cracks := []
@@ -43,7 +44,7 @@ func read(data: ConfigFile, path: String):
 		if best > 0:
 			records[id] = best
 	for id in Book.COUNT:
-		var place := _number(data, "photo%d" % id, 5)
+		var place := _number(data, "photo%d" % id, OUTSIDE + 1)
 		if place > 0 and FileAccess.file_exists(_path(id)):
 			photos[id] = place - 1
 
@@ -79,7 +80,7 @@ func _path(id: int) -> String:
 # The entire album is bounded to one postcard per species. A failed capture
 # cannot replace the last readable card. Empty profiles never touch disk.
 func capture(id: int, place: int, image: Image) -> bool:
-	if id < 0 or id >= Book.COUNT or place < 0 or place > 4 or not image or image.is_empty():
+	if id < 0 or id >= Book.COUNT or place < 0 or place > OUTSIDE or not image or image.is_empty():
 		return false
 	if image.get_width() > 1280:
 		image.resize(1280, maxi(1, roundi(1280. * image.get_height() / image.get_width())), Image.INTERPOLATE_BILINEAR)
