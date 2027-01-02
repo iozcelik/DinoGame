@@ -6,7 +6,9 @@
 
 **[Dino90.apk dosyasını indir · ARM64 · 65,2 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/ced569a5d5fe74915f18fc6db6fc455159e04b2f/Dino90.apk)**
 
-[Sonsuz Dünya rehberi](docs/sonsuz-dunya.md) · [Türkçe anlatımı dinle](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/turkce.mp3) · [Hamleleri ve düelloyu izle · 1 dk 2 sn](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/hamleler.mp4) · [54 türün yetenekleri](docs/hamleler.md) · [Android kurulum yardımı](tools/android-check/README.md) · [Sürüm notları](https://github.com/iozcelik/DinoGame/releases/tag/v0.9.0-test)
+[Sonsuz Dünya’yı izle · 1 dk 3 sn](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/sonsuz-dunya.mp4) · [Sonsuz Dünya rehberi](docs/sonsuz-dunya.md)
+
+[Türkçe anlatımı dinle](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/turkce.mp3) · [Hamleleri ve düelloyu izle · 1 dk 2 sn](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/hamleler.mp4) · [54 türün yetenekleri](docs/hamleler.md) · [Android kurulum yardımı](tools/android-check/README.md) · [Sürüm notları](https://github.com/iozcelik/DinoGame/releases/tag/v0.9.0-test)
 
 1. Bir yetişkinin yardımıyla bağlantıyı tablette aç ve **Dino90.apk** dosyasının inmesini bekle. Tek dosya yeterli.
 2. Chrome ile indirdiysen **Chrome → ⋮ → İndirilenler → Dino90.apk** yolunu izle. Dosyayı **Dosyalarım → Dahili depolama → Download** klasöründen de açabilirsin.
@@ -308,12 +310,16 @@ SHOTS="$PWD/build/suru" DINO_JPEG=1 godot --resolution 1440x900 --fixed-fps 36 -
 SHOTS="$PWD/build/bulmaca" godot --resolution 1280x800 --script tests/screens.gd
 ```
 
-Hamleler, Diopedia, keşif çantası, T. rex’in yakın planı ve Yıldız Düellosu videoları oyunun masaüstü sürümünde Godot’un film kipiyle kaydedildi. Yakın planda kamera başı izler ve düğmeler gizlenir. Geçici bir profille aynı sahneleri çekmek ve telefon için sıkıştırmak istersen Godot ve FFmpeg kullanabilirsin.
+Sonsuz Dünya, hamleler, Diopedia, keşif çantası, T. rex’in yakın planı ve Yıldız Düellosu videoları oyunun masaüstü sürümünde Godot’un film kipiyle kaydedildi. Yakın planda kamera başı izler ve düğmeler gizlenir. Geçici bir profille aynı sahneleri çekmek ve telefon için sıkıştırmak istersen Godot ve FFmpeg kullanabilirsin.
 
 ```bash
 mkdir -p build
 godot --rendering-method gl_compatibility --fixed-fps 24 --disable-vsync \
   --write-movie "$PWD/build/diopedia.avi" --script tests/diopedia_clip.gd
+godot --resolution 1280x720 --rendering-method gl_compatibility --fixed-fps 24 --disable-vsync \
+  --write-movie "$PWD/build/sonsuz-dunya.avi" --script tests/horizon_clip.gd
+ffmpeg -i build/sonsuz-dunya.avi -map 0:v:0 -map 0:a:0 -c:v libx264 -preset medium -pix_fmt yuv420p \
+  -crf 21 -maxrate 4900k -bufsize 9200k -c:a aac -b:a 160k -movflags +faststart build/sonsuz-dunya.mp4
 godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/cene.avi --script tests/jaw_clip.gd
 godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/duello.avi --script tests/field_clip.gd
 godot --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie build/canta.avi --script tests/kit_clip.gd

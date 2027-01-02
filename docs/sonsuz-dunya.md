@@ -4,6 +4,19 @@ Bir yavruya ad ver, büyümesini izle ve onunla istediğin yöne git. Gezinin bi
 
 ![T. rex yavrusu, ilk taş kemer ve bir Triceratops ailesi](oyun/sonsuz-kemer.webp)
 
+**[İlk yolculuğu izle · 1 dk 3 sn · 23,2 MB](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/sonsuz-dunya.mp4)**
+
+| Videoda | Neler oluyor? |
+| --- | --- |
+| 00:00 | T. rex yumurtadan çıkıyor. Adını Çınar koyuyoruz. |
+| 00:14 | Çınar taş kemeri buluyor ve ilk damgasını alıyor. |
+| 00:24 | Büyüme defterini açıp haritada bir yeri işaretliyoruz. |
+| 00:37 | Kaybolan Nehir’in ilk izine doğru yola çıkıyoruz. |
+| 00:50 | Rüzgâr ile ağaçların üzerinde süzülüyoruz. |
+| 00:56 | Deniz ile mercanların arasına dalıyoruz. |
+
+İlk bölümde Çınar’ın gezisini kesintisiz izleyebilirsin. Son iki sahnede daha önce ad verdiğimiz iki ayrı hayvanın gezilerini açtık. Görüntüler oyunun masaüstü sürümünden kaydedildi.
+
 ## İlk gezim
 
 1. Ana ekranda **Sonsuz Dünya** düğmesine dokun. 54 türden birini seç ve **Başla** de. T. rex karada yürür. Pteranodon uçar. Plesiosaurus suda yüzer.
