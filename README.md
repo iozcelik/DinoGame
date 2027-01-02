@@ -20,7 +20,7 @@
 
 **Dosyaya dokunduğunda hemen ayrıştırma hatası alırsan** dahili depolamadaki boş alanı kontrol et. İmzalı `Dino90.apk` tam olarak **65.219.431 bayt** (62,2 MiB). Aynı dosyayı bir kez de yukarıdaki diğer yoldan açmayı dene. Güvenlik korumalarını kapatma. [Uygulama kurmadan kontrol etme rehberi](tools/android-check/README.md) dosya erişimi, içerik ve kurulum alanıyla ilgili hataları ayırt etmene yardımcı olur.
 
-Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Galaxy Tab A9+’ta önceki 0.8.0 sürümünün çalıştığı doğrulandı. 0.9.0 için fiziksel tabletteki hız ve uyumluluk henüz ölçülmedi.
+Bu deneme sürümü Android 7 ve üzeri, OpenGL ES 3.0 destekli **64 bit ARM** cihazlar içindir. Galaxy Tab A9+’ta önceki 0.8.0 sürümünün çalıştığı doğrulandı. [Android 16 emülatöründe 0.9.0’a güncellemeyi ve Sonsuz Dünya’ya girişi denedik](docs/sonsuz-dunya.md#android-16-denemesi). 0.9.0 için fiziksel tabletteki hız ve uyumluluk henüz ölçülmedi.
 
 <details>
 <summary>Önceki sürüm 0.6.1’in Android 16 ve albüm denemeleri</summary>
@@ -292,7 +292,23 @@ Bash ve `godot` komutu olan bir ortamda testleri çalıştırabilirsin.
 | `tests/trials.gd` | Beş adada üç zorlukta oynanan özel görevler |
 | `tests/playthrough.gd` | Beş ada ve üç zorlukta dokunarak ilerleme, gezi süresi, bulmacalar ve kayıtlar |
 
-`tests/playthrough.gd` süre ölçümünde menüleri ve bulmacaları dışarıda bırakır. Hareket ve kısa gözlem anlarını oyun içinde ölçer. 1920×1200 çözünürlükte `DINO_SEED=528921` ve `DINO_ALL=1` ile 810 gezi tamamlandı. Her zorlukta 270 gezinin ortalaması Minik’te 4 dakika 44 saniye, Kaşif’te 4 dakika 55 saniye, Usta’da 5 dakika 8 saniye oldu. Çocuklar kendi hızlarında oynayabilir.
+### Sonsuz Dünya denemeleri
+
+```bash
+DINO_ALL=1 DINO_LONG=1 DINO_SIZE=1920x1200 DINO_SEED=528921 ./tools/check.sh
+godot --headless --fixed-fps 60 --script tests/horizon_distance.gd
+```
+
+0.9.0’da yönü baştan belirlenmiş üç kesintisiz yolculukta T. rex 12.997 m yürüdü, Pteranodon 13.403 m uçtu ve Plesiosaurus 13.332 m yüzdü. Oyun motorundaki bu denemede 767 kez arazi parçası değişti. Her geçişte konum, pusula ve kamera kontrol edildi. Görüş çevresinde aynı anda en fazla 20 arazi parçası ve 21 yabani hayvan ölçüldü. Her geziden sonra kaydedilen konum ve yol sayacı yeniden okundu.
+
+- 54 tür için ayrı ayrı doğum, yetenek, hamle ve kayıt denendi. Uzun macera testinde 158 durak tamamlandı.
+- APK’dan çıkarılan oyun dosyaları ve test betiğiyle 832×520, 1024×768, 1280×720, 1920×1200, 2400×1080 ve 3088×1440 yatay görünümlerinin her birinde 762 kontrol geçti. Bunlar bilgisayarda çalıştırılan oyun mantığı ve arayüz kontrolleridir. Cihazdaki kare hızını ölçmezler.
+
+### Adalar, ses, harita ve fotoğraflar
+
+0.9.0’da beş adanın tamamını 54 tür ve üç zorluk düzeyiyle sınadık. 810 parkur, 810 gece rotası, 810 yuva yolculuğu, 810 özel görev ve 324 düello turu tamamlandı.
+
+`tests/playthrough.gd` süre ölçümünde menüleri ve bulmacaları dışarıda bırakır. Hareket ve kısa gözlem anlarını oyun içinde ölçer. 1920×1200 çözünürlükte `DINO_SEED=528921` ve `DINO_ALL=1` ile 810 gezi boyunca 5.832 aşama ve 12.501 yol noktası geçildi. Her zorlukta 270 gezinin ortalaması Minik’te 4 dakika 44 saniye, Kaşif’te 4 dakika 55 saniye, Usta’da 5 dakika 8 saniye oldu. Çocuklar kendi hızlarında oynayabilir.
 
 İmzalı paketteki konuşmaları denetlemek için `godot --headless --script tests/speech.gd -- build/Dino-Kesif-ARM64.apk` çalıştır. APK yolunu ve önündeki `--` işaretini kaldırırsan yalnızca yerel kayıtları dinleme düzeyi açısından sınar. [Türkçe seslerin üretimi ve son ölçüm](docs/diopedia.md#türkçe-seslerin-üretimi) hakkında ayrıntıları okuyabilirsin.
 
@@ -300,7 +316,7 @@ Diopedia ve tür seçimi için 832×520, 1024×768, 1280×720, 1920×1200 ve 240
 
 Harita için isteğe bağlı `DINO_ALL=1 godot --headless --script tests/navigation.gd` testini çalıştırabilirsin. İlk altı türle her duraktan her hedefe gidilir. Diğer türlerle kamptan her durak ve aileye giden yollar sınanır. Bu denemede 19.800 rotanın tamamı geçildi.
 
-Grafik ekranı olan bir bilgisayarda `tests/photos.gd` gerçek oyun görüntüsünün albüme yazılmasını, dosyaları yeniden açmayı ve aynı türe ait fotoğrafın yenilenmesini sınar. `tests/kit_screens.gd` etkinliklerin ekran görüntülerini oluşturur.
+Grafik ekranı olan bir bilgisayarda `tests/photos.gd` beş ada fotoğrafını ve üç Sonsuz Dünya fotoğrafını albüme kaydeder. Çekim iptalini, aynı türün fotoğrafını değiştirme onayını, konum bilgisini ve kayıt sonrası JPEG dosyalarını denetler. OpenGL ES 3.0 ile 832×520 ve 1920×1200 çözünürlüklerinin her birinde 61 kontrol tamamlandı. `tests/kit_screens.gd` etkinliklerin ekran görüntülerini oluşturur.
 
 ```bash
 godot --resolution 1280x800 --disable-vsync --fixed-fps 30 --script tests/photos.gd

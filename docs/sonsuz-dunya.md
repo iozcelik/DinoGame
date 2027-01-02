@@ -55,6 +55,12 @@ Büyürken boyun, başının gövdene oranı ve adımların değişir. Yetişkin
 | Bazalt Tepeleri | Işık Bacaları | Sağdaki oka dokun. Uçarken veya yüzerken basılı tut. |
 | Yuva Ovası | Kum Bahçesi | Yıldıza dokunup sürüye seslen. |
 
+## Bir sürünün fotoğrafını çekelim
+
+Bir sürüye yaklaş ve sol üstten **Dinozorum → Fotoğraf** yolunu izle. Alt oklarla yakındaki hayvanlardan birini seç. Ekranda parmağını gezdirerek kamerayı döndür. **+** ile yaklaş. Ortadaki beyaz düğmeye dokun.
+
+Sağ üstteki **Albüm** düğmesiyle fotoğrafını açabilirsin. Fotoğrafın üzerinde **Sonsuz Dünya** yazar. Beş ada ile Sonsuz Dünya aynı albümü kullanır. Her tür için bir fotoğraf saklanır. Eski fotoğrafın kalsın istiyorsan ikinci kez çekmeden geri dön.
+
 ## Bir maceraya çıkalım
 
 ![Kaybolan Nehir macerasının beş durağı](oyun/sonsuz-macera.webp)
@@ -77,3 +83,44 @@ Ardından **Yuvanın Sesi** macerasında yavruyu ailesine götür. **Kehribar Yo
 - Tabletlerde **Ayarlar → Akıcı görüntü** seçeneği 3B çizim yükünü azaltır. Yazılar ve dokunma alanları ekranın kendi çözünürlüğünde kalır.
 - Bu dünya farklı dönemlerin hayvanlarını bir araya getiren bir oyun alanıdır. Hayvanlar, jeolojik dönemler ve fosiller hakkında bilgi almak için **Diopedia**’yı açın. Özel güçler ve hedef oyunları hayal ürünüdür.
 - [Android kurulum yardımı](../tools/android-check/README.md) · [Türlerin hareketleri](hamleler.md) · [Oyuna dön](../README.md)
+
+## Android 16 denemesi
+
+Android 16’da 832×520 yatay ekranlı bir emülatörde 0.8.0’dan 0.9.0’a geçtik. Aynı imzalı ARM64 paketini ADB ile kurduk. Sürüm kodu 15’ten 16’ya yükseldi. İlk kurulum tarihi, uygulama kimliği ve kullanıcı verisi klasörleri aynı kaldı. GitHub’daki **Dino90.apk** dosyasını ve Android’in kurduğu paketi imzalı dosyayla karşılaştırdık. Üçü de aynı 65.219.431 baytı içeriyordu.
+
+Güncelleme sonrasında [Diopedia’da önceki yıldızı ve okuma işaretlerini](diopedia.md#090-güncellemesi) gördük. **Sonsuz Dünya**’yı açtık. T. rex’i seçtik ve yumurtaya üç kez dokunduk. Yavruya **Efe** adını verdik. Bir Triceratops ailesi taş kemerin önünden geçerken sarı oka dokunduk. Efe kemere yürüdü ve ilk damgasını aldı. **Dinozorum** sayfasına geçtiğimizde 20 metre yürüdüğünü ve bir damga kazandığını gördük.
+
+| T. rex seçimi | Üçüncü dokunuş |
+| --- | --- |
+| ![Sonsuz Dünya’da T. rex, koku izi ve gür kükreme](oyun/android90-secim.png) | ![Yumurtada çatlaklar ve üç dokunuş işareti](oyun/android90-yumurta.png) |
+
+![Android 16 emülatöründe Efe, taş kemer ve Triceratops ailesi](oyun/android90-kemer.png)
+
+| Kemer Vadisi damgası | Büyüme defteri |
+| --- | --- |
+| ![Sarı oku izleyerek ilk damgayı kazanan Efe](oyun/android90-damga.png) | ![20 metre yol ve ilk damga kayıtlı](oyun/android90-defter.png) |
+
+Haritada Kemer Vadisi’ni birinci işaret olarak kaydettik. Ana menüye dönüp Android’in geri düğmesiyle uygulamayı kapattık. Android, eski işlemin sonlandığını ve bir sonraki açılışta yeni bir işlemin başladığını doğruladı. **Sonsuz Dünya → T. rex → Devam et** yolunu izleyince Efe yeniden taş kemerin altında belirdi. Adı, 20 metrelik yol sayacı, ilk damgası ve haritadaki birinci işareti saklanmıştı.
+
+| Uygulama yeniden açılınca | Kaydedilmiş yer |
+| --- | --- |
+| ![Efe yeniden Kemer Vadisi’nde, bir damgası var](oyun/android90-devam.png) | ![Haritada birinci işaret Kemer Vadisi](oyun/android90-isaret.png) |
+
+Aynı kayıtta **Dinozorum → Macera → Başla** yoluyla Kaybolan Nehir’i açtık. Sarı oka, ardından **Koş** düğmesine dokunduk. Efe, Kemer Vadisi’nden Kızıl Kanyon’a geçti. İlk izde durunca yol sayacı 114 metreyi gösteriyordu. Görev **2/5 · Sürüye seslen** adımına ilerledi.
+
+| Kızıl Kanyon’daki sürü | Birinci iz bulundu |
+| --- | --- |
+| ![Efe bir sürünün yanından geçiyor](oyun/android90-kanyon.png) | ![Oyun ikinci durağı ve sürüye seslen görevini gösteriyor](oyun/android90-iz.png) |
+
+Haritayı açıp Kemer Vadisi işaretine dokunduk. Efe kayıtlı noktaya döndü. İkinci durak etkin kaldı. Hızlı dönüşten sonra yürüyüş sayacı hâlâ 114 metreydi.
+
+| Kızıl Kanyon’dan dönüş | Kayıtlı noktada |
+| --- | --- |
+| ![Kızıl Kanyon’da 114 metre ve kayıtlı Kemer Vadisi](oyun/android90-donus-haritasi.png) | ![Efe Kemer Vadisi’nde, sayaç yine 114 metre ve ikinci durak etkin](oyun/android90-donus.png) |
+
+### Denemenin kapsamı
+
+- Fiziksel Galaxy Tab A9+’ta 0.8.0 çalıştı. 0.9.0’ın aynı tablette kurulumu ve oyun hızı henüz sınanmadı. Bu ekran görüntüleri x86_64 üzerinde ARM64 çevirisi kullanan bir Android emülatöründen alındı.
+- Sesleri masaüstündeki oyun kaydı ve APK’daki dosyalar üzerinden kontrol ettik.
+- Oyun başlamadan önce emülatörün sistem arayüzü ve Telefon uygulaması birer kez yanıt vermedi. Bekleyince kurulum devam etti. İki açılışta da grafik motoru önbellekteki bir gölgelendiriciyi okuyamadı ve yeniden derledi. Oyun için bir yanıt vermeme veya betik hatası kaydı görmedik.
+- Deneme sonunda Android’i kapattık. Android kapanmayı tamamladıktan sonra bilgisayardaki emülatör işlemi 139 koduyla sonlandı.

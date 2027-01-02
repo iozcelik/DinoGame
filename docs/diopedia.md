@@ -59,6 +59,14 @@ Kartların Türkçe metinleri bu oyun için yazıldı. Adlar, dönemler, besinle
 
 ## Android 16 denemesi
 
+### 0.9.0 güncellemesi
+
+Android 16 emülatöründe kurulu 0.8.0 sürümünü ADB üzerinden 0.9.0’a güncelledik. Ana menüden hiçbir kartı açmadan Diopedia listesine girdik. Sayaç **3 / 54 kart** gösterdi. T. rex ve Spinosaurus kartlarındaki okuma işaretleriyle Spinosaurus’un yıldızı duruyordu. [Sonsuz Dünya denemesi ve kurulum ayrıntıları](sonsuz-dunya.md#android-16-denemesi)
+
+| Güncellemeden sonra ana menü | Eski yıldız ve okuma işaretleri |
+| --- | --- |
+| ![Sonsuz Dünya ve beş ada düğmeleri](oyun/android90-menu.png) | ![Diopedia’da yıldızlı Spinosaurus, okunmuş T. rex ve üç kart sayacı](oyun/android90-diopedia.png) |
+
 ### 0.8.0 güncellemesi
 
 Android 16 emülatöründe 0.7.0 kurulu ve Diopedia’da iki kart okunmuştu. Spinosaurus da yıldızlıydı. İmzalı ARM64 paketini ADB ile mevcut uygulamanın üzerine yükledik. Uygulamanın kimliği, ilk kurulum tarihi ve kayıt dizinleri aynı kaldı. Kurulu sürümün numarası 14’ten 15’e yükseldi.
@@ -142,12 +150,12 @@ Türkçe konuşmalar, Supertone’un [Supertonic 3](https://huggingface.co/super
 [Türkçe ses örneğinde](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/turkce.mp3) önce seçim ekranındaki kısa yönlendirmeyi, ardından T. rex’in bilgi kartını ve iki hamlesini duyabilirsin. Kartların metinlerini anlamayı kolaylaştırmak için sayıları ve uzunlukları yazıyla okuttuk. Anlatımda konu değişince kısa bir duraklama bıraktık.
 
 - 7 numaralı hazır ses Diopedia öykülerini ve bilgi kartlarını, 1 numaralı ses oyun komutlarını ve kısa yönlendirmeleri okur. Konuşmalar tek kanallı, 32 kHz Ogg Vorbis biçimindedir.
-- [book_clips.gd](../tools/book_clips.gd) doğrudan oyundan tür bilgilerini ve hamleleri alır. Her tür için bir ipucu, bilgi kartı, kısa yetenek açıklaması ve iki hamleyi birlikte anlatan bir kayıt üretilir. [narration.tr.json](../tools/narration.tr.json) 156 ortak repliği içerir. Tümü 372 dosyadır.
+- [book_clips.gd](../tools/book_clips.gd) doğrudan oyundan tür bilgilerini ve hamleleri alır. Her tür için bir ipucu, bilgi kartı, kısa yetenek açıklaması ve iki hamleyi birlikte anlatan bir kayıt üretilir. [narration.tr.json](../tools/narration.tr.json) dosyasında 191 ortak replik var. Bunların 35’i Sonsuz Dünya için eklendi. 54 türe ait 216 kayıtla birlikte oyun toplam 407 seslendirme içeriyor. [İlk gezinin videosunda](https://raw.githubusercontent.com/iozcelik/DinoGame/main/docs/oyun/sonsuz-dunya.mp4) 00:14’ten itibaren yönlendirmeleri dinleyebilirsin.
 - Godot ve FFmpeg komutlarını sistem yoluna ekleyin. [Sherpa-ONNX için Supertonic 3 arşivini](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2) proje klasörünün dışına açın. Arşivin SHA-256 özeti `82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427`.
 
 ### Konuşmaları denetleme
 
-[Ses denemesi](../tests/speech.gd) dinlerken ani ses değişimlerine yol açabilecek düzey farklarını, sessiz veya bozuk kayıtları, başta ve sonda uzun boşlukları arar. Oyunun kullandığı dosyaları APK içindeki kopyalarıyla da karşılaştırır. 0.8.0 paketindeki 372 kaydın toplam süresi 42 dakika 6 saniye. Her kaydın ortalama sinyal düzeyi (RMS) −21,28 ile −18,79 dBFS arasında ölçüldü. Bu ölçüm telaffuz ve vurguyu değerlendirmez.
+[Ses denemesi](../tests/speech.gd) dinlerken ani ses değişimlerine yol açabilecek düzey farklarını, sessiz veya bozuk kayıtları, başta ve sonda uzun boşlukları arar. Oyunun kullandığı dosyaları APK içindeki kopyalarıyla da karşılaştırır. 0.9.0 paketindeki 407 kaydın toplam süresi 44 dakika 4 saniye. Her kaydın ortalama sinyal düzeyi (RMS) −21,28 ile −18,79 dBFS arasında ölçüldü. Bu ölçüm telaffuz ve vurguyu değerlendirmez.
 
 ```sh
 godot --headless --editor --import

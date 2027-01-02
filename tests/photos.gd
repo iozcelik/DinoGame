@@ -8,21 +8,40 @@ func _run():
 		printerr("Use a real viewport for this test.")
 		quit(2)
 		return
+	for endless in [false, true]:
+		await _tour(endless)
+		if failed:
+			return
+	print("PASS photos %d checks %s" % [assertions, root.size])
+	quit(0)
+
+
+func _tour(endless: bool):
 	var path := "user://safari_%d_%d.cfg" % [OS.get_process_id(), Time.get_ticks_usec()]
 	seed(602)
 	game = Scene.instantiate()
 	game.profile = Profile.new(path)
 	game.profile.sound = false
 	root.add_child(game)
-	game.explore(0)
+	if endless:
+		game.profile.life_for(3).nickname = "Çınar"
+		game.begin_wild(3)
+		for i in 4:
+			await process_frame
+	else:
+		game.explore(0)
+	check(game.page == "play" and game.world.endless == endless, "in the expected habitat")
+	var photo_button := "Option4" if endless else "Fotoğraf"
+	var menu := "passport" if endless else "pack"
 	var w = game.world
 	var book = game.profile.collection
+	var location: int = book.OUTSIDE if endless else 0
 	await process_frame
 	game.open_pack()
-	tap_button(game.screen.get_node("Fotoğraf"))
+	tap_button(game.screen.get_node(photo_button))
 	await RenderingServer.frame_post_draw
 	var cam = game.screen
-	check(cam.subjects.size() > 2 and cam.visible and not w.practice.visible, "live wildlife selection")
+	check(cam.subjects.size() >= (2 if endless else 3) and cam.visible and not w.practice.visible, "live wildlife selection")
 	var initial: float = cam.yaw
 	var mid: Vector2 = cam.size * .5
 	finger(4, mid, true)
@@ -45,7 +64,7 @@ func _run():
 		await RenderingServer.frame_post_draw
 		await process_frame
 		check(cam.visible and not cam.capturing, "capture unlocks")
-		check(book.photos.get(id) == 0 and book.load_photo(id) != null, "picture for " + str(id))
+		check(book.photos.get(id) == location and book.load_photo(id) != null, "picture for " + str(id))
 	check(book.photos.size() == count, "one JPEG per species")
 	var prev = FileAccess.get_sha256(book._path(3))
 	tap_button(cam.get_node("Yaklaş"))
@@ -61,9 +80,11 @@ func _run():
 	await RenderingServer.frame_post_draw
 	tap_button(game.screen.get_node("Tür3"))
 	check(game.page == "portrait" and game.tab == 3, "enlarge")
+	if endless:
+		check(game.screen._place_name(3) == "Sonsuz Dünya", "portrait location")
 	game.back()
 	game.back()
-	tap_button(game.screen.get_node("Fotoğraf"))
+	tap_button(game.screen.get_node(photo_button))
 	await RenderingServer.frame_post_draw
 	var subject: int = game.screen.subjects[0].kind
 	prev = FileAccess.get_sha256(book._path(subject))
@@ -71,9 +92,9 @@ func _run():
 	game.screen._take()
 	game.back()
 	await RenderingServer.frame_post_draw
-	check(game.page == "pack" and w.actor.visible and w.practice.visible, "restore on back")
+	check(game.page == menu and w.actor.visible and w.practice.visible, "restore on back")
 	check(FileAccess.get_sha256(book._path(subject)) == prev, "cancel pending capture")
-	game.go("map")
+	game.go("home" if endless else "map")
 	await process_frame
 	var saved := Profile.new(path)
 	check(saved.collection.photos == book.photos, "album restored")
@@ -86,6 +107,4 @@ func _run():
 	game.queue_free()
 	await process_frame
 	await process_frame
-	if not failed:
-		print("PASS photos %d checks %s" % [assertions, root.size])
-	quit(1 if failed else 0)
+	print("PHOTO ", menu, " ", count, " pictures checked")
